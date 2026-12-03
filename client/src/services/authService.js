@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient';
+import { apiClient, getStoredRefreshToken } from './apiClient';
 
 export function register(payload) {
   return apiClient.post('/auth/register', payload);
@@ -9,11 +9,13 @@ export function login(payload) {
 }
 
 export function refreshSession() {
-  return apiClient.post('/auth/refresh');
+  const refreshToken = getStoredRefreshToken();
+  return apiClient.post('/auth/refresh', refreshToken ? { refreshToken } : undefined);
 }
 
 export function logout() {
-  return apiClient.post('/auth/logout');
+  const refreshToken = getStoredRefreshToken();
+  return apiClient.post('/auth/logout', refreshToken ? { refreshToken } : undefined);
 }
 
 export function logoutAll() {

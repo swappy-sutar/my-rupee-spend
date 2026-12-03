@@ -30,7 +30,7 @@ export const register = asyncHandler(async (req, res) => {
 
   return sendCreated(res, {
     message: 'User registered successfully',
-    data: { accessToken, user },
+    data: { accessToken, refreshToken, user },
   });
 });
 
@@ -41,12 +41,12 @@ export const login = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Login successful',
-    data: { accessToken, user },
+    data: { accessToken, refreshToken, user },
   });
 });
 
 export const refresh = asyncHandler(async (req, res) => {
-  const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+  const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
   const { accessToken, refreshToken, user } = await refreshUserSession(
     rawRefreshToken,
     getRequestContext(req)
@@ -56,12 +56,12 @@ export const refresh = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Session refreshed successfully',
-    data: { accessToken, user },
+    data: { accessToken, refreshToken, user },
   });
 });
 
 export const logout = asyncHandler(async (req, res) => {
-  const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+  const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
   await logoutUser(rawRefreshToken, req.user?.id || null);
 
   res.clearCookie(REFRESH_COOKIE_NAME, getClearRefreshCookieOptions());
@@ -112,6 +112,6 @@ export const changePassword = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Password changed successfully',
-    data: { accessToken, user },
+    data: { accessToken, refreshToken, user },
   });
 });

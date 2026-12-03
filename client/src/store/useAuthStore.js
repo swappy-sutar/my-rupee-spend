@@ -1,5 +1,9 @@
 import { create } from 'zustand';
-import { registerAuthCallbacks } from '../services/apiClient';
+import {
+  clearStoredRefreshToken,
+  registerAuthCallbacks,
+  setStoredRefreshToken,
+} from '../services/apiClient';
 import * as authService from '../services/authService';
 
 let initPromise = null;
@@ -10,23 +14,29 @@ export const useAuthStore = create((set, get) => ({
   isAuthenticated: false,
   isInitializing: true,
 
-  setSession: ({ accessToken, user }) =>
+  setSession: ({ accessToken, refreshToken, user }) => {
+    if (refreshToken) {
+      setStoredRefreshToken(refreshToken);
+    }
     set({
       accessToken,
       user,
       isAuthenticated: Boolean(accessToken && user),
       isInitializing: false,
-    }),
+    });
+  },
 
   setUser: (user) => set({ user }),
 
-  clearAuth: () =>
+  clearAuth: () => {
+    clearStoredRefreshToken();
     set({
       user: null,
       accessToken: null,
       isAuthenticated: false,
       isInitializing: false,
-    }),
+    });
+  },
 
   initializeAuth: async () => {
     if (initPromise) return initPromise;

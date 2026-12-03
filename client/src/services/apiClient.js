@@ -1,6 +1,34 @@
 import axios from 'axios';
 import { APP_CONFIG } from '../constants/appConfig';
 
+const REFRESH_TOKEN_STORAGE_KEY = 'sw-refresh-token';
+
+export function getStoredRefreshToken() {
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredRefreshToken(token) {
+  try {
+    if (token) {
+      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredRefreshToken() {
+  try {
+    window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 let authCallbacks = {
   getAccessToken: () => null,
   onRefreshSuccess: () => {},
@@ -56,8 +84,13 @@ apiClient.interceptors.response.use(
 
       try {
         if (!refreshPromise) {
+          const storedRefreshToken = getStoredRefreshToken();
           refreshPromise = axios
-            .post(`${APP_CONFIG.apiBaseUrl}/auth/refresh`, null, { withCredentials: true })
+            .post(
+              `${APP_CONFIG.apiBaseUrl}/auth/refresh`,
+              storedRefreshToken ? { refreshToken: storedRefreshToken } : undefined,
+              { withCredentials: true }
+            )
             .then((res) => res.data.data)
             .finally(() => {
               refreshPromise = null;
