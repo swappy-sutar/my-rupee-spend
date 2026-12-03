@@ -9,7 +9,9 @@
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "start:server": "npm --prefix server run start",
+    "start": "npm --prefix server run start",
     "build:client": "npm --prefix client run build",
+    "build:render": "npm --prefix client install --include=dev && npm --prefix client run build && npm --prefix server install --omit=dev",
     "lint": "npm --prefix client run lint && npm --prefix server run lint"
   },
   "devDependencies": {
