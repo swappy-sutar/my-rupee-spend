@@ -2,6 +2,7 @@ import axios from 'axios';
 import { APP_CONFIG } from '../constants/appConfig';
 
 const REFRESH_TOKEN_STORAGE_KEY = 'sw-refresh-token';
+const SESSION_STORAGE_KEY = 'sw-auth-session';
 
 export function getStoredRefreshToken() {
   try {
@@ -29,6 +30,41 @@ export function clearStoredRefreshToken() {
   }
 }
 
+export function getStoredSession() {
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.accessToken && parsed?.user) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredSession(session) {
+  try {
+    if (session?.accessToken && session?.user) {
+      window.localStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({ accessToken: session.accessToken, user: session.user })
+      );
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredSession() {
+  try {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 let authCallbacks = {
   getAccessToken: () => null,
   onRefreshSuccess: () => {},
@@ -44,7 +80,7 @@ export function registerAuthCallbacks(callbacks) {
 export const apiClient = axios.create({
   baseURL: APP_CONFIG.apiBaseUrl,
   withCredentials: true,
-  timeout: 10000,
+  timeout: 35000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -89,7 +125,7 @@ apiClient.interceptors.response.use(
             .post(
               `${APP_CONFIG.apiBaseUrl}/auth/refresh`,
               storedRefreshToken ? { refreshToken: storedRefreshToken } : undefined,
-              { withCredentials: true }
+              { withCredentials: true, timeout: 35000 }
             )
             .then((res) => res.data.data)
             .finally(() => {

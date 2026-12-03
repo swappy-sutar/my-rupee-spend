@@ -1,22 +1,30 @@
 import { create } from 'zustand';
 import {
   clearStoredRefreshToken,
+  clearStoredSession,
+  getStoredRefreshToken,
+  getStoredSession,
   registerAuthCallbacks,
   setStoredRefreshToken,
+  setStoredSession,
 } from '../services/apiClient';
 import * as authService from '../services/authService';
 
 let initPromise = null;
+const initialSession = getStoredSession();
 
 export const useAuthStore = create((set, get) => ({
-  user: null,
-  accessToken: null,
-  isAuthenticated: false,
-  isInitializing: true,
+  user: initialSession?.user || null,
+  accessToken: initialSession?.accessToken || null,
+  isAuthenticated: Boolean(initialSession?.accessToken && initialSession?.user),
+  isInitializing: !initialSession && Boolean(getStoredRefreshToken()),
 
   setSession: ({ accessToken, refreshToken, user }) => {
     if (refreshToken) {
       setStoredRefreshToken(refreshToken);
+    }
+    if (accessToken && user) {
+      setStoredSession({ accessToken, user });
     }
     set({
       accessToken,
@@ -26,10 +34,17 @@ export const useAuthStore = create((set, get) => ({
     });
   },
 
-  setUser: (user) => set({ user }),
+  setUser: (user) => {
+    const accessToken = get().accessToken;
+    if (accessToken && user) {
+      setStoredSession({ accessToken, user });
+    }
+    set({ user });
+  },
 
   clearAuth: () => {
     clearStoredRefreshToken();
+    clearStoredSession();
     set({
       user: null,
       accessToken: null,
@@ -39,6 +54,16 @@ export const useAuthStore = create((set, get) => ({
   },
 
   initializeAuth: async () => {
+    if (get().isAuthenticated) {
+      set({ isInitializing: false });
+      return Promise.resolve();
+    }
+
+    if (!getStoredRefreshToken()) {
+      set({ isInitializing: false });
+      return Promise.resolve();
+    }
+
     if (initPromise) return initPromise;
     set({ isInitializing: true });
     initPromise = authService
@@ -46,8 +71,12 @@ export const useAuthStore = create((set, get) => ({
       .then((response) => {
         get().setSession(response.data);
       })
-      .catch(() => {
-        get().clearAuth();
+      .catch((err) => {
+        if (err?.code === 'UNAUTHORIZED' || err?.code === 'TOKEN_EXPIRED') {
+          get().clearAuth();
+        } else {
+          set({ isInitializing: false });
+        }
       })
       .finally(() => {
         initPromise = null;
@@ -85,7 +114,7 @@ export const useAuthStore = create((set, get) => ({
 
   updateProfile: async (payload) => {
     const response = await authService.updateCurrentProfile(payload);
-    set({ user: response.data });
+    get().setUser(response.data);
     return response.data;
   },
 
