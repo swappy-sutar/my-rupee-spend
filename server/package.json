@@ -1,0 +1,29 @@
+{
+  "name": "spendwise-server",
+  "version": "1.0.0",
+  "description": "SpendWise REST API server (Node.js + Express + MongoDB)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test tests",
+    "lint": "node --check src/server.js src/app.js src/models/User.js src/models/RefreshToken.js src/models/Category.js src/models/Trip.js src/models/TripActivity.js src/models/Expense.js src/models/Income.js src/models/Budget.js src/models/RecurringExpense.js src/models/SharedTrip.js src/models/TripMember.js src/models/SharedExpense.js src/models/Settlement.js src/models/AuditLog.js src/services/authService.js src/services/categoryService.js src/services/expenseService.js src/services/incomeService.js src/services/budgetService.js src/services/recurringService.js src/services/analyticsService.js src/services/tripService.js src/services/sharedTripService.js src/controllers/authController.js src/controllers/categoryController.js src/controllers/expenseController.js src/controllers/incomeController.js src/controllers/budgetController.js src/controllers/recurringController.js src/controllers/analyticsController.js src/controllers/tripController.js src/controllers/sharedTripController.js src/jobs/recurringExpenseJob.js src/middlewares/authMiddleware.js src/validators/authValidator.js src/validators/categoryValidator.js src/validators/expenseValidator.js src/validators/incomeValidator.js src/validators/analyticsValidator.js src/validators/tripValidator.js src/validators/sharedTripValidator.js src/validators/budgetRecurringValidator.js src/utils/token.js src/utils/dateTz.js src/utils/queryBuilder.js src/utils/splitCalculator.js src/utils/dbTransaction.js src/utils/recurringDates.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}
