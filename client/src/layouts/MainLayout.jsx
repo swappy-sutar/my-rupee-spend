@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import { Outlet } from 'react-router-dom';
+import { ExpenseFormModal } from '../components/expenses/ExpenseFormModal';
+import { BottomNavigation } from '../components/layout/BottomNavigation';
+import { DashboardHeader } from '../components/layout/DashboardHeader';
+import { Sidebar } from '../components/layout/Sidebar';
+import { ToastContainer } from '../components/ui/ToastContainer';
+import { useDashboardStore } from '../store/useDashboardStore';
+import { useToastStore } from '../store/useToastStore';
+
+export function MainLayout() {
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const fetchDashboard = useDashboardStore((state) => state.fetchDashboard);
+  const addToast = useToastStore((state) => state.addToast);
+
+  return (
+    <div className="flex min-h-screen bg-sw-bg text-sw-text">
+      <Sidebar onQuickAdd={() => setShowQuickAdd(true)} />
+
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+        <DashboardHeader />
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 lg:px-6 lg:pb-8">
+          <Outlet />
+        </main>
+      </div>
+
+      <BottomNavigation onQuickAdd={() => setShowQuickAdd(true)} />
+      <ToastContainer />
+
+      <ExpenseFormModal
+        isOpen={showQuickAdd}
+        quickMode
+        title="Quick Add Expense"
+        onClose={() => setShowQuickAdd(false)}
+        onSuccess={() => {
+          addToast({ type: 'success', message: 'Expense saved!' });
+          fetchDashboard();
+        }}
+      />
+    </div>
+  );
+}
