@@ -1,5 +1,5 @@
 const defaultApiBaseUrl = import.meta.env.PROD
-  ? '/api/v1'
+  ? 'https://my-rupee-spend-api.onrender.com/api/v1'
   : 'http://localhost:5000/api/v1';
 
 export const APP_CONFIG = Object.freeze({
