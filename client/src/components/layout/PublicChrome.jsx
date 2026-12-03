@@ -65,27 +65,29 @@ export function PublicNavbar() {
 export function PublicFooter() {
   return (
     <footer
-      className="relative z-10 border-t border-sw-border/70 py-6 backdrop-blur-md"
+      className="relative z-10 border-t border-sw-border/70 py-7 backdrop-blur-md md:py-6"
       style={{ backgroundColor: 'rgb(var(--sw-bg-rgb) / 0.8)' }}
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 md:px-8">
-        <Link to="/">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 px-4 text-center md:flex-row md:justify-between md:px-8 md:text-left">
+        <Link to="/" className="shrink-0">
           <BrandLogo size="sm" />
         </Link>
 
-        <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-sw-muted">
-          <Link to="/login" className="transition-colors hover:text-sw-primary">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-sw-muted">
+          <Link to="/login" className="py-1 transition-colors hover:text-sw-primary">
             Sign in
           </Link>
-          <Link to="/register" className="transition-colors hover:text-sw-primary">
+          <Link to="/register" className="py-1 transition-colors hover:text-sw-primary">
             Create account
           </Link>
-          <a href="/#features" className="transition-colors hover:text-sw-primary">
+          <a href="/#features" className="py-1 transition-colors hover:text-sw-primary">
             Features
           </a>
         </div>
 
-        <span className="text-xs text-sw-muted">© 2026 my₹spend • INR &amp; IST</span>
+        <span className="w-full border-t border-sw-border/50 pt-4 text-xs text-sw-muted md:w-auto md:border-t-0 md:pt-0">
+          © 2026 my₹spend • INR &amp; IST
+        </span>
       </div>
     </footer>
   );

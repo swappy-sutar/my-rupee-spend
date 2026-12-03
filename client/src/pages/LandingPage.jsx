@@ -202,13 +202,18 @@ export function LandingPage() {
         <section className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-10 md:px-8 lg:grid-cols-12 lg:gap-12 lg:pt-14">
           {/* Left Copy */}
           <div className="animate-auth-panel flex flex-col gap-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 self-start rounded-full border border-violet-200 bg-violet-100/80 px-3.5 py-1.5 text-xs font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300">
-              <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 self-start rounded-full border border-sw-border bg-sw-elevated px-3.5 py-1.5 text-xs font-semibold text-sw-text shadow-sm">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-white">
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </span>
               <span>Built for India • INR (₹) &amp; Asia/Kolkata (IST)</span>
             </div>
 
             <h1 className="text-balance text-4xl font-bold tracking-tight text-sw-text sm:text-5xl">
-              Master every rupee together.
+              Master every{' '}
+              <span className="bg-gradient-to-r from-violet-600 via-purple-500 to-fuchsia-500 bg-clip-text font-extrabold text-transparent">
+                rupee together.
+              </span>
             </h1>
 
             <p className="max-w-prose text-pretty text-base leading-relaxed text-sw-muted sm:text-lg">
@@ -466,7 +471,7 @@ export function LandingPage() {
                   />
 
                   <div className="relative flex items-center justify-between gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-200/80 bg-violet-100/80 text-violet-700 transition-all duration-300 group-hover:scale-105 group-hover:border-violet-500 group-hover:bg-violet-600 group-hover:text-white group-hover:shadow-lg group-hover:shadow-violet-600/25 dark:border-violet-400/25 dark:bg-violet-500/15 dark:text-violet-300 dark:group-hover:bg-violet-500 dark:group-hover:text-white">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-purple-500 text-white shadow-md shadow-violet-600/25 ring-1 ring-white/20 transition-transform duration-300 group-hover:scale-105">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <span className="rounded-full border border-sw-border/80 bg-sw-surface-elevated/90 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-sw-muted">
@@ -494,8 +499,10 @@ export function LandingPage() {
             />
 
             <div className="relative flex flex-col gap-4 lg:col-span-6">
-              <div className="inline-flex items-center gap-1.5 self-start rounded-full border border-pink-200 bg-pink-50 px-3 py-1 text-xs font-semibold text-pink-700 dark:border-pink-500/30 dark:bg-pink-500/15 dark:text-pink-300">
-                <Heart className="h-3.5 w-3.5 fill-pink-500/20" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 self-start rounded-full border border-sw-border bg-sw-elevated px-3 py-1 text-xs font-semibold text-sw-text shadow-sm">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-pink-600 text-white">
+                  <Heart className="h-3 w-3 fill-current" aria-hidden="true" />
+                </span>
                 <span>Couple &amp; Group Travel Spotlight</span>
               </div>
 
@@ -511,20 +518,20 @@ export function LandingPage() {
 
               <ul className="flex flex-col gap-3 text-sm text-sw-text">
                 <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-sm shadow-violet-600/25">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                   <span>Invite partners by email with instant trip ledger sync</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-sm shadow-violet-600/25">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                   <span>Log flights, beach dinners, and scooter rentals in INR</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet-600 text-white shadow-sm shadow-violet-600/25">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                   <span>One-line net settlement summary with zero manual math</span>
                 </li>
@@ -542,7 +549,7 @@ export function LandingPage() {
                     <p className="text-xs text-sw-muted">Dec 18 – Dec 22 • 2 travelers</p>
                   </div>
                 </div>
-                <span className="rounded-full bg-violet-100 px-3 py-1 font-mono text-sm font-semibold tabular-nums text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                <span className="rounded-full bg-violet-600 px-3 py-1 font-mono text-sm font-semibold tabular-nums text-white shadow-sm shadow-violet-600/25">
                   ₹48,600.00
                 </span>
               </div>
@@ -550,7 +557,7 @@ export function LandingPage() {
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-sw-border bg-sw-surface px-3.5 py-3 text-sm shadow-sm">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-100 text-xs font-bold text-pink-700 dark:bg-pink-500/20 dark:text-pink-300">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-600 text-xs font-bold text-white shadow-sm">
                       M
                     </span>
                     <span className="text-sw-text">Boutique Resort Stay (Paid by Maya)</span>
@@ -561,7 +568,7 @@ export function LandingPage() {
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-sw-border bg-sw-surface px-3.5 py-3 text-sm shadow-sm">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white shadow-sm">
                       A
                     </span>
                     <span className="text-sw-text">Flights &amp; Cab Transfers (Paid by Aarav)</span>
@@ -572,9 +579,9 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-200 bg-gradient-to-r from-violet-100/90 via-purple-100/80 to-fuchsia-100/80 px-4 py-3 text-sm font-semibold text-violet-800 dark:border-violet-500/30 dark:from-violet-500/20 dark:via-purple-500/15 dark:to-fuchsia-500/15 dark:text-violet-200">
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-violet-600/20">
                 <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-violet-600 dark:bg-violet-400" />
+                  <span className="h-2 w-2 rounded-full bg-emerald-300" />
                   Net Settlement
                 </span>
                 <span className="font-mono tabular-nums">Aarav owes Maya ₹4,250.00</span>
@@ -625,7 +632,7 @@ export function LandingPage() {
         <section id="faq" className="mx-auto flex max-w-7xl flex-col gap-12 px-4 pb-16 md:px-8">
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
             <div className="flex flex-col gap-3 lg:col-span-5">
-              <span className="inline-flex w-fit items-center rounded-full border border-violet-200 bg-violet-100/80 px-3 py-1 text-xs font-semibold text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300">
+              <span className="inline-flex w-fit items-center rounded-full border border-sw-border bg-sw-elevated px-3 py-1 text-xs font-semibold text-sw-text shadow-sm">
                 FAQ
               </span>
               <h2 className="text-2xl font-bold tracking-tight text-sw-text sm:text-3xl">
