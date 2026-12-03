@@ -128,7 +128,7 @@ export function DashboardPage() {
       </div>
 
       {/* F. Category Breakdown */}
-      <section className="space-y-3">
+      <section className="min-w-0 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-sw-text">Category Breakdown</h3>
           <Link
@@ -161,8 +161,8 @@ export function DashboardPage() {
       </section>
 
       {/* G. Recent Transactions & H. Recent Trips */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="space-y-3">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-sw-text">Recent Transactions</h3>
             <Link
@@ -194,7 +194,7 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-sw-text">Recent Trips</h3>
             <Link
