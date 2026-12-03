@@ -62,7 +62,7 @@ export function getRefreshCookieOptions() {
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
+    sameSite: isProd ? 'none' : 'lax',
     path: `${env.API_PREFIX}/auth`,
     maxAge: parseDurationToMs(env.JWT_REFRESH_EXPIRES_IN),
   };
