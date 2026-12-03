@@ -1,21 +1,22 @@
 import { env } from './env.js';
 import { ForbiddenError } from '../utils/AppError.js';
 
-const PROD_DEFAULT_ORIGINS = ['https://my-rupee-spend.onrender.com'];
+const DEFAULT_ALLOWED_ORIGINS = ['https://my-rupee-spend.onrender.com'];
 
 const allowedOrigins = Array.from(
   new Set([
     ...env.CLIENT_URL.split(',')
       .map((origin) => origin.trim().replace(/\/+$/, ''))
       .filter(Boolean),
-    ...(env.NODE_ENV === 'production' ? PROD_DEFAULT_ORIGINS : []),
+    ...DEFAULT_ALLOWED_ORIGINS,
   ])
 );
 
 export const corsOptions = {
   origin(origin, callback) {
     // Allow non-browser clients (curl/Postman/health probes) with no Origin header
-    if (!origin || allowedOrigins.includes(origin)) {
+    const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+    if (!origin || allowedOrigins.includes(normalizedOrigin)) {
       return callback(null, true);
     }
     return callback(new ForbiddenError(`CORS policy blocked origin: ${origin}`));
