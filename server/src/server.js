@@ -5,12 +5,14 @@ import {
   startRecurringExpenseScheduler,
   stopRecurringExpenseScheduler,
 } from './jobs/recurringExpenseJob.js';
+import { Expense } from './models/Expense.js';
 
 let server;
 
 async function startServer() {
   try {
     await connectDB();
+    await Expense.syncIndexes();
 
     if (env.NODE_ENV !== 'test') {
       startRecurringExpenseScheduler();

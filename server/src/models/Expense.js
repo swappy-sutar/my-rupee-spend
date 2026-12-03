@@ -98,6 +98,12 @@ expenseSchema.index({ createdBy: 1, isDeleted: 1, expenseDate: -1 });
 expenseSchema.index({ createdBy: 1, isDeleted: 1, categoryId: 1, expenseDate: -1 });
 expenseSchema.index({ createdBy: 1, isDeleted: 1, paymentMethod: 1, expenseDate: -1 });
 expenseSchema.index({ sharedTripId: 1, isDeleted: 1, expenseDate: -1 });
-expenseSchema.index({ createdBy: 1, occurrenceKey: 1 }, { unique: true, sparse: true });
+expenseSchema.index(
+  { createdBy: 1, occurrenceKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { occurrenceKey: { $type: 'string' } },
+  }
+);
 
 export const Expense = mongoose.model('Expense', expenseSchema);
