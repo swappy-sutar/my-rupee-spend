@@ -159,7 +159,7 @@ export function ExpensesPage() {
                           </span>
 
                           <div className="min-w-0">
-                            <p className="truncate text-[15px] font-semibold text-sw-text">
+                            <p className="truncate text-[15px] font-semibold text-sw-text first-letter:uppercase">
                               {expense.title}
                             </p>
                             <p className="mt-0.5 truncate text-xs text-sw-muted">

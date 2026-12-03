@@ -120,7 +120,7 @@ export function SharedTripsPage() {
                 className="sw-card flex flex-wrap items-center justify-between gap-3 p-3.5"
               >
                 <div>
-                  <p className="text-sm font-semibold text-sw-text">{inv.title}</p>
+                  <p className="text-sm font-semibold text-sw-text first-letter:uppercase">{inv.title}</p>
                   <p className="text-xs text-sw-muted">
                     {inv.destination} &bull; {formatUtcToTimezone(inv.startDate, userTimezone)} &ndash;{' '}
                     {formatUtcToTimezone(inv.endDate, userTimezone)}
@@ -200,7 +200,7 @@ export function SharedTripsPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold text-sw-text">{trip.title}</h3>
+                  <h3 className="truncate text-base font-semibold text-sw-text first-letter:uppercase">{trip.title}</h3>
                   <p className="mt-0.5 text-xs text-sw-muted">
                     {trip.destination} &bull; {trip.memberCount} member
                     {trip.memberCount === 1 ? '' : 's'}

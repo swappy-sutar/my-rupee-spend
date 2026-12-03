@@ -75,7 +75,7 @@ export function ExpenseDetailDrawer({ expense, onClose, onEdit, onDelete }) {
         <div className="rounded-2xl border border-sw-border bg-sw-brandSoft p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h4 className="text-lg font-semibold text-sw-text">{expense.title}</h4>
+              <h4 className="text-lg font-semibold text-sw-text first-letter:uppercase">{expense.title}</h4>
               <p className="mt-1 text-xs text-sw-muted">
                 Logged by {expense.creator?.name || 'You'}
               </p>

@@ -188,7 +188,7 @@ export function TripsPage() {
             <Link key={trip.id} to={`/trips/${trip.id}`} className="sw-card-hover block p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold text-sw-text">{trip.title}</h3>
+                  <h3 className="truncate text-base font-semibold text-sw-text first-letter:uppercase">{trip.title}</h3>
                   <p className="mt-0.5 truncate text-xs text-sw-muted">
                     {trip.startLocation} &rarr; {trip.destination}
                   </p>

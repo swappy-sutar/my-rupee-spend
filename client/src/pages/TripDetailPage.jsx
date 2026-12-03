@@ -92,7 +92,7 @@ export function TripDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-semibold text-sw-text">{activeTrip.title}</h2>
+              <h2 className="text-xl font-semibold text-sw-text first-letter:uppercase">{activeTrip.title}</h2>
               <Badge variant="purple" className="capitalize">
                 {activeTrip.status}
               </Badge>

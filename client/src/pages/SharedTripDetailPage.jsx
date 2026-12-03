@@ -85,7 +85,7 @@ export function SharedTripDetailPage() {
       <div className="sw-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-sw-text">{trip.title}</h2>
+            <h2 className="text-xl font-semibold text-sw-text first-letter:uppercase">{trip.title}</h2>
             <p className="mt-1 text-xs text-sw-muted">
               {trip.destination} &bull; {formatUtcToTimezone(trip.startDate, userTimezone)} &ndash;{' '}
               {formatUtcToTimezone(trip.endDate, userTimezone)}
@@ -239,7 +239,7 @@ export function SharedTripDetailPage() {
                 <div key={exp.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-sw-text">{exp.title}</p>
+                      <p className="text-sm font-semibold text-sw-text first-letter:uppercase">{exp.title}</p>
                       <Badge variant="purple" className="uppercase">
                         {exp.splitType}
                       </Badge>

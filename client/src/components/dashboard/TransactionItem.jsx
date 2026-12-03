@@ -21,7 +21,7 @@ export function TransactionItem({ transaction, timeZone = 'Asia/Kolkata', onClic
           <CategoryIcon name={transaction.category?.icon || 'tag'} className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-sw-text">{transaction.title}</p>
+          <p className="truncate text-sm font-semibold text-sw-text first-letter:uppercase">{transaction.title}</p>
           <p className="truncate text-[11px] text-sw-muted">
             {transaction.category?.name || 'Other'} &bull;{' '}
             {PAYMENT_METHOD_LABELS[transaction.paymentMethod] || transaction.paymentMethod} &bull;{' '}

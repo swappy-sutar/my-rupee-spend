@@ -14,7 +14,7 @@ export function TripCard({ trip, timeZone = 'Asia/Kolkata' }) {
           <Plane className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-sw-text">{trip.title}</p>
+          <p className="truncate text-sm font-semibold text-sw-text first-letter:uppercase">{trip.title}</p>
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-sw-muted">
             <Calendar className="h-3 w-3 shrink-0" />
             <span className="truncate">

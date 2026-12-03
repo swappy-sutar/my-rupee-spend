@@ -311,7 +311,7 @@ export function BudgetsPage() {
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-sw-text">{item.title}</p>
+                      <p className="truncate text-sm font-semibold text-sw-text first-letter:uppercase">{item.title}</p>
                       <Badge variant="purple" className="uppercase">
                         {item.frequency}
                       </Badge>
