@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { env } from './env.js';
 
@@ -9,6 +10,10 @@ const READY_STATE_MAP = Object.freeze({
 });
 
 export async function connectDB() {
+  if (env.NODE_ENV !== 'production' && env.MONGODB_URI.startsWith('mongodb+srv://')) {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+  }
+
   const connection = await mongoose.connect(env.MONGODB_URI, {
     serverSelectionTimeoutMS: 5000,
   });
