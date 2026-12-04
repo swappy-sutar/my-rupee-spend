@@ -1,0 +1,125 @@
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import {
+  LOCATION_TYPES,
+  PRODUCT_PRESETS,
+  PROTECTION_METHODS,
+  VISIBILITY_MODES,
+} from '../models/IntimacyRecord.js';
+
+const objectIdSchema = z
+  .string()
+  .trim()
+  .refine((val) => mongoose.Types.ObjectId.isValid(val), { message: 'Invalid ID format' });
+
+const dateInputSchema = z
+  .string()
+  .trim()
+  .refine((val) => !Number.isNaN(new Date(val).getTime()), { message: 'Invalid date format' });
+
+const recordBodyShape = {
+  recordDate: dateInputSchema,
+  hasTime: z.boolean().optional().default(false),
+  partnerId: objectIdSchema.nullable().optional(),
+  locationType: z.enum(LOCATION_TYPES).nullable().optional(),
+  locationLabel: z.string().trim().max(120).nullable().optional(),
+  roundsCount: z.number().int().min(1).max(50).nullable().optional(),
+  protectionMethods: z.array(z.enum(PROTECTION_METHODS)).max(5).optional().default([]),
+  productsUsed: z.array(z.enum(PRODUCT_PRESETS)).max(4).optional().default([]),
+  customProducts: z.array(z.string().trim().min(1).max(60)).max(10).optional().default([]),
+  notes: z.string().trim().max(2000).nullable().optional(),
+  experienceRating: z.number().int().min(1).max(5).nullable().optional(),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12).optional().default([]),
+  visibility: z.enum(VISIBILITY_MODES).optional().default('private'),
+};
+
+export const intimacyRecordIdParamSchema = {
+  params: z.object({ id: objectIdSchema }).strict(),
+};
+
+export const createIntimacyRecordSchema = {
+  body: z.object(recordBodyShape).strict(),
+};
+
+export const updateIntimacyRecordSchema = {
+  params: intimacyRecordIdParamSchema.params,
+  body: z
+    .object({
+      recordDate: dateInputSchema.optional(),
+      hasTime: z.boolean().optional(),
+      partnerId: objectIdSchema.nullable().optional(),
+      locationType: z.enum(LOCATION_TYPES).nullable().optional(),
+      locationLabel: z.string().trim().max(120).nullable().optional(),
+      roundsCount: z.number().int().min(1).max(50).nullable().optional(),
+      protectionMethods: z.array(z.enum(PROTECTION_METHODS)).max(5).optional(),
+      productsUsed: z.array(z.enum(PRODUCT_PRESETS)).max(4).optional(),
+      customProducts: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
+      notes: z.string().trim().max(2000).nullable().optional(),
+      experienceRating: z.number().int().min(1).max(5).nullable().optional(),
+      tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+      visibility: z.enum(VISIBILITY_MODES).optional(),
+    })
+    .strict(),
+};
+
+export const listIntimacyRecordsSchema = {
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1).optional().default(1),
+      limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+      search: z.string().trim().max(100).optional(),
+      month: z.coerce.number().int().min(1).max(12).optional(),
+      year: z.coerce.number().int().min(2000).max(2100).optional(),
+      startDate: dateInputSchema.optional(),
+      endDate: dateInputSchema.optional(),
+      locationType: z.enum(LOCATION_TYPES).optional(),
+      protectionMethod: z.enum(PROTECTION_METHODS).optional(),
+      visibility: z.enum(VISIBILITY_MODES).optional(),
+    })
+    .strict(),
+};
+
+export const intimacyCalendarSchema = {
+  query: z
+    .object({
+      month: z.coerce.number().int().min(1).max(12),
+      year: z.coerce.number().int().min(2000).max(2100),
+    })
+    .strict(),
+};
+
+export const intimacyStatisticsSchema = {
+  query: z
+    .object({
+      range: z
+        .enum(['this_month', 'last_month', 'last_3_months', 'this_year', 'all', 'custom'])
+        .optional()
+        .default('this_month'),
+      startDate: dateInputSchema.optional(),
+      endDate: dateInputSchema.optional(),
+      year: z.coerce.number().int().min(2000).max(2100).optional(),
+    })
+    .strict(),
+};
+
+export const toggleIntimacySharingSchema = {
+  params: intimacyRecordIdParamSchema.params,
+  body: z
+    .object({
+      visibility: z.enum(VISIBILITY_MODES),
+      partnerId: objectIdSchema.nullable().optional(),
+    })
+    .strict(),
+};
+
+export const updateIntimacyConsentSchema = {
+  body: z
+    .object({
+      partnerId: objectIdSchema,
+      enabled: z.boolean(),
+      retentionPolicy: z
+        .enum(['revoke_access_immediately', 'delete_shared_records'])
+        .optional(),
+    })
+    .strict(),
+};

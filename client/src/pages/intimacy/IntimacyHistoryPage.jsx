@@ -1,0 +1,251 @@
+import { Calendar as CalendarIcon, List, Lock, RotateCcw } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { IntimacyCalendar } from '../../components/intimacy/IntimacyCalendar';
+import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
+import { IntimacyRecordCard } from '../../components/intimacy/IntimacyRecordCard';
+import { RecordTimeline } from '../../components/intimacy/RecordTimeline';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import { SearchBar } from '../../components/ui/SearchBar';
+import { Select } from '../../components/ui/Select';
+import { LOCATION_OPTIONS, PROTECTION_OPTIONS } from '../../constants/intimacyConstants';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useIntimacyStore } from '../../store/useIntimacyStore';
+
+const MONTH_OPTIONS = [
+  { value: '', label: 'All Months' },
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' },
+  { value: 3, label: 'March' },
+  { value: 4, label: 'April' },
+  { value: 5, label: 'May' },
+  { value: 6, label: 'June' },
+  { value: 7, label: 'July' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'October' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' },
+];
+
+export function IntimacyHistoryPage() {
+  const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
+  const {
+    records,
+    calendar,
+    privacyPrefs,
+    isLoadingRecords,
+    fetchRecords,
+    fetchCalendar,
+  } = useIntimacyStore();
+
+  const now = useMemo(() => new Date(), []);
+  const [viewMode, setViewMode] = useState('list');
+  const [search, setSearch] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  const [locationType, setLocationType] = useState('');
+  const [protectionMethod, setProtectionMethod] = useState('');
+  const [visibility, setVisibility] = useState('');
+
+  const [calMonth, setCalMonth] = useState(now.getMonth() + 1);
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [selectedDate, setSelectedDate] = useState('');
+
+  const yearOptions = useMemo(() => {
+    const cy = now.getFullYear();
+    return [
+      { value: '', label: 'All Years' },
+      { value: cy, label: String(cy) },
+      { value: cy - 1, label: String(cy - 1) },
+      { value: cy - 2, label: String(cy - 2) },
+    ];
+  }, [now]);
+
+  useEffect(() => {
+    fetchRecords({
+      limit: 100,
+      search,
+      month: month || undefined,
+      year: year || undefined,
+      locationType: locationType || undefined,
+      protectionMethod: protectionMethod || undefined,
+      visibility: visibility || undefined,
+    });
+  }, [fetchRecords, search, month, year, locationType, protectionMethod, visibility]);
+
+  useEffect(() => {
+    if (viewMode === 'calendar') {
+      fetchCalendar({ month: calMonth, year: calYear });
+    }
+  }, [viewMode, calMonth, calYear, fetchCalendar]);
+
+  const calendarFilteredRecords = useMemo(() => {
+    if (!selectedDate) return records;
+    return records.filter((r) => new Date(r.recordDate).toISOString().slice(0, 10) === selectedDate);
+  }, [records, selectedDate]);
+
+  const resetFilters = () => {
+    setSearch('');
+    setMonth('');
+    setYear('');
+    setLocationType('');
+    setProtectionMethod('');
+    setVisibility('');
+    setSelectedDate('');
+  };
+
+  return (
+    <div className="space-y-5 pb-16">
+      <IntimacyDashboardHeader title="Record History" subtitle="Search and filter your private journal" />
+
+      {/* View Mode & Filters */}
+      <div className="sw-card space-y-3 p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBar
+            value={search}
+            onChange={setSearch}
+            placeholder="Search notes, location, tags..."
+            className="min-w-[200px] flex-1"
+          />
+
+          <div className="inline-flex rounded-xl border border-sw-border bg-sw-bg p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                viewMode === 'list' ? 'bg-sw-primary text-white' : 'text-sw-muted hover:text-sw-text'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              <span>List</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                viewMode === 'calendar'
+                  ? 'bg-sw-primary text-white'
+                  : 'text-sw-muted hover:text-sw-text'
+              }`}
+            >
+              <CalendarIcon className="h-3.5 w-3.5" />
+              <span>Calendar</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <Select
+            ariaLabel="Filter by month"
+            value={month}
+            onChange={setMonth}
+            options={MONTH_OPTIONS}
+            buttonClassName="py-1.5 text-xs"
+          />
+          <Select
+            ariaLabel="Filter by year"
+            value={year}
+            onChange={setYear}
+            options={yearOptions}
+            buttonClassName="py-1.5 text-xs"
+          />
+          <Select
+            ariaLabel="Filter by location"
+            value={locationType}
+            onChange={setLocationType}
+            options={[{ value: '', label: 'All Locations' }, ...LOCATION_OPTIONS]}
+            buttonClassName="py-1.5 text-xs"
+          />
+          <Select
+            ariaLabel="Filter by protection"
+            value={protectionMethod}
+            onChange={setProtectionMethod}
+            options={[{ value: '', label: 'All Protection' }, ...PROTECTION_OPTIONS]}
+            buttonClassName="py-1.5 text-xs"
+          />
+          <Select
+            ariaLabel="Filter by visibility"
+            value={visibility}
+            onChange={setVisibility}
+            options={[
+              { value: '', label: 'All Visibility' },
+              { value: 'private', label: 'Private Only' },
+              { value: 'shared', label: 'Shared Only' },
+            ]}
+            buttonClassName="py-1.5 text-xs"
+          />
+        </div>
+
+        {(search || month || year || locationType || protectionMethod || visibility) && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-sw-primary hover:underline"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset filters</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {viewMode === 'calendar' ? (
+        <div className="space-y-4">
+          <IntimacyCalendar
+            month={calMonth}
+            year={calYear}
+            days={calendar?.days || []}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            onPrevMonth={() => {
+              const d = new Date(calYear, calMonth - 2, 1);
+              setCalYear(d.getFullYear());
+              setCalMonth(d.getMonth() + 1);
+              setSelectedDate('');
+            }}
+            onNextMonth={() => {
+              const d = new Date(calYear, calMonth, 1);
+              setCalYear(d.getFullYear());
+              setCalMonth(d.getMonth() + 1);
+              setSelectedDate('');
+            }}
+          />
+          {calendarFilteredRecords.length === 0 ? (
+            <EmptyState
+              icon={Lock}
+              title="No matching records"
+              description="Try selecting another date or adjusting your filters."
+            />
+          ) : (
+            <div className="space-y-2">
+              {calendarFilteredRecords.map((r) => (
+                <IntimacyRecordCard
+                  key={r.id}
+                  record={r}
+                  timeZone={userTimezone}
+                  hideDetailsInPreviews={privacyPrefs.hideDetailsInPreviews}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isLoadingRecords ? (
+        <LoadingSkeleton count={4} />
+      ) : records.length === 0 ? (
+        <EmptyState
+          icon={Lock}
+          title="No records found"
+          description="No journal entries match your current filters."
+        />
+      ) : (
+        <RecordTimeline
+          records={records}
+          timeZone={userTimezone}
+          hideDetailsInPreviews={privacyPrefs.hideDetailsInPreviews}
+        />
+      )}
+    </div>
+  );
+}

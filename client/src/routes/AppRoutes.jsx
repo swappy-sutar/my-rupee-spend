@@ -54,6 +54,41 @@ const ReportsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const IntimacyDashboardPage = lazy(() =>
+  import('../pages/intimacy/IntimacyDashboardPage').then((m) => ({
+    default: m.IntimacyDashboardPage,
+  }))
+);
+const IntimacyAddRecordPage = lazy(() =>
+  import('../pages/intimacy/IntimacyAddRecordPage').then((m) => ({
+    default: m.IntimacyAddRecordPage,
+  }))
+);
+const IntimacyHistoryPage = lazy(() =>
+  import('../pages/intimacy/IntimacyHistoryPage').then((m) => ({
+    default: m.IntimacyHistoryPage,
+  }))
+);
+const IntimacyRecordDetailsPage = lazy(() =>
+  import('../pages/intimacy/IntimacyRecordDetailsPage').then((m) => ({
+    default: m.IntimacyRecordDetailsPage,
+  }))
+);
+const IntimacyCalendarPage = lazy(() =>
+  import('../pages/intimacy/IntimacyCalendarPage').then((m) => ({
+    default: m.IntimacyCalendarPage,
+  }))
+);
+const IntimacyStatisticsPage = lazy(() =>
+  import('../pages/intimacy/IntimacyStatisticsPage').then((m) => ({
+    default: m.IntimacyStatisticsPage,
+  }))
+);
+const IntimacyPrivacyPage = lazy(() =>
+  import('../pages/intimacy/IntimacyPrivacyPage').then((m) => ({
+    default: m.IntimacyPrivacyPage,
+  }))
+);
 
 function PageFallback() {
   return (
@@ -125,6 +160,14 @@ export function AppRoutes() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/intimacy" element={<IntimacyDashboardPage />} />
+            <Route path="/intimacy/new" element={<IntimacyAddRecordPage />} />
+            <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
+            <Route path="/intimacy/records/:id" element={<IntimacyRecordDetailsPage />} />
+            <Route path="/intimacy/history" element={<IntimacyHistoryPage />} />
+            <Route path="/intimacy/calendar" element={<IntimacyCalendarPage />} />
+            <Route path="/intimacy/statistics" element={<IntimacyStatisticsPage />} />
+            <Route path="/intimacy/privacy" element={<IntimacyPrivacyPage />} />
           </Route>
         </Route>
 

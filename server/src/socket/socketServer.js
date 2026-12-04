@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { Server } from 'socket.io';
 import { corsOptions } from '../config/cors.js';
+import { IntimacyConsent } from '../models/IntimacyConsent.js';
+import { PartnerConnection } from '../models/PartnerConnection.js';
 import { SharedTrip } from '../models/SharedTrip.js';
 import { TripMember } from '../models/TripMember.js';
 import { User } from '../models/User.js';
@@ -34,6 +36,43 @@ export const PARTNER_MONEY_EVENTS = Object.freeze({
   BALANCE_UPDATED: 'partner-money:balance-updated',
   NOTIFICATION: 'partner-money:notification',
 });
+
+export const INTIMACY_EVENTS = Object.freeze({
+  RECORD_CREATED: 'intimacy:record-created',
+  RECORD_UPDATED: 'intimacy:record-updated',
+  RECORD_DELETED: 'intimacy:record-deleted',
+  SHARING_REVOKED: 'intimacy:sharing-revoked',
+});
+
+function getIntimacyRoomName(pairKey) {
+  return `intimacy:${String(pairKey)}`;
+}
+
+export function emitIntimacyEvent(
+  targetUserIds,
+  eventName,
+  { recordId = null, action = 'UPDATED', visibility = 'shared', actorId = null } = {}
+) {
+  if (!ioInstance) return;
+  const targets = Array.from(
+    new Set((Array.isArray(targetUserIds) ? targetUserIds : [targetUserIds]).filter(Boolean).map(String))
+  );
+  if (targets.length === 0) return;
+
+  // Never emit notes, locations, ratings, or sensitive details over Socket.IO
+  const payload = {
+    eventId: crypto.randomUUID(),
+    recordId: recordId ? String(recordId) : null,
+    action,
+    visibility,
+    actorId: actorId ? String(actorId) : null,
+    timestamp: new Date().toISOString(),
+  };
+
+  for (const uid of targets) {
+    ioInstance.to(getUserRoomName(uid)).emit(eventName, payload);
+  }
+}
 
 function getUserRoomName(userId) {
   return `user:${String(userId)}`;
@@ -301,6 +340,43 @@ export function initSocketServer(httpServer) {
     socket.on('trip:leave-room', ({ sharedTripId } = {}) => {
       if (sharedTripId && socket.joinedTrips.has(String(sharedTripId))) {
         leaveTrip(sharedTripId);
+      }
+    });
+
+    socket.on('intimacy:join-room', async ({ partnerId } = {}, ack) => {
+      try {
+        if (!partnerId || !mongoose.Types.ObjectId.isValid(partnerId)) {
+          ack?.({ ok: false, error: 'Invalid partner identifier' });
+          return;
+        }
+        const pairKey = [String(socket.user.id), String(partnerId)].sort().join(':');
+        const [connection, consent] = await Promise.all([
+          PartnerConnection.findOne({ pairKey, status: 'active' }).lean(),
+          IntimacyConsent.findOne({ pairKey }).lean(),
+        ]);
+
+        const bothConsented =
+          Boolean(connection) &&
+          Boolean(consent) &&
+          consent.consents?.length === 2 &&
+          consent.consents.every((entry) => entry.enabled === true);
+
+        if (!bothConsented) {
+          ack?.({ ok: false, error: 'Unauthorized intimacy channel access' });
+          return;
+        }
+
+        await socket.join(getIntimacyRoomName(pairKey));
+        ack?.({ ok: true, pairKey });
+      } catch {
+        ack?.({ ok: false, error: 'Unable to join intimacy channel' });
+      }
+    });
+
+    socket.on('intimacy:leave-room', ({ partnerId } = {}) => {
+      if (partnerId && mongoose.Types.ObjectId.isValid(partnerId)) {
+        const pairKey = [String(socket.user.id), String(partnerId)].sort().join(':');
+        socket.leave(getIntimacyRoomName(pairKey));
       }
     });
 

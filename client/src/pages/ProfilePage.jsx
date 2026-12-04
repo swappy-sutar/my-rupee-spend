@@ -1,6 +1,7 @@
-import { CheckCircle2, KeyRound, LogOut, ShieldAlert, User } from 'lucide-react';
+import { CheckCircle2, ChevronRight, KeyRound, Lock, LogOut, ShieldAlert, User } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
 import { useAuthStore } from '../store/useAuthStore';
@@ -69,6 +70,22 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6 pb-20 sm:pb-6">
+      <Link
+        to="/intimacy"
+        className="sw-card flex items-center justify-between gap-3 p-4 transition hover:border-sw-primary/40"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sw-accentSubtle text-sw-primary">
+            <Lock className="h-4.5 w-4.5" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-sw-text">Intimacy Tracker</p>
+            <p className="text-xs text-sw-muted">Private personal journal &amp; consent settings</p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-sw-muted" />
+      </Link>
+
       <section className="sw-card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">

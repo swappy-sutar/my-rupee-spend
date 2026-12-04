@@ -2,6 +2,7 @@ import {
   BarChart3,
   HandCoins,
   Home,
+  Lock,
   LogOut,
   PiggyBank,
   Plus,
@@ -23,6 +24,7 @@ const SIDEBAR_LINKS = [
   { to: '/partner-money', label: 'Partner Money', Icon: HandCoins },
   { to: '/budgets', label: 'Budgets & Recurring', Icon: PiggyBank },
   { to: '/reports', label: 'Financial Reports', Icon: BarChart3 },
+  { to: '/intimacy', label: 'Intimacy Tracker', Icon: Lock },
   { to: '/profile', label: 'Profile', Icon: User },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];

@@ -6,6 +6,7 @@ import categoryRoutes from './categoryRoutes.js';
 import expenseRoutes from './expenseRoutes.js';
 import healthRoutes from './healthRoutes.js';
 import incomeRoutes from './incomeRoutes.js';
+import intimacyRoutes from './intimacyRoutes.js';
 import partnerMoneyRoutes from './partnerMoneyRoutes.js';
 import recurringRoutes from './recurringRoutes.js';
 import sharedTripRoutes from './sharedTripRoutes.js';
@@ -24,5 +25,6 @@ router.use('/recurring-expenses', recurringRoutes);
 router.use('/analytics', analyticsRoutes);
 router.use('/shared-trips', sharedTripRoutes);
 router.use('/partner-money', partnerMoneyRoutes);
+router.use('/intimacy', intimacyRoutes);
 
 export default router;

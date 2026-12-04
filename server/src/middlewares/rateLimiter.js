@@ -52,3 +52,20 @@ export const joinCodeRateLimiter = rateLimit({
     });
   },
 });
+
+export const intimacyRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
+      success: false,
+      error: {
+        code: ERROR_CODES.RATE_LIMIT_EXCEEDED,
+        message: 'Too many requests to Intimacy Tracker. Please try again later.',
+      },
+      requestId: req.id,
+    });
+  },
+});

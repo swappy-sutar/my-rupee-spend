@@ -17,6 +17,7 @@ const envSchema = z.object({
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   DEFAULT_TIMEZONE: z.string().default(DEFAULT_TIMEZONE),
   DEFAULT_CURRENCY: z.literal('INR').default(DEFAULT_CURRENCY),
+  INTIMACY_ENCRYPTION_KEY: z.string().min(32).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
