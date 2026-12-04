@@ -10,15 +10,45 @@ import { useToastStore } from '../store/useToastStore';
 
 export function MainLayout() {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('myspend_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const fetchDashboard = useDashboardStore((state) => state.fetchDashboard);
   const addToast = useToastStore((state) => state.addToast);
 
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('myspend_sidebar_collapsed', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="flex min-h-screen bg-sw-bg text-sw-text">
-      <Sidebar onQuickAdd={() => setShowQuickAdd(true)} />
+      <Sidebar
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={toggleSidebar}
+        onQuickAdd={() => setShowQuickAdd(true)}
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <DashboardHeader />
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ${
+          isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
+        }`}
+      >
+        <DashboardHeader
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={toggleSidebar}
+        />
 
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 pb-24 pt-20 lg:px-6 lg:pb-8">
           <Outlet />
