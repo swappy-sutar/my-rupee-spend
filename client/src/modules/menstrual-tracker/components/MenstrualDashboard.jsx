@@ -1,58 +1,22 @@
 import {
-  Activity,
-  BarChart3,
-  CalendarDays,
   CalendarHeart,
-  Droplets,
   Plus,
   Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { formatYmdDisplay, getFlowLabel, getMoodLabel, getSymptomLabel } from '../utils/cycleUtils';
+import { CycleInsights } from './CycleInsights';
 import { CycleOverviewCard } from './CycleOverviewCard';
 import { CycleProgress } from './CycleProgress';
 import { CycleStatistics } from './CycleStatistics';
 import { PrivacyNotice } from './PrivacyNotice';
 
-export function MenstrualDashboard({ dashboard }) {
+export function MenstrualDashboard({ dashboard, insights = null }) {
   const overview = dashboard?.overview;
   const monthlyOverview = dashboard?.monthlyOverview;
   const recentPeriods = dashboard?.recentActivity?.periods || [];
   const recentSymptoms = dashboard?.recentActivity?.symptoms || [];
-
-  const quickActions = [
-    {
-      to: overview?.hasOngoingPeriod
-        ? `/menstrual-tracker/log-period?edit=${overview.ongoingPeriodId}`
-        : '/menstrual-tracker/log-period',
-      label: overview?.hasOngoingPeriod ? 'End / Update Ongoing Period' : 'Log Period',
-      sub: overview?.hasOngoingPeriod ? 'Period active' : 'Record start & end dates',
-      icon: Droplets,
-      accent: '#FB7185',
-    },
-    {
-      to: '/menstrual-tracker/symptoms',
-      label: 'Log Daily Symptoms',
-      sub: 'Physical symptoms, mood & flow',
-      icon: Activity,
-      accent: '#F472B6',
-    },
-    {
-      to: '/menstrual-tracker/calendar',
-      label: 'Cycle Calendar',
-      sub: 'Period & estimated windows',
-      icon: CalendarDays,
-      accent: '#8B5CF6',
-    },
-    {
-      to: '/menstrual-tracker/insights',
-      label: 'Cycle Insights',
-      sub: 'Trends, charts & phase guide',
-      icon: BarChart3,
-      accent: '#A78BFA',
-    },
-  ];
 
   if (!dashboard?.hasData) {
     return (
@@ -89,37 +53,11 @@ export function MenstrualDashboard({ dashboard }) {
     <div className="space-y-5">
       <CycleOverviewCard overview={overview} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {quickActions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
-              key={action.to}
-              to={action.to}
-              className="mc-card mc-card-hover flex items-center gap-3 p-3.5"
-            >
-              <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                style={{ backgroundColor: 'var(--mc-lavender)', color: action.accent }}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold sm:text-sm" style={{ color: 'var(--mc-text)' }}>
-                  {action.label}
-                </p>
-                <p className="truncate text-[11px]" style={{ color: 'var(--mc-muted)' }}>
-                  {action.sub}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-
       <CycleProgress overview={overview} />
 
-      <CycleStatistics monthlyOverview={monthlyOverview} />
+      <CycleStatistics monthlyOverview={monthlyOverview} statistics={insights?.statistics} />
+
+      {insights && <CycleInsights insights={insights} embedded />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="mc-card p-4 sm:p-5">

@@ -101,7 +101,6 @@ export function Sidebar({ isCollapsed = false, onQuickAdd }) {
         {!isCollapsed && (
           <div className="mb-2.5 truncate px-1">
             <p className="truncate text-xs font-semibold text-sw-text">{user?.name}</p>
-            <p className="truncate text-[11px] text-sw-muted">{user?.email}</p>
           </div>
         )}
         <button

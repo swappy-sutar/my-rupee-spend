@@ -1,17 +1,31 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useMenstrualStore } from '../store/useMenstrualStore';
 
 export function useMenstrualDashboardData() {
   const dashboard = useMenstrualStore((s) => s.dashboard);
-  const isLoading = useMenstrualStore((s) => s.isLoadingDashboard);
+  const insights = useMenstrualStore((s) => s.insights);
+  const isLoadingDashboard = useMenstrualStore((s) => s.isLoadingDashboard);
+  const isLoadingInsights = useMenstrualStore((s) => s.isLoadingInsights);
   const error = useMenstrualStore((s) => s.error);
   const fetchDashboard = useMenstrualStore((s) => s.fetchDashboard);
+  const fetchInsights = useMenstrualStore((s) => s.fetchInsights);
+
+  const refresh = useCallback(() => {
+    fetchDashboard();
+    fetchInsights();
+  }, [fetchDashboard, fetchInsights]);
 
   useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+    refresh();
+  }, [refresh]);
 
-  return { dashboard, isLoading, error, refresh: fetchDashboard };
+  return {
+    dashboard,
+    insights,
+    isLoading: isLoadingDashboard || isLoadingInsights,
+    error,
+    refresh,
+  };
 }
 
 export function useMenstrualInsightsData() {

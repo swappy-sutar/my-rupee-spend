@@ -116,16 +116,25 @@ export function MenstrualCalendarPage() {
                         </span>
                       </p>
                     ) : selectedDayInfo?.isPredictedPeriod ? (
-                      <p className="text-rose-500">Predicted Period Day (Estimate)</p>
+                      <p className="text-rose-500">Expected Period Day (Estimate)</p>
                     ) : selectedDayInfo?.isEstimatedOvulation ? (
                       <p className="flex items-center gap-1.5 text-pink-500">
                         <Sparkles className="h-3.5 w-3.5" />
-                        <span>Estimated Ovulation Day (Not medically confirmed)</span>
+                        <span>Ovulation Day — High chance of pregnancy (estimate)</span>
                       </p>
                     ) : selectedDayInfo?.isEstimatedFertile ? (
                       <p style={{ color: 'var(--mc-primary)' }}>
-                        Estimated Fertile Window (Informational estimate)
+                        High Fertility Days — Higher chance of pregnancy (estimate)
                       </p>
+                    ) : selectedDayInfo?.isEstimatedSafeDay ? (
+                      <div className="space-y-1">
+                        <p className="font-medium text-emerald-500">
+                          Safer / Lower-Risk Day (Estimate)
+                        </p>
+                        <p className="text-[11px]" style={{ color: 'var(--mc-muted)' }}>
+                          Lower pregnancy chance, but cycle dates can shift — use protection to prevent pregnancy or STIs.
+                        </p>
+                      </div>
                     ) : (
                       <p>No period recorded on this date.</p>
                     )}

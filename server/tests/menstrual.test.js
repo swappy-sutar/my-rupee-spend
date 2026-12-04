@@ -248,6 +248,18 @@ describe('Menstrual Cycle Tracker — Calculations, API & Privacy', () => {
       startDate: '2026-11-14',
       endDate: '2026-11-20',
     });
+    assert.deepEqual(analytics.estimatedSafeWindows, {
+      preOvulation: { startDate: '2026-11-07', endDate: '2026-11-13' },
+      postOvulation: { startDate: '2026-11-21', endDate: '2026-12-02' },
+    });
+    assert.equal(analytics.isTodayEstimatedSafeDay, false);
+
+    const closedPeriods = [
+      ...periods.slice(0, 3),
+      { _id: '4', startDateKey: '2026-11-02', endDateKey: '2026-11-06' },
+    ];
+    assert.equal(computeCycleAnalytics(closedPeriods, '2026-11-25').isTodayEstimatedSafeDay, true);
+    assert.equal(computeCycleAnalytics(closedPeriods, '2026-11-16').isTodayEstimatedSafeDay, false);
   });
 
   it('withholds predictions when fewer than 2 completed cycles are logged', () => {

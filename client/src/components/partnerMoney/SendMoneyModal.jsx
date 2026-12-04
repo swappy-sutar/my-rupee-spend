@@ -248,7 +248,7 @@ export function SendMoneyModal({
               placeholder="Select partner"
               options={partners.map((p) => ({
                 value: p.id,
-                label: `${p.name} (${p.email})`,
+                label: p.name,
               }))}
             />
           </div>

@@ -234,6 +234,7 @@ export function computeCycleAnalytics(periodDocsAsc = [], todayYmd = getTodayYmd
   let daysUntilPredictedPeriod = null;
   let estimatedOvulationDate = null;
   let estimatedFertileWindow = null;
+  let estimatedSafeWindows = null;
 
   if (hasSufficientPredictionData && latestPeriod) {
     predictedNextPeriodDate = addDaysYmd(latestPeriod.startDateKey, averageCycleLength);
@@ -247,6 +248,25 @@ export function computeCycleAnalytics(periodDocsAsc = [], todayYmd = getTodayYmd
     estimatedFertileWindow = {
       startDate: addDaysYmd(estimatedOvulationDate, -5),
       endDate: addDaysYmd(estimatedOvulationDate, 1),
+    };
+
+    const currentPeriodEndForSafe =
+      latestPeriod.endDateKey ||
+      addDaysYmd(latestPeriod.startDateKey, (averagePeriodDuration || 5) - 1);
+    const preSafeStart = addDaysYmd(currentPeriodEndForSafe, 1);
+    const preSafeEnd = addDaysYmd(estimatedFertileWindow.startDate, -1);
+    const postSafeStart = addDaysYmd(estimatedFertileWindow.endDate, 1);
+    const postSafeEnd = addDaysYmd(predictedNextPeriodDate, -1);
+
+    estimatedSafeWindows = {
+      preOvulation:
+        preSafeStart && preSafeEnd && preSafeStart <= preSafeEnd
+          ? { startDate: preSafeStart, endDate: preSafeEnd }
+          : null,
+      postOvulation:
+        postSafeStart && postSafeEnd && postSafeStart <= postSafeEnd
+          ? { startDate: postSafeStart, endDate: postSafeEnd }
+          : null,
     };
   }
 
@@ -303,6 +323,18 @@ export function computeCycleAnalytics(periodDocsAsc = [], todayYmd = getTodayYmd
     }
   }
 
+  const isTodayEstimatedSafeDay = Boolean(
+    hasSufficientPredictionData &&
+      currentPhase?.key !== 'menstrual' &&
+      estimatedSafeWindows &&
+      ((estimatedSafeWindows.preOvulation &&
+        todayYmd >= estimatedSafeWindows.preOvulation.startDate &&
+        todayYmd <= estimatedSafeWindows.preOvulation.endDate) ||
+        (estimatedSafeWindows.postOvulation &&
+          todayYmd >= estimatedSafeWindows.postOvulation.startDate &&
+          todayYmd <= estimatedSafeWindows.postOvulation.endDate))
+  );
+
   return {
     enrichedAsc,
     latestPeriod,
@@ -324,6 +356,8 @@ export function computeCycleAnalytics(periodDocsAsc = [], todayYmd = getTodayYmd
     daysUntilPredictedPeriod,
     estimatedOvulationDate,
     estimatedFertileWindow,
+    estimatedSafeWindows,
+    isTodayEstimatedSafeDay,
   };
 }
 
@@ -717,6 +751,8 @@ export async function getDashboard(userId) {
       daysUntilPredictedPeriod: analytics.daysUntilPredictedPeriod,
       estimatedOvulationDate: analytics.estimatedOvulationDate,
       estimatedFertileWindow: analytics.estimatedFertileWindow,
+      estimatedSafeWindows: analytics.estimatedSafeWindows,
+      isTodayEstimatedSafeDay: analytics.isTodayEstimatedSafeDay,
       averageCycleLength: analytics.averageCycleLength,
       averagePeriodDuration: analytics.averagePeriodDuration,
       hasSufficientPredictionData: analytics.hasSufficientPredictionData,
@@ -760,12 +796,20 @@ export async function getCalendar(userId, { month, year }) {
 
   // Build projected future cycles up to the requested calendar month if sufficient history exists
   const projectedCycles = [];
+  const safeRanges = [];
   if (analytics.hasSufficientPredictionData && analytics.latestPeriod && analytics.averageCycleLength) {
     const avgCycle = analytics.averageCycleLength;
     const avgPeriodSpan = analytics.averagePeriodDuration || 5;
     const ovulationOffset = Math.max(7, avgCycle - 14);
     let cycleStart = addDaysYmd(analytics.latestPeriod.startDateKey, avgCycle);
     let guard = 0;
+
+    if (analytics.estimatedSafeWindows?.preOvulation) {
+      safeRanges.push(analytics.estimatedSafeWindows.preOvulation);
+    }
+    if (analytics.estimatedSafeWindows?.postOvulation) {
+      safeRanges.push(analytics.estimatedSafeWindows.postOvulation);
+    }
 
     while (cycleStart <= monthLastYmd && guard < 18) {
       const cycleEnd = addDaysYmd(cycleStart, avgPeriodSpan - 1);
@@ -779,17 +823,27 @@ export async function getCalendar(userId, { month, year }) {
         fertileStart: addDaysYmd(ovDay, -5),
         fertileEnd: addDaysYmd(ovDay, 1),
       });
-      // Also include ovulation/fertile window for this projected cycle
+      // Also include ovulation/fertile window & safe days for this projected cycle
       const nextOvDay = addDaysYmd(cycleStart, ovulationOffset);
+      const nextFertileStart = addDaysYmd(nextOvDay, -5);
+      const nextFertileEnd = addDaysYmd(nextOvDay, 1);
+      const nextCycleStart = addDaysYmd(cycleStart, avgCycle);
       projectedCycles.push({
         predictedPeriodStart: null,
         predictedPeriodEnd: null,
         ovulationDate: nextOvDay,
-        fertileStart: addDaysYmd(nextOvDay, -5),
-        fertileEnd: addDaysYmd(nextOvDay, 1),
+        fertileStart: nextFertileStart,
+        fertileEnd: nextFertileEnd,
       });
 
-      cycleStart = addDaysYmd(cycleStart, avgCycle);
+      const preStart = addDaysYmd(cycleEnd, 1);
+      const preEnd = addDaysYmd(nextFertileStart, -1);
+      if (preStart <= preEnd) safeRanges.push({ startDate: preStart, endDate: preEnd });
+      const postStart = addDaysYmd(nextFertileEnd, 1);
+      const postEnd = addDaysYmd(nextCycleStart, -1);
+      if (postStart <= postEnd) safeRanges.push({ startDate: postStart, endDate: postEnd });
+
+      cycleStart = nextCycleStart;
       guard += 1;
     }
 
@@ -829,6 +883,12 @@ export async function getCalendar(userId, { month, year }) {
       projectedCycles.some(
         (c) => c.fertileStart && c.fertileEnd && dateKey >= c.fertileStart && dateKey <= c.fertileEnd
       );
+    const isEstimatedSafeDay =
+      !isActualPeriod &&
+      !isPredictedPeriod &&
+      !isEstimatedOvulation &&
+      !isEstimatedFertile &&
+      safeRanges.some((r) => dateKey >= r.startDate && dateKey <= r.endDate);
 
     const symptomDoc = symptomByDate.get(dateKey) || null;
     // Privacy rule: calendar cells never expose private notes or raw sensitive text
@@ -845,6 +905,7 @@ export async function getCalendar(userId, { month, year }) {
       isPredictedPeriod,
       isEstimatedFertile,
       isEstimatedOvulation,
+      isEstimatedSafeDay,
       hasSymptoms: Boolean(symptomDoc),
       symptomId: symptomDoc ? String(symptomDoc._id) : null,
       symptomCount: symptomItems.length,

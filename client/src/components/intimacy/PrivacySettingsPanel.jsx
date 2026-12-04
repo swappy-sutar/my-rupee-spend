@@ -138,9 +138,6 @@ export function PrivacySettingsPanel({
                   <p className="truncate text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
                     {p.name}
                   </p>
-                  <p className="truncate text-[11px]" style={{ color: 'var(--rm-muted)' }}>
-                    {p.email}
-                  </p>
                   <p className="mt-1 text-[11px] font-medium">
                     {p.mutualConsentActive ? (
                       <span className="text-emerald-400">Mutual consent active</span>

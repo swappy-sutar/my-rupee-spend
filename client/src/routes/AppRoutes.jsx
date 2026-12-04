@@ -109,11 +109,6 @@ const MenstrualSymptomsPage = lazy(() =>
     default: m.MenstrualSymptomsPage,
   }))
 );
-const MenstrualInsightsPage = lazy(() =>
-  import('../modules/menstrual-tracker/pages/MenstrualInsightsPage').then((m) => ({
-    default: m.MenstrualInsightsPage,
-  }))
-);
 const MenstrualHistoryPage = lazy(() =>
   import('../modules/menstrual-tracker/pages/MenstrualHistoryPage').then((m) => ({
     default: m.MenstrualHistoryPage,
@@ -202,7 +197,10 @@ export function AppRoutes() {
             <Route path="/menstrual-tracker/calendar" element={<MenstrualCalendarPage />} />
             <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />
             <Route path="/menstrual-tracker/symptoms" element={<MenstrualSymptomsPage />} />
-            <Route path="/menstrual-tracker/insights" element={<MenstrualInsightsPage />} />
+            <Route
+              path="/menstrual-tracker/insights"
+              element={<Navigate to="/menstrual-tracker" replace />}
+            />
             <Route path="/menstrual-tracker/history" element={<MenstrualHistoryPage />} />
           </Route>
         </Route>

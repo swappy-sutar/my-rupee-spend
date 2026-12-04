@@ -297,7 +297,7 @@ export function AddMomentForm({
                 { value: '', label: 'Keep for myself' },
                 ...partners.map((p) => ({
                   value: p.partnerId,
-                  label: `${p.name} (${p.email})`,
+                  label: p.name,
                 })),
               ]}
             />

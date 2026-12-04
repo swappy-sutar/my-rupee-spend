@@ -512,7 +512,6 @@ export function SharedTripDetailPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-sw-text">{m.name}</p>
-                  <p className="truncate text-[11px] text-sw-muted">{m.email}</p>
                 </div>
               </div>
               <Badge

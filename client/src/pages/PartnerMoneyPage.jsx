@@ -563,7 +563,6 @@ export function PartnerMoneyPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-sw-text">{entry.partner.name}</h4>
-                    <p className="text-[11px] text-sw-muted">{entry.partner.email}</p>
                   </div>
                   <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
                     {entry.transfersCount} open

@@ -297,7 +297,7 @@ export function SharedExpenseModal({
               onChange={setPaidBy}
               options={members.map((m) => ({
                 value: m.userId,
-                label: `${m.name} (${m.email})`,
+                label: m.name,
               }))}
             />
           ) : (

@@ -90,6 +90,7 @@ export function CycleCalendar({
           const isPredicted = Boolean(info.isPredictedPeriod);
           const isFertile = Boolean(info.isEstimatedFertile);
           const isOvulation = Boolean(info.isEstimatedOvulation);
+          const isSafeDay = Boolean(info.isEstimatedSafeDay);
           const hasSymptoms = Boolean(info.hasSymptoms);
 
           let cellStyle = {
@@ -120,6 +121,12 @@ export function CycleCalendar({
             cellStyle = {
               backgroundColor: 'rgba(139, 92, 246, 0.14)',
               border: '1px solid rgba(139, 92, 246, 0.3)',
+              color: 'var(--mc-text)',
+            };
+          } else if (isSafeDay) {
+            cellStyle = {
+              backgroundColor: 'rgba(16, 185, 129, 0.13)',
+              border: '1px solid rgba(16, 185, 129, 0.34)',
               color: 'var(--mc-text)',
             };
           }
@@ -169,14 +176,14 @@ export function CycleCalendar({
             className="h-3 w-3 rounded-full"
             style={{ background: 'linear-gradient(135deg, #FB7185, #EC4899)' }}
           />
-          Actual Period
+          Period Days
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
             className="h-3 w-3 rounded-full border border-dashed"
             style={{ borderColor: '#FB7185', backgroundColor: 'rgba(251, 113, 133, 0.14)' }}
           />
-          Predicted Period (Est.)
+          Expected Period (Est.)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
@@ -186,14 +193,24 @@ export function CycleCalendar({
               backgroundColor: 'rgba(139, 92, 246, 0.16)',
             }}
           />
-          Fertile Window (Est.)
+          High Fertility Days (Est.)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
             className="h-3 w-3 rounded-full border-2"
             style={{ borderColor: '#F472B6', backgroundColor: 'rgba(244, 114, 182, 0.22)' }}
           />
-          Ovulation Day (Est.)
+          Egg Release / Ovulation (Est.)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="h-3 w-3 rounded-full border"
+            style={{
+              borderColor: 'rgba(16, 185, 129, 0.45)',
+              backgroundColor: 'rgba(16, 185, 129, 0.16)',
+            }}
+          />
+          Safer / Lower-Risk Days (Est.)
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span

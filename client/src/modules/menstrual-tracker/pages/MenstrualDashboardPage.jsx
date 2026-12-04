@@ -4,7 +4,7 @@ import { MenstrualHeader } from '../components/MenstrualHeader';
 import { useMenstrualDashboardData } from '../hooks/useMenstrualData';
 
 export function MenstrualDashboardPage() {
-  const { dashboard, isLoading, error, refresh } = useMenstrualDashboardData();
+  const { dashboard, insights, isLoading, error, refresh } = useMenstrualDashboardData();
 
   return (
     <div className="menstrual-theme mc-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
@@ -26,7 +26,7 @@ export function MenstrualDashboardPage() {
       {isLoading && !dashboard ? (
         <LoadingSkeleton count={4} />
       ) : (
-        <MenstrualDashboard dashboard={dashboard} />
+        <MenstrualDashboard dashboard={dashboard} insights={insights} />
       )}
     </div>
   );

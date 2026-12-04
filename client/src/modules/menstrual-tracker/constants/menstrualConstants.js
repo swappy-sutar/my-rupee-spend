@@ -1,9 +1,7 @@
 export const MENSTRUAL_NAV_ITEMS = [
   { to: '/menstrual-tracker', label: 'Dashboard', end: true },
   { to: '/menstrual-tracker/calendar', label: 'Cycle Calendar' },
-  { to: '/menstrual-tracker/log-period', label: 'Log Period' },
   { to: '/menstrual-tracker/symptoms', label: 'Daily Symptoms' },
-  { to: '/menstrual-tracker/insights', label: 'Cycle Insights' },
   { to: '/menstrual-tracker/history', label: 'Cycle History' },
 ];
 
@@ -51,34 +49,34 @@ export const CYCLE_PHASES_INFO = [
   {
     key: 'menstrual',
     title: 'Menstrual Phase',
-    badge: 'Days 1–Period End',
+    badge: 'Period Days',
     color: '#FB7185',
     summary:
-      'Begins on the first day of bleeding. Rest, hydration, gentle movement, and tracking flow or cramps can help you notice personal patterns.',
+      'The days you are bleeding. Rest, stay hydrated, and log your flow or cramps to spot your personal patterns.',
   },
   {
     key: 'follicular',
     title: 'Follicular Phase (Est.)',
-    badge: 'Post-Period',
+    badge: 'After Period',
     color: '#A78BFA',
     summary:
-      'Follows menstruation as your body prepares for the next cycle. Energy and focus often gradually rise during this phase.',
+      'Right after your period ends, your body prepares to release an egg. Energy often rises and pregnancy chance is lower early on.',
   },
   {
     key: 'ovulation',
     title: 'Ovulation Window (Est.)',
-    badge: 'Mid-Cycle Estimate',
+    badge: 'High Fertility',
     color: '#F472B6',
     summary:
-      'Estimated window around mid-cycle calculated from your historical cycle lengths rather than a fixed day. Not medically confirmed.',
+      'The days around egg release when pregnancy is most likely. Estimated from your past cycle lengths (not medically confirmed).',
   },
   {
     key: 'luteal',
     title: 'Luteal Phase (Est.)',
-    badge: 'Pre-Menstrual',
+    badge: 'Before Next Period',
     color: '#8B5CF6',
     summary:
-      'Follows the estimated ovulation window up until the next period starts. PMS symptoms such as bloating, fatigue, or mood shifts may appear.',
+      'After ovulation until your next period starts. Pregnancy chance is typically lower, and PMS symptoms like bloating or mood shifts may appear.',
   },
 ];
 
