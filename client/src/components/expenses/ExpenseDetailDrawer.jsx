@@ -123,15 +123,13 @@ export function ExpenseDetailDrawer({ expense, onClose, onEdit, onDelete }) {
             </dd>
           </div>
 
-          {(expense.tripId || expense.sharedTripId) && (
+          {expense.sharedTripId && (
             <div className="flex items-center justify-between border-b border-sw-border pb-2.5">
               <dt className="flex items-center gap-2 text-sw-muted">
                 <Users className="h-4 w-4" />
-                <span>{expense.sharedTripId ? 'Shared Trip ID' : 'Trip ID'}</span>
+                <span>Shared Trip ID</span>
               </dt>
-              <dd className="font-mono text-xs text-sw-text">
-                {expense.sharedTripId || expense.tripId}
-              </dd>
+              <dd className="font-mono text-xs text-sw-text">{expense.sharedTripId}</dd>
             </div>
           )}
         </dl>

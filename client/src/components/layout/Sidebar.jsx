@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Compass,
   HandCoins,
   Home,
   LogOut,
@@ -20,7 +19,6 @@ const SIDEBAR_LINKS = [
   { to: '/', label: 'Dashboard', Icon: Home, end: true },
   { to: '/expenses', label: 'All Expenses', Icon: Receipt },
   { to: '/categories', label: 'Categories', Icon: Tags },
-  { to: '/trips', label: 'Travel History', Icon: Compass },
   { to: '/shared-trips', label: 'Shared Trips', Icon: Users },
   { to: '/partner-money', label: 'Partner Money', Icon: HandCoins },
   { to: '/budgets', label: 'Budgets & Recurring', Icon: PiggyBank },

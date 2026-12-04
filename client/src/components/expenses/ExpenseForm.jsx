@@ -243,41 +243,23 @@ export function ExpenseForm({
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="expense-tripId" className="mb-1 block text-xs font-medium text-sw-muted">
-                  Trip ID (optional)
-                </label>
-                <input
-                  id="expense-tripId"
-                  type="text"
-                  placeholder="24-char Trip ID"
-                  className="sw-input w-full px-3 py-2 text-xs"
-                  {...register('tripId')}
-                />
-                {errors.tripId && (
-                  <p className="mt-1 text-xs text-rose-500">{errors.tripId.message}</p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="expense-sharedTripId"
-                  className="mb-1 block text-xs font-medium text-sw-muted"
-                >
-                  Shared Trip ID (optional)
-                </label>
-                <input
-                  id="expense-sharedTripId"
-                  type="text"
-                  placeholder="24-char Shared Trip ID"
-                  className="sw-input w-full px-3 py-2 text-xs"
-                  {...register('sharedTripId')}
-                />
-                {errors.sharedTripId && (
-                  <p className="mt-1 text-xs text-rose-500">{errors.sharedTripId.message}</p>
-                )}
-              </div>
+            <div>
+              <label
+                htmlFor="expense-sharedTripId"
+                className="mb-1 block text-xs font-medium text-sw-muted"
+              >
+                Shared Trip ID (optional)
+              </label>
+              <input
+                id="expense-sharedTripId"
+                type="text"
+                placeholder="24-char Shared Trip ID"
+                className="sw-input w-full px-3 py-2 text-xs"
+                {...register('sharedTripId')}
+              />
+              {errors.sharedTripId && (
+                <p className="mt-1 text-xs text-rose-500">{errors.sharedTripId.message}</p>
+              )}
             </div>
           </div>
         )}

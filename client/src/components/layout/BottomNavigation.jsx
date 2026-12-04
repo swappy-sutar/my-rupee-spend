@@ -1,10 +1,10 @@
-import { Compass, Home, Plus, Receipt, User, Users } from 'lucide-react';
+import { HandCoins, Home, Plus, Receipt, User, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', Icon: Home, end: true },
   { to: '/expenses', label: 'Expenses', Icon: Receipt },
-  { to: '/trips', label: 'Travel', Icon: Compass },
+  { to: '/partner-money', label: 'Partner', Icon: HandCoins },
   { to: '/shared-trips', label: 'Shared', Icon: Users },
   { to: '/profile', label: 'Profile', Icon: User },
 ];

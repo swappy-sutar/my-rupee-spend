@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   BarChart3,
   ChevronRight,
-  Compass,
   HandCoins,
   Receipt,
   Send,
@@ -18,7 +17,6 @@ import { QuickIncomeModal } from '../components/dashboard/QuickIncomeModal';
 import { SpendingChart } from '../components/dashboard/SpendingChart';
 import { SummaryCard } from '../components/dashboard/SummaryCard';
 import { TransactionItem } from '../components/dashboard/TransactionItem';
-import { TripCard } from '../components/dashboard/TripCard';
 import { ExpenseFormModal } from '../components/expenses/ExpenseFormModal';
 import { SendMoneyModal } from '../components/partnerMoney/SendMoneyModal';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -28,7 +26,6 @@ import { useDashboardStore } from '../store/useDashboardStore';
 import { useExpenseStore } from '../store/useExpenseStore';
 import { usePartnerMoneyStore } from '../store/usePartnerMoneyStore';
 import { useToastStore } from '../store/useToastStore';
-import { useTripStore } from '../store/useTripStore';
 import { formatPaiseToINR } from '../utils/formatCurrency';
 
 export function DashboardPage() {
@@ -38,7 +35,6 @@ export function DashboardPage() {
 
   const { dashboard, isLoading, error, fetchDashboard } = useDashboardStore();
   const { expenses, fetchExpenses, fetchCategories } = useExpenseStore();
-  const { trips, fetchTripsAndHistory } = useTripStore();
   const {
     summary: partnerSummary,
     transfers: partnerTransfers,
@@ -56,7 +52,6 @@ export function DashboardPage() {
     fetchCategories();
     fetchDashboard();
     fetchExpenses();
-    fetchTripsAndHistory();
     fetchPartnerMoneyDashboard({ limit: 3 }).catch(() => {});
     const unsubscribePartnerMoney = subscribePartnerMoney();
     return () => unsubscribePartnerMoney();
@@ -64,7 +59,6 @@ export function DashboardPage() {
     fetchCategories,
     fetchDashboard,
     fetchExpenses,
-    fetchTripsAndHistory,
     fetchPartnerMoneyDashboard,
     subscribePartnerMoney,
   ]);
@@ -73,7 +67,6 @@ export function DashboardPage() {
   const comparison = dashboard?.comparison;
   const charts = dashboard?.charts;
   const recentTransactions = expenses.slice(0, 5);
-  const recentTrips = trips.slice(0, 3);
   const recentPartnerTransfers = partnerTransfers.slice(0, 3);
   const topCategories = (charts?.categoryBreakdown || []).slice(0, 6);
 
@@ -198,67 +191,38 @@ export function DashboardPage() {
         )}
       </section>
 
-      {/* G. Recent Transactions & H. Recent Trips */}
-      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-        <section className="min-w-0 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-sw-text">Recent Transactions</h3>
-            <Link
-              to="/expenses"
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-sw-primary hover:underline"
-            >
-              <span>View All</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
+      {/* G. Recent Transactions */}
+      <section className="min-w-0 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-sw-text">Recent Transactions</h3>
+          <Link
+            to="/expenses"
+            className="inline-flex items-center gap-0.5 text-xs font-semibold text-sw-primary hover:underline"
+          >
+            <span>View All</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {recentTransactions.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title="No recent transactions"
+            description="Tap Quick Add Expense to log your first rupee spend."
+          />
+        ) : (
+          <div className="space-y-2">
+            {recentTransactions.map((tx) => (
+              <TransactionItem
+                key={tx.id}
+                transaction={tx}
+                timeZone={userTimezone}
+                onClick={() => navigate('/expenses')}
+              />
+            ))}
           </div>
-
-          {recentTransactions.length === 0 ? (
-            <EmptyState
-              icon={Receipt}
-              title="No recent transactions"
-              description="Tap Quick Add Expense to log your first rupee spend."
-            />
-          ) : (
-            <div className="space-y-2">
-              {recentTransactions.map((tx) => (
-                <TransactionItem
-                  key={tx.id}
-                  transaction={tx}
-                  timeZone={userTimezone}
-                  onClick={() => navigate('/expenses')}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="min-w-0 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-sw-text">Recent Trips</h3>
-            <Link
-              to="/trips"
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-sw-primary hover:underline"
-            >
-              <span>Travel History</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {recentTrips.length === 0 ? (
-            <EmptyState
-              icon={Compass}
-              title="No trips logged"
-              description="Record a trip to track distance, activities, and travel spend."
-            />
-          ) : (
-            <div className="space-y-2">
-              {recentTrips.map((trip) => (
-                <TripCard key={trip.id} trip={trip} timeZone={userTimezone} />
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+        )}
+      </section>
 
       {/* Partner Money Overview */}
       <section className="sw-card space-y-4 p-4 sm:p-5">

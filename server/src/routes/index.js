@@ -9,7 +9,6 @@ import incomeRoutes from './incomeRoutes.js';
 import partnerMoneyRoutes from './partnerMoneyRoutes.js';
 import recurringRoutes from './recurringRoutes.js';
 import sharedTripRoutes from './sharedTripRoutes.js';
-import tripRoutes from './tripRoutes.js';
 import userRoutes from './userRoutes.js';
 
 const router = Router();
@@ -23,7 +22,6 @@ router.use('/incomes', incomeRoutes);
 router.use('/budgets', budgetRoutes);
 router.use('/recurring-expenses', recurringRoutes);
 router.use('/analytics', analyticsRoutes);
-router.use('/trips', tripRoutes);
 router.use('/shared-trips', sharedTripRoutes);
 router.use('/partner-money', partnerMoneyRoutes);
 
