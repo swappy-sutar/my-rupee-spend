@@ -211,9 +211,9 @@ export const useIntimacyStore = create((set, get) => ({
 
   subscribeRealtime: (onRefresh) => {
     const token = useAuthStore.getState().accessToken;
-    if (!token) return () => {};
+    if (!token) return () => { };
     const socket = getSharedTripSocket() || connectSharedTripSocket(token);
-    if (!socket) return () => {};
+    if (!socket) return () => { };
 
     const handleSync = () => {
       onRefresh?.();
