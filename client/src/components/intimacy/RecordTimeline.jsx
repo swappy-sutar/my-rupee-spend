@@ -1,5 +1,5 @@
 import { formatDayGroupLabel, toDateInputValue } from '../../utils/dateUtils';
-import { IntimacyRecordCard } from './IntimacyRecordCard';
+import { MemoryCard } from './MemoryCard';
 
 export function RecordTimeline({
   records = [],
@@ -43,14 +43,18 @@ export function RecordTimeline({
     <div className="space-y-6">
       {monthGroups.map((mg) => (
         <section key={mg.monthHeader} className="space-y-3">
-          <h3 className="text-xs font-bold tracking-wider text-sw-muted">{mg.monthHeader}</h3>
+          <h3 className="text-xs font-bold tracking-wider" style={{ color: 'var(--rm-pink)' }}>
+            {mg.monthHeader}
+          </h3>
           <div className="space-y-4">
             {mg.dayGroups.map((dg) => (
               <div key={dg.ymd} className="space-y-2">
-                <p className="text-xs font-semibold text-sw-text">{dg.label}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
+                  {dg.label}
+                </p>
                 <div className="space-y-2">
                   {dg.items.map((record) => (
-                    <IntimacyRecordCard
+                    <MemoryCard
                       key={record.id}
                       record={record}
                       timeZone={timeZone}

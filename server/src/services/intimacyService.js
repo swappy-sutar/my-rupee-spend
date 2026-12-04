@@ -646,7 +646,7 @@ export async function getStatistics(userId, query) {
       : baseAuthFilter;
 
   const docs = await IntimacyRecord.find(mongoFilter)
-    .select('recordDate roundsCount protectionMethods locationType visibility')
+    .select('recordDate roundsCount protectionMethods locationType tags experienceRating visibility')
     .sort({ recordDate: 1 })
     .lean();
 
@@ -661,6 +661,16 @@ export async function getStatistics(userId, query) {
     ['other', 0],
   ]);
   const locationMap = new Map();
+  const moodMap = new Map();
+  const ratingMap = new Map([
+    ['1', 0],
+    ['2', 0],
+    ['3', 0],
+    ['4', 0],
+    ['5', 0],
+  ]);
+  let ratingSum = 0;
+  let ratingCount = 0;
 
   for (const doc of docs) {
     const d = new Date(doc.recordDate);
@@ -686,15 +696,33 @@ export async function getStatistics(userId, query) {
 
     const locKey = doc.locationType || 'not_recorded';
     locationMap.set(locKey, (locationMap.get(locKey) || 0) + 1);
+
+    if (Array.isArray(doc.tags)) {
+      for (const tag of doc.tags) {
+        const cleanTag = String(tag || '').trim();
+        if (cleanTag) {
+          moodMap.set(cleanTag, (moodMap.get(cleanTag) || 0) + 1);
+        }
+      }
+    }
+
+    if (doc.experienceRating && Number.isInteger(doc.experienceRating)) {
+      const rKey = String(doc.experienceRating);
+      ratingMap.set(rKey, (ratingMap.get(rKey) || 0) + 1);
+      ratingSum += doc.experienceRating;
+      ratingCount += 1;
+    }
   }
 
   const totalRecords = docs.length;
   const activeMonths = byMonthMap.size;
   const averagePerMonth = activeMonths > 0 ? Number((totalRecords / activeMonths).toFixed(2)) : 0;
+  const averageRating = ratingCount > 0 ? Number((ratingSum / ratingCount).toFixed(1)) : null;
 
   return {
     totalRecords,
     averagePerMonth,
+    averageRating,
     totalByMonth: Array.from(byMonthMap.entries()).map(([monthKey, count]) => ({
       month: monthKey,
       count,
@@ -713,6 +741,14 @@ export async function getStatistics(userId, query) {
     })),
     locationDistribution: Array.from(locationMap.entries()).map(([locationType, count]) => ({
       locationType,
+      count,
+    })),
+    moodDistribution: Array.from(moodMap.entries())
+      .map(([mood, count]) => ({ mood, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8),
+    experienceRatingDistribution: Array.from(ratingMap.entries()).map(([rating, count]) => ({
+      rating: `${rating} ★`,
       count,
     })),
   };

@@ -1,10 +1,10 @@
 import { Calendar, Flame, Heart, Lock, Plus, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IntimacyCalendar } from '../../components/intimacy/IntimacyCalendar';
-import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
-import { IntimacyRecordCard } from '../../components/intimacy/IntimacyRecordCard';
-import { IntimacySummaryCard } from '../../components/intimacy/IntimacySummaryCard';
+import { IntimacyStatsCard } from '../../components/intimacy/IntimacyStatsCard';
+import { MemoryCard } from '../../components/intimacy/MemoryCard';
+import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
+import { RomanticCalendar } from '../../components/intimacy/RomanticCalendar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -72,54 +72,58 @@ export function IntimacyDashboardPage() {
 
   const recentRecords = useMemo(() => {
     if (!selectedDate) return records.slice(0, 5);
-    return records.filter((r) => {
-      const ymd = new Date(r.recordDate).toISOString().slice(0, 10);
-      return ymd === selectedDate;
-    });
+    return records.filter((r) => new Date(r.recordDate).toISOString().slice(0, 10) === selectedDate);
   }, [records, selectedDate]);
 
   return (
-    <div className="space-y-5 pb-20 lg:pb-6">
-      <IntimacyDashboardHeader />
+    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
+      <RomanceHeader />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <IntimacySummaryCard
-          label="Total Records"
+        <IntimacyStatsCard
+          label="Total Moments"
           value={totalRecords}
-          hint="Authorized entries"
+          hint="Sealed memories"
           icon={Heart}
         />
-        <IntimacySummaryCard
+        <IntimacyStatsCard
           label="This Month"
           value={thisMonthCount}
           hint="Current month"
           icon={Calendar}
         />
-        <IntimacySummaryCard
+        <IntimacyStatsCard
           label="This Year"
           value={thisYearCount}
           hint={`${currentYear} total`}
           icon={Sparkles}
         />
-        <IntimacySummaryCard
+        <IntimacyStatsCard
           label="Recorded Rounds"
           value={totalRounds}
-          hint="Across logged entries"
+          hint="Logged rounds"
           icon={Flame}
         />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        {/* Monthly Overview */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-sw-text">Monthly Overview</h2>
-            <span className="rounded-full bg-sw-accentSubtle px-2.5 py-0.5 text-[11px] font-semibold text-sw-primary">
-              {selectedMonthTotal} entr{selectedMonthTotal === 1 ? 'y' : 'ies'}
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              Monthly Moments
+            </h2>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+              style={{
+                backgroundColor: 'rgba(244, 114, 182, 0.14)',
+                color: 'var(--rm-pink)',
+              }}
+            >
+              {selectedMonthTotal} moment{selectedMonthTotal === 1 ? '' : 's'}
             </span>
           </div>
-          <IntimacyCalendar
+          <RomanticCalendar
             month={calMonth}
             year={calYear}
             days={calendar?.days || []}
@@ -130,15 +134,15 @@ export function IntimacyDashboardPage() {
           />
         </section>
 
-        {/* Recent Records */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-sw-text">
-              {selectedDate ? `Records on ${selectedDate}` : 'Recent Records'}
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              {selectedDate ? `Memories on ${selectedDate}` : 'Recent Memories'}
             </h2>
             <Link
               to="/intimacy/history"
-              className="text-xs font-semibold text-sw-primary hover:underline"
+              className="text-xs font-semibold hover:underline"
+              style={{ color: 'var(--rm-pink)' }}
             >
               View All
             </Link>
@@ -149,13 +153,17 @@ export function IntimacyDashboardPage() {
           ) : recentRecords.length === 0 ? (
             <EmptyState
               icon={Lock}
-              title={selectedDate ? 'No records on this date' : 'Your private journal is empty'}
-              description="Add a record whenever you choose. Only you control what is saved or shared."
+              title={
+                selectedDate
+                  ? 'No memories on this date'
+                  : 'Your midnight journal awaits'
+              }
+              description="Tap Add a Moment whenever you want to capture a private memory."
             />
           ) : (
             <div className="space-y-2.5">
               {recentRecords.map((record) => (
-                <IntimacyRecordCard
+                <MemoryCard
                   key={record.id}
                   record={record}
                   timeZone={userTimezone}
@@ -167,12 +175,11 @@ export function IntimacyDashboardPage() {
         </section>
       </div>
 
-      {/* Mobile Floating Add Record Button */}
+      {/* Mobile Floating Add Moment Button */}
       <Link
         to="/intimacy/new"
-        aria-label="Add intimacy record"
-        style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #9333EA 100%)' }}
-        className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg shadow-purple-700/30 transition hover:scale-105 active:scale-95 lg:hidden"
+        aria-label="Add a moment"
+        className="rm-cta fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full lg:hidden"
       >
         <Plus className="h-6 w-6" />
       </Link>

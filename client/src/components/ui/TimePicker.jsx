@@ -2,19 +2,19 @@ import { Clock, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-const HOURS_12 = ['12', '01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'];
-const MINUTES_STEP_5 = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+const HOURS_CLOCK = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const MINUTES_CLOCK = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 
 function parse24h(val) {
   if (!val || !/^\d{2}:\d{2}$/.test(val)) {
-    return { hour12: '10', minute: '00', period: 'PM' };
+    return { hour12: 10, minute: '00', period: 'PM' };
   }
   const [hStr, mStr] = val.split(':');
   const h24 = Number(hStr);
   const period = h24 >= 12 ? 'PM' : 'AM';
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return {
-    hour12: String(h12).padStart(2, '0'),
+    hour12: h12,
     minute: mStr,
     period,
   };
@@ -33,7 +33,7 @@ function to24h({ hour12, minute, period }) {
 function formatDisplay12h(val) {
   if (!val || !/^\d{2}:\d{2}$/.test(val)) return '';
   const { hour12, minute, period } = parse24h(val);
-  return `${Number(hour12)}:${minute} ${period}`;
+  return `${hour12}:${minute} ${period}`;
 }
 
 export function TimePicker({
@@ -45,6 +45,7 @@ export function TimePicker({
   className = '',
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [mode, setMode] = useState('hour'); // 'hour' | 'minute'
   const [menuStyle, setMenuStyle] = useState(null);
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
@@ -55,11 +56,11 @@ export function TimePicker({
   const updatePosition = useCallback(() => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const width = Math.min(Math.max(rect.width, 240), window.innerWidth - 24);
+    const width = Math.min(288, window.innerWidth - 24);
     const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
-    const openUpward = spaceBelow < 250 && spaceAbove > spaceBelow;
+    const openUpward = spaceBelow < 360 && spaceAbove > spaceBelow;
 
     setMenuStyle({
       position: 'fixed',
@@ -69,7 +70,7 @@ export function TimePicker({
         ? { bottom: window.innerHeight - rect.top + 6 }
         : { top: rect.bottom + 6 }),
       backgroundColor: 'var(--surface)',
-      borderColor: 'var(--border)',
+      borderColor: 'rgba(244, 114, 182, 0.28)',
     });
   }, []);
 
@@ -78,6 +79,7 @@ export function TimePicker({
       setMenuStyle(null);
       return;
     }
+    setMode('hour');
     updatePosition();
   }, [isOpen, updatePosition]);
 
@@ -125,6 +127,16 @@ export function TimePicker({
     setIsOpen(false);
   };
 
+  // Clock hand angle (0deg = 12 o'clock)
+  const handAngle =
+    mode === 'hour'
+      ? (currentParts.hour12 % 12) * 30
+      : (Number(currentParts.minute) / 60) * 360;
+
+  const dialItems = mode === 'hour' ? HOURS_CLOCK : MINUTES_CLOCK;
+  const dialRadius = 82;
+  const dialCenter = 108;
+
   return (
     <div ref={containerRef} className={`relative ${className}`}>
       <button
@@ -155,13 +167,13 @@ export function TimePicker({
                   onChange?.('');
                 }
               }}
-              className="rounded-full p-0.5 text-sw-muted hover:bg-sw-accentSubtle hover:text-sw-primary"
+              className="rounded-full p-0.5 text-sw-muted hover:bg-pink-500/15 hover:text-pink-400"
             >
               <X className="h-3.5 w-3.5" />
             </span>
           )}
           <Clock
-            className={`h-4 w-4 transition ${isOpen ? 'text-sw-primary' : 'text-sw-muted'}`}
+            className={`h-4 w-4 transition ${isOpen ? 'text-pink-400' : 'text-sw-muted'}`}
           />
         </span>
       </button>
@@ -172,20 +184,52 @@ export function TimePicker({
           <div
             ref={menuRef}
             style={menuStyle}
-            className="z-[9999] space-y-3 rounded-2xl border p-3 shadow-2xl"
+            className="z-[9999] space-y-3.5 rounded-3xl border p-4 shadow-2xl backdrop-blur-md"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-sw-text">Select Time</span>
+            {/* Digital Readout + AM/PM */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 text-2xl font-bold tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => setMode('hour')}
+                  className={`rounded-xl px-2.5 py-1 transition ${
+                    mode === 'hour'
+                      ? 'bg-pink-500/20 text-pink-400'
+                      : 'text-sw-text hover:bg-sw-bg'
+                  }`}
+                >
+                  {String(currentParts.hour12).padStart(2, '0')}
+                </button>
+                <span className="text-sw-muted">:</span>
+                <button
+                  type="button"
+                  onClick={() => setMode('minute')}
+                  className={`rounded-xl px-2.5 py-1 transition ${
+                    mode === 'minute'
+                      ? 'bg-pink-500/20 text-pink-400'
+                      : 'text-sw-text hover:bg-sw-bg'
+                  }`}
+                >
+                  {currentParts.minute}
+                </button>
+              </div>
+
               <div className="inline-flex rounded-xl border border-sw-border bg-sw-bg p-0.5">
                 {['AM', 'PM'].map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => selectPart({ period: p })}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                      currentParts.period === p && value
-                        ? 'bg-sw-primary text-white'
-                        : 'text-sw-muted hover:text-sw-text'
+                    style={
+                      currentParts.period === p
+                        ? {
+                            background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                            color: '#ffffff',
+                          }
+                        : undefined
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                      currentParts.period === p ? '' : 'text-sw-muted hover:text-sw-text'
                     }`}
                   >
                     {p}
@@ -194,70 +238,88 @@ export function TimePicker({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-sw-muted">
-                  Hour
-                </p>
-                <div className="grid grid-cols-4 gap-1">
-                  {HOURS_12.map((h) => {
-                    const active = Boolean(value) && currentParts.hour12 === h;
-                    return (
-                      <button
-                        key={h}
-                        type="button"
-                        onClick={() => selectPart({ hour12: h })}
-                        className={`rounded-lg py-1 text-xs font-medium tabular-nums transition ${
-                          active
-                            ? 'bg-sw-primary text-white'
-                            : 'bg-sw-bg/70 text-sw-text hover:bg-sw-accentSubtle'
-                        }`}
-                      >
-                        {h}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+            {/* Analog Clock Face */}
+            <div className="flex justify-center">
+              <div
+                className="relative h-[216px] w-[216px] rounded-full border border-pink-500/20 bg-sw-bg/80 shadow-inner"
+                aria-label={mode === 'hour' ? 'Select hour' : 'Select minute'}
+              >
+                {/* Rotating Clock Hand */}
+                <div
+                  className="pointer-events-none absolute left-1/2 top-1/2 origin-bottom transition-transform duration-200"
+                  style={{
+                    width: '2px',
+                    height: `${dialRadius - 14}px`,
+                    marginLeft: '-1px',
+                    marginTop: `-${dialRadius - 14}px`,
+                    background: 'linear-gradient(to top, #DB2777, #F472B6)',
+                    transform: `rotate(${handAngle}deg)`,
+                  }}
+                />
+                {/* Center Pivot */}
+                <span className="pointer-events-none absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pink-500 shadow" />
 
-              <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-sw-muted">
-                  Min
-                </p>
-                <div className="grid grid-cols-4 gap-1">
-                  {MINUTES_STEP_5.map((m) => {
-                    const active = Boolean(value) && currentParts.minute === m;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => selectPart({ minute: m })}
-                        className={`rounded-lg py-1 text-xs font-medium tabular-nums transition ${
-                          active
-                            ? 'bg-sw-primary text-white'
-                            : 'bg-sw-bg/70 text-sw-text hover:bg-sw-accentSubtle'
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    );
-                  })}
-                </div>
+                {dialItems.map((item, idx) => {
+                  const angleRad = ((idx * 30 - 90) * Math.PI) / 180;
+                  const x = dialCenter + dialRadius * Math.cos(angleRad);
+                  const y = dialCenter + dialRadius * Math.sin(angleRad);
+                  const isSelected =
+                    mode === 'hour'
+                      ? currentParts.hour12 === item
+                      : currentParts.minute === item;
+
+                  return (
+                    <button
+                      key={String(item)}
+                      type="button"
+                      onClick={() => {
+                        if (mode === 'hour') {
+                          selectPart({ hour12: item });
+                          setMode('minute');
+                        } else {
+                          selectPart({ minute: item });
+                        }
+                      }}
+                      style={{
+                        left: `${x}px`,
+                        top: `${y}px`,
+                        ...(isSelected
+                          ? {
+                              background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                              color: '#ffffff',
+                            }
+                          : undefined),
+                      }}
+                      className={`absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition ${
+                        isSelected
+                          ? 'shadow-md shadow-pink-500/40'
+                          : 'text-sw-text hover:bg-pink-500/15'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-sw-border/70 pt-2">
+            {/* Footer */}
+            <div className="flex items-center justify-between border-t border-sw-border/70 pt-2.5">
               <button
                 type="button"
                 onClick={setNow}
-                className="text-xs font-semibold text-sw-primary hover:underline"
+                className="text-xs font-semibold text-pink-400 hover:underline"
               >
                 Use Current Time
               </button>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="rounded-xl bg-sw-accentSubtle px-3 py-1 text-xs font-semibold text-sw-primary"
+                style={{
+                  background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                  color: '#ffffff',
+                }}
+                className="rounded-xl px-4 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90"
               >
                 Done
               </button>

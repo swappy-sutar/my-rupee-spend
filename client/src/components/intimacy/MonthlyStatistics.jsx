@@ -13,19 +13,19 @@ import {
 import { LOCATION_LABELS, PROTECTION_LABELS } from '../../constants/intimacyConstants';
 import { useThemeStore } from '../../store/useThemeStore';
 
-const PURPLE_PALETTE = ['#6D28D9', '#8B5CF6', '#A78BFA', '#C4B5FD', '#9333EA'];
+const ROMANCE_PALETTE = ['#F472B6', '#FB7185', '#C4B5FD', '#DB2777', '#9333EA'];
 
 export function MonthlyStatistics({ statistics }) {
   const theme = useThemeStore((s) => s.theme);
   const isDark = theme === 'dark';
 
-  const axisColor = isDark ? '#B5AABD' : '#777083';
-  const gridColor = isDark ? '#382D46' : '#EDE7F5';
+  const axisColor = isDark ? '#B9A6B8' : '#7E5A74';
+  const gridColor = isDark ? 'rgba(244, 114, 182, 0.14)' : 'rgba(219, 39, 119, 0.14)';
   const tooltipStyle = {
-    backgroundColor: isDark ? '#211B2B' : '#FFFFFF',
-    borderColor: isDark ? '#382D46' : '#EDE7F5',
+    backgroundColor: isDark ? '#281B2D' : '#FFFFFF',
+    borderColor: isDark ? 'rgba(244, 114, 182, 0.3)' : 'rgba(219, 39, 119, 0.2)',
     borderRadius: '12px',
-    color: isDark ? '#F9F7FC' : '#211A2B',
+    color: isDark ? '#F9EAF3' : '#2A1224',
     fontSize: '12px',
   };
 
@@ -60,14 +60,27 @@ export function MonthlyStatistics({ statistics }) {
     count: r.count,
   }));
 
+  const moodData = (statistics.moodDistribution || []).map((m) => ({
+    name: m.mood,
+    count: m.count,
+  }));
+
+  const ratingData = (statistics.experienceRatingDistribution || []).map((r) => ({
+    name: r.rating,
+    count: r.count,
+  }));
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* Monthly Records Chart */}
-        <div className="sw-card p-4 sm:p-5">
-          <h3 className="mb-3 text-sm font-semibold text-sw-text">Monthly Records</h3>
+        <div className="rm-card p-4 sm:p-5">
+          <h3 className="mb-3 text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+            Monthly Activity Trend
+          </h3>
           {monthlyData.length === 0 ? (
-            <p className="py-10 text-center text-xs text-sw-muted">No monthly data for this range.</p>
+            <p className="py-10 text-center text-xs" style={{ color: 'var(--rm-muted)' }}>
+              No monthly moments in this range.
+            </p>
           ) : (
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -76,18 +89,21 @@ export function MonthlyStatistics({ statistics }) {
                   <XAxis dataKey="name" tick={{ fill: axisColor, fontSize: 11 }} />
                   <YAxis allowDecimals={false} tick={{ fill: axisColor, fontSize: 11 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="count" name="Records" fill="#7C3AED" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="count" name="Moments" fill="#F472B6" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        {/* Yearly Comparison */}
-        <div className="sw-card p-4 sm:p-5">
-          <h3 className="mb-3 text-sm font-semibold text-sw-text">Yearly Comparison</h3>
+        <div className="rm-card p-4 sm:p-5">
+          <h3 className="mb-3 text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+            Yearly Overview
+          </h3>
           {yearlyData.length === 0 ? (
-            <p className="py-10 text-center text-xs text-sw-muted">No yearly data for this range.</p>
+            <p className="py-10 text-center text-xs" style={{ color: 'var(--rm-muted)' }}>
+              No yearly moments in this range.
+            </p>
           ) : (
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -96,7 +112,7 @@ export function MonthlyStatistics({ statistics }) {
                   <XAxis dataKey="name" tick={{ fill: axisColor, fontSize: 11 }} />
                   <YAxis allowDecimals={false} tick={{ fill: axisColor, fontSize: 11 }} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="count" name="Records" fill="#8B5CF6" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="count" name="Moments" fill="#C4B5FD" radius={[8, 8, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -105,16 +121,19 @@ export function MonthlyStatistics({ statistics }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* Protection Distribution */}
-        <div className="sw-card p-4 sm:p-5">
+        <div className="rm-card p-4 sm:p-5">
           <div className="mb-3">
-            <h3 className="text-sm font-semibold text-sw-text">Protection Distribution</h3>
-            <p className="text-[11px] text-sw-muted">
-              Missing entries are tracked separately as Not Recorded.
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              Protection Overview
+            </h3>
+            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
+              Missing entries are shown separately as Not Recorded.
             </p>
           </div>
           {protectionData.length === 0 ? (
-            <p className="py-10 text-center text-xs text-sw-muted">No records in this range.</p>
+            <p className="py-10 text-center text-xs" style={{ color: 'var(--rm-muted)' }}>
+              No records in this range.
+            </p>
           ) : (
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -130,7 +149,7 @@ export function MonthlyStatistics({ statistics }) {
                     paddingAngle={3}
                   >
                     {protectionData.map((entry, idx) => (
-                      <Cell key={entry.name} fill={PURPLE_PALETTE[idx % PURPLE_PALETTE.length]} />
+                      <Cell key={entry.name} fill={ROMANCE_PALETTE[idx % ROMANCE_PALETTE.length]} />
                     ))}
                   </Pie>
                   <Tooltip contentStyle={tooltipStyle} />
@@ -142,11 +161,12 @@ export function MonthlyStatistics({ statistics }) {
             {protectionData.map((entry, idx) => (
               <span
                 key={entry.name}
-                className="inline-flex items-center gap-1.5 rounded-full border border-sw-border px-2.5 py-0.5 text-[11px] text-sw-muted"
+                style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }}
+                className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px]"
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: PURPLE_PALETTE[idx % PURPLE_PALETTE.length] }}
+                  style={{ backgroundColor: ROMANCE_PALETTE[idx % ROMANCE_PALETTE.length] }}
                 />
                 <span>
                   {entry.name}: {entry.value}
@@ -156,18 +176,27 @@ export function MonthlyStatistics({ statistics }) {
           </div>
         </div>
 
-        {/* Location & Rounds Distribution */}
-        <div className="sw-card space-y-4 p-4 sm:p-5">
+        <div className="rm-card space-y-4 p-4 sm:p-5">
           <div>
-            <h3 className="mb-2 text-sm font-semibold text-sw-text">Location Distribution</h3>
+            <h3 className="mb-2 text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              Secret Spots
+            </h3>
             {locationData.length === 0 ? (
-              <p className="text-xs text-sw-muted">No location entries recorded.</p>
+              <p className="text-xs" style={{ color: 'var(--rm-muted)' }}>
+                No locations logged yet.
+              </p>
             ) : (
               <div className="space-y-2">
                 {locationData.map((loc) => (
                   <div key={loc.name} className="flex items-center justify-between text-xs">
-                    <span className="text-sw-text">{loc.name}</span>
-                    <span className="rounded-full bg-sw-accentSubtle px-2.5 py-0.5 font-semibold text-sw-primary">
+                    <span style={{ color: 'var(--rm-text)' }}>{loc.name}</span>
+                    <span
+                      className="rounded-full px-2.5 py-0.5 font-semibold"
+                      style={{
+                        backgroundColor: 'rgba(244, 114, 182, 0.14)',
+                        color: 'var(--rm-pink)',
+                      }}
+                    >
                       {loc.count}
                     </span>
                   </div>
@@ -176,23 +205,95 @@ export function MonthlyStatistics({ statistics }) {
             )}
           </div>
 
-          <div className="border-t border-sw-border/70 pt-3">
-            <h3 className="mb-2 text-sm font-semibold text-sw-text">Recorded Rounds</h3>
+            <div className="border-t pt-3" style={{ borderColor: 'var(--rm-border)' }}>
+            <h3 className="mb-2 text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              Recorded Rounds
+            </h3>
             {roundsData.length === 0 ? (
-              <p className="text-xs text-sw-muted">No rounds entries recorded.</p>
+              <p className="text-xs" style={{ color: 'var(--rm-muted)' }}>
+                No rounds logged yet.
+              </p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {roundsData.map((r) => (
                   <span
                     key={r.name}
-                    className="rounded-xl border border-sw-border bg-sw-bg px-3 py-1 text-xs text-sw-text"
+                    style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-text)' }}
+                    className="rounded-xl border bg-black/10 px-3 py-1 text-xs"
                   >
-                    {r.name}: <strong className="text-sw-primary">{r.count}</strong>
+                    {r.name}: <strong style={{ color: 'var(--rm-pink)' }}>{r.count}</strong>
                   </span>
                 ))}
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Mood Distribution & Experience Ratings */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rm-card p-4 sm:p-5">
+          <h3 className="mb-3 text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+            Mood Distribution
+          </h3>
+          {moodData.length === 0 ? (
+            <p className="py-10 text-center text-xs" style={{ color: 'var(--rm-muted)' }}>
+              Add mood tags to your moments to see mood trends.
+            </p>
+          ) : (
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={moodData} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fill: axisColor, fontSize: 11 }} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={90}
+                    tick={{ fill: axisColor, fontSize: 11 }}
+                  />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Bar dataKey="count" name="Moments" fill="#FB7185" radius={[0, 8, 8, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        <div className="rm-card p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              Experience Ratings
+            </h3>
+            {statistics.averageRating && (
+              <span
+                className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'rgba(244, 114, 182, 0.14)',
+                  color: 'var(--rm-pink)',
+                }}
+              >
+                Avg {statistics.averageRating} / 5
+              </span>
+            )}
+          </div>
+          {ratingData.every((r) => r.count === 0) ? (
+            <p className="py-10 text-center text-xs" style={{ color: 'var(--rm-muted)' }}>
+              Rate your moments to see your experience breakdown.
+            </p>
+          ) : (
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={ratingData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: axisColor, fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fill: axisColor, fontSize: 11 }} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Bar dataKey="count" name="Moments" fill="#9333EA" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       </div>
     </div>

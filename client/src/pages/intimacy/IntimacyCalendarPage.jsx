@@ -1,8 +1,8 @@
 import { Lock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { IntimacyCalendar } from '../../components/intimacy/IntimacyCalendar';
-import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
-import { IntimacyRecordCard } from '../../components/intimacy/IntimacyRecordCard';
+import { MemoryCard } from '../../components/intimacy/MemoryCard';
+import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
+import { RomanticCalendar } from '../../components/intimacy/RomanticCalendar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -47,11 +47,14 @@ export function IntimacyCalendarPage() {
     : (calendar?.days || []).reduce((sum, d) => sum + (d.count || 0), 0);
 
   return (
-    <div className="space-y-5 pb-16">
-      <IntimacyDashboardHeader title="Calendar" subtitle="Monthly overview with privacy-safe indicators" />
+    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-10">
+      <RomanceHeader
+        title="Romantic Calendar"
+        subtitle="Special dates marked discreetly — details stay sealed"
+      />
 
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <IntimacyCalendar
+        <RomanticCalendar
           month={month}
           year={year}
           days={calendar?.days || []}
@@ -63,11 +66,17 @@ export function IntimacyCalendarPage() {
 
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-sw-text">
-              {selectedDate ? `Entries on ${selectedDate}` : 'Entries This Month'}
+            <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+              {selectedDate ? `Memories on ${selectedDate}` : 'Memories This Month'}
             </h2>
-            <span className="rounded-full bg-sw-accentSubtle px-2.5 py-0.5 text-[11px] font-semibold text-sw-primary">
-              {selectedCount} entr{selectedCount === 1 ? 'y' : 'ies'}
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+              style={{
+                backgroundColor: 'rgba(244, 114, 182, 0.14)',
+                color: 'var(--rm-pink)',
+              }}
+            >
+              {selectedCount} moment{selectedCount === 1 ? '' : 's'}
             </span>
           </div>
 
@@ -76,13 +85,13 @@ export function IntimacyCalendarPage() {
           ) : dayRecords.length === 0 ? (
             <EmptyState
               icon={Lock}
-              title={selectedDate ? 'No entries on this date' : 'No entries for this month'}
-              description="Tap any highlighted date to filter entries, or add a new record."
+              title={selectedDate ? 'No memories on this date' : 'No memories for this month'}
+              description="Tap any heart-marked date to filter, or add a new moment."
             />
           ) : (
             <div className="space-y-2.5">
               {dayRecords.map((record) => (
-                <IntimacyRecordCard
+                <MemoryCard
                   key={record.id}
                   record={record}
                   timeZone={userTimezone}

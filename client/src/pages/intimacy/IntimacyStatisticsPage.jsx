@@ -1,8 +1,8 @@
 import { BarChart3, Calendar, Flame, Heart } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
-import { IntimacySummaryCard } from '../../components/intimacy/IntimacySummaryCard';
+import { IntimacyStatsCard } from '../../components/intimacy/IntimacyStatsCard';
 import { MonthlyStatistics } from '../../components/intimacy/MonthlyStatistics';
+import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
 import { DateRangePicker } from '../../components/ui/DateRangePicker';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
@@ -46,23 +46,29 @@ export function IntimacyStatisticsPage() {
   );
 
   return (
-    <div className="space-y-5 pb-16">
-      <IntimacyDashboardHeader
-        title="Statistics"
-        subtitle="Authorized activity summaries without health or risk inferences"
+    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-10">
+      <RomanceHeader
+        title="Romantic Insights"
+        subtitle="Private trends and distributions from your authorized moments"
       />
 
       {/* Range Filter */}
-      <div className="sw-card space-y-3 p-3.5">
+      <div className="rm-card space-y-3 p-3.5">
         <div className="flex flex-wrap gap-2">
           {RANGES.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => setRange(opt.value)}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                range === opt.value ? 'sw-pill-active' : 'sw-pill'
-              }`}
+              style={
+                range === opt.value
+                  ? {
+                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                      color: '#ffffff',
+                    }
+                  : { borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }
+              }
+              className="rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition"
             >
               {opt.label}
             </button>
@@ -77,7 +83,7 @@ export function IntimacyStatisticsPage() {
               onChangeStart={setCustomStart}
               onChangeEnd={setCustomEnd}
             />
-            <button type="submit" className="sw-btn-primary px-3.5 py-2 text-xs">
+            <button type="submit" className="rm-cta px-3.5 py-2 text-xs">
               Apply
             </button>
           </form>
@@ -89,23 +95,23 @@ export function IntimacyStatisticsPage() {
       ) : !statistics || statistics.totalRecords === 0 ? (
         <EmptyState
           icon={BarChart3}
-          title="No statistics available yet"
-          description="Record entries in your journal to view monthly and yearly distributions."
+          title="No insights yet"
+          description="Capture a few moments to see your monthly trends and mood patterns."
         />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <IntimacySummaryCard
-              label="Total Records"
+            <IntimacyStatsCard
+              label="Total Moments"
               value={statistics.totalRecords}
               icon={Heart}
             />
-            <IntimacySummaryCard
+            <IntimacyStatsCard
               label="Average / Month"
               value={statistics.averagePerMonth}
               icon={Calendar}
             />
-            <IntimacySummaryCard
+            <IntimacyStatsCard
               label="Total Recorded Rounds"
               value={totalRounds}
               icon={Flame}

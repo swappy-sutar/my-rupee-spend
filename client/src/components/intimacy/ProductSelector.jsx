@@ -41,11 +41,17 @@ export function ProductSelector({
               key={opt.value}
               type="button"
               onClick={() => toggleProduct(opt.value)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+              style={
                 active
-                  ? 'border-sw-primary bg-sw-accentSubtle text-sw-primary'
-                  : 'border-sw-border bg-sw-bg/60 text-sw-muted hover:text-sw-text'
-              }`}
+                  ? {
+                      background:
+                        'linear-gradient(135deg, rgba(219,39,119,0.22), rgba(147,51,234,0.22))',
+                      borderColor: 'var(--rm-pink)',
+                      color: 'var(--rm-text)',
+                    }
+                  : { borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }
+              }
+              className="rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
             >
               {opt.label}
             </button>

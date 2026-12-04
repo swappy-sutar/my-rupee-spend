@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmationModal } from '../../components/intimacy/ConfirmationModal';
-import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
+import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
@@ -86,8 +86,8 @@ export function IntimacyRecordDetailsPage() {
 
   if (isLoadingRecord) {
     return (
-      <div className="space-y-5">
-        <IntimacyDashboardHeader title="Record Details" showAddButton={false} />
+      <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 sm:p-6">
+        <RomanceHeader title="Memory Details" showAddButton={false} />
         <LoadingSkeleton count={4} />
       </div>
     );
@@ -95,12 +95,12 @@ export function IntimacyRecordDetailsPage() {
 
   if (!currentRecord) {
     return (
-      <div className="space-y-5">
-        <IntimacyDashboardHeader title="Record Details" showAddButton={false} />
+      <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 sm:p-6">
+        <RomanceHeader title="Memory Details" showAddButton={false} />
         <EmptyState
           icon={Lock}
-          title="Record unavailable"
-          description={error || 'This record does not exist or you do not have access.'}
+          title="Memory unavailable"
+          description={error || 'This memory does not exist or you do not have access.'}
         />
       </div>
     );
@@ -164,8 +164,8 @@ export function IntimacyRecordDetailsPage() {
   };
 
   return (
-    <div className="space-y-5 pb-24 lg:pb-10">
-      <IntimacyDashboardHeader title="Record Details" subtitle="Journal entry overview" showAddButton={false} />
+    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-10">
+      <RomanceHeader title="Memory Details" subtitle="Sealed in your private journal" showAddButton={false} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link

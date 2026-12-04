@@ -394,3 +394,89 @@
     animation: none !important;
   }
 }
+
+/* Midnight Romance Scoped Theme (Intimacy Tracker Only) */
+.intimacy-romance-theme {
+  --rm-bg: #fdf6fa;
+  --rm-plum: #f6e7f2;
+  --rm-wine: #9d174d;
+  --rm-pink: #db2777;
+  --rm-rose: #e11d48;
+  --rm-lavender: #7c3aed;
+  --rm-text: #2a1224;
+  --rm-muted: #7e5a74;
+  --rm-card: rgba(255, 255, 255, 0.88);
+  --rm-border: rgba(219, 39, 119, 0.18);
+  --rm-glow: rgba(244, 114, 182, 0.16);
+}
+
+.dark .intimacy-romance-theme {
+  --rm-bg: #160d1c;
+  --rm-plum: #29132f;
+  --rm-wine: #701d43;
+  --rm-pink: #f472b6;
+  --rm-rose: #fb7185;
+  --rm-lavender: #c4b5fd;
+  --rm-text: #f9eaf3;
+  --rm-muted: #b9a6b8;
+  --rm-card: rgba(40, 27, 45, 0.86);
+  --rm-border: rgba(244, 114, 182, 0.2);
+  --rm-glow: rgba(244, 114, 182, 0.18);
+}
+
+@keyframes rm-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.rm-shell {
+  background: radial-gradient(circle at top right, rgba(112, 29, 67, 0.22), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(124, 58, 237, 0.14), transparent 50%),
+    var(--rm-bg);
+  color: var(--rm-text);
+  animation: rm-enter 0.28s ease-out both;
+}
+
+.intimacy-romance-theme .sw-input:focus {
+  border-color: var(--rm-pink);
+  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.18);
+}
+
+.rm-card {
+  background-color: var(--rm-card);
+  border: 1px solid var(--rm-border);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px -15px var(--rm-glow);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.rm-card-interactive:hover {
+  border-color: rgba(244, 114, 182, 0.45);
+  box-shadow: 0 14px 36px -14px rgba(244, 114, 182, 0.3);
+  transform: translateY(-1px);
+}
+
+.rm-cta {
+  background: linear-gradient(135deg, #701d43 0%, #db2777 52%, #9333ea 100%);
+  color: #ffffff;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 10px 24px -8px rgba(219, 39, 119, 0.55);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rm-cta:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 12px 28px -8px rgba(244, 114, 182, 0.65);
+}
+
+.rm-cta:active {
+  transform: scale(0.98);
+}

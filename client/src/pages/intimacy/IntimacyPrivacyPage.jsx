@@ -1,8 +1,8 @@
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ConfirmationModal } from '../../components/intimacy/ConfirmationModal';
-import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
-import { PrivacySettingsCard } from '../../components/intimacy/PrivacySettingsCard';
+import { PrivacySettingsPanel } from '../../components/intimacy/PrivacySettingsPanel';
+import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { listIntimacyRecords } from '../../services/intimacyService';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -22,6 +22,7 @@ export function IntimacyPrivacyPage() {
     updatePrivacyPrefs,
     updateConsent,
     deleteAllPersonalRecords,
+    subscribeRealtime,
   } = useIntimacyStore();
 
   const [updatingConsent, setUpdatingConsent] = useState(false);
@@ -30,7 +31,9 @@ export function IntimacyPrivacyPage() {
 
   useEffect(() => {
     fetchPrivacySettings();
-  }, [fetchPrivacySettings]);
+    const unsub = subscribeRealtime(fetchPrivacySettings);
+    return () => unsub();
+  }, [fetchPrivacySettings, subscribeRealtime]);
 
   const handleToggleConsent = async (partnerId, enabled) => {
     setUpdatingConsent(true);
@@ -83,10 +86,10 @@ export function IntimacyPrivacyPage() {
   };
 
   return (
-    <div className="space-y-5 pb-16">
-      <IntimacyDashboardHeader
+    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-10">
+      <RomanceHeader
         title="Privacy Settings"
-        subtitle="Manage consent, preview masking, and data ownership"
+        subtitle="Manage consent, preview sealing, and complete data ownership"
         showAddButton={false}
       />
 
@@ -94,7 +97,7 @@ export function IntimacyPrivacyPage() {
         <LoadingSkeleton count={4} />
       ) : (
         <>
-          <PrivacySettingsCard
+          <PrivacySettingsPanel
             partners={privacySettings?.partners || []}
             privacyPrefs={privacyPrefs}
             onUpdatePrefs={updatePrivacyPrefs}
@@ -104,29 +107,35 @@ export function IntimacyPrivacyPage() {
             isUpdatingConsent={updatingConsent}
           />
 
-          {/* Privacy-Safe Audit Log */}
-          <section className="sw-card space-y-3 p-4 sm:p-5">
+          <section className="rm-card space-y-3 p-4 sm:p-5">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-sw-primary" />
-              <h2 className="text-sm font-semibold text-sw-text">Privacy &amp; Access Log</h2>
+              <ShieldCheck className="h-4 w-4 text-pink-400" />
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+                Privacy &amp; Access Log
+              </h2>
             </div>
-            <p className="text-[11px] text-sw-muted">
-              Only action types and timestamps are logged. Sensitive notes and locations are never stored in logs.
+            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
+              Only action types and timestamps are logged. Notes and locations are never stored in logs.
             </p>
 
             {(privacySettings?.auditLogs || []).length === 0 ? (
-              <p className="text-xs text-sw-muted">No privacy activity recorded yet.</p>
+              <p className="text-xs" style={{ color: 'var(--rm-muted)' }}>
+                No privacy activity recorded yet.
+              </p>
             ) : (
-              <div className="divide-y divide-sw-border rounded-2xl border border-sw-border bg-sw-bg/40">
+              <div
+                className="divide-y rounded-2xl border bg-black/10"
+                style={{ borderColor: 'var(--rm-border)' }}
+              >
                 {privacySettings.auditLogs.map((log) => (
                   <div
                     key={log.id}
                     className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                   >
-                    <span className="font-medium text-sw-text">
+                    <span className="font-medium" style={{ color: 'var(--rm-text)' }}>
                       {log.action.replace(/_/g, ' ')}
                     </span>
-                    <span className="text-[11px] text-sw-muted">
+                    <span className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
                       {formatUtcToTimezone(log.createdAt, userTimezone)}
                     </span>
                   </div>

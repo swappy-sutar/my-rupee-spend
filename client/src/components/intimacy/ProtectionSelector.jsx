@@ -26,11 +26,17 @@ export function ProtectionSelector({ value = [], onChange }) {
               key={opt.value}
               type="button"
               onClick={() => toggleOption(opt.value)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
+              style={
                 active
-                  ? 'border-sw-primary bg-sw-accentSubtle text-sw-primary'
-                  : 'border-sw-border bg-sw-bg/60 text-sw-muted hover:text-sw-text'
-              }`}
+                  ? {
+                      background:
+                        'linear-gradient(135deg, rgba(219,39,119,0.22), rgba(147,51,234,0.22))',
+                      borderColor: 'var(--rm-pink)',
+                      color: 'var(--rm-text)',
+                    }
+                  : { borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>{opt.label}</span>

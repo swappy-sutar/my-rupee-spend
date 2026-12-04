@@ -1,9 +1,9 @@
 import { Calendar as CalendarIcon, List, Lock, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { IntimacyCalendar } from '../../components/intimacy/IntimacyCalendar';
-import { IntimacyDashboardHeader } from '../../components/intimacy/IntimacyDashboardHeader';
-import { IntimacyRecordCard } from '../../components/intimacy/IntimacyRecordCard';
+import { MemoryCard } from '../../components/intimacy/MemoryCard';
 import { RecordTimeline } from '../../components/intimacy/RecordTimeline';
+import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
+import { RomanticCalendar } from '../../components/intimacy/RomanticCalendar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { SearchBar } from '../../components/ui/SearchBar';
@@ -96,26 +96,38 @@ export function IntimacyHistoryPage() {
   };
 
   return (
-    <div className="space-y-5 pb-16">
-      <IntimacyDashboardHeader title="Record History" subtitle="Search and filter your private journal" />
+    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-10">
+      <RomanceHeader
+        title="Memory History"
+        subtitle="Browse your timeline or revisit special dates"
+      />
 
       {/* View Mode & Filters */}
-      <div className="sw-card space-y-3 p-3.5 sm:p-4">
+      <div className="rm-card space-y-3 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
           <SearchBar
             value={search}
             onChange={setSearch}
-            placeholder="Search notes, location, tags..."
+            placeholder="Search moods, location, notes..."
             className="min-w-[200px] flex-1"
           />
 
-          <div className="inline-flex rounded-xl border border-sw-border bg-sw-bg p-1">
+          <div
+            className="inline-flex rounded-xl border p-1"
+            style={{ borderColor: 'var(--rm-border)' }}
+          >
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                viewMode === 'list' ? 'bg-sw-primary text-white' : 'text-sw-muted hover:text-sw-text'
-              }`}
+              style={
+                viewMode === 'list'
+                  ? {
+                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                      color: '#ffffff',
+                    }
+                  : { color: 'var(--rm-muted)' }
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
             >
               <List className="h-3.5 w-3.5" />
               <span>List</span>
@@ -123,11 +135,15 @@ export function IntimacyHistoryPage() {
             <button
               type="button"
               onClick={() => setViewMode('calendar')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              style={
                 viewMode === 'calendar'
-                  ? 'bg-sw-primary text-white'
-                  : 'text-sw-muted hover:text-sw-text'
-              }`}
+                  ? {
+                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                      color: '#ffffff',
+                    }
+                  : { color: 'var(--rm-muted)' }
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
             >
               <CalendarIcon className="h-3.5 w-3.5" />
               <span>Calendar</span>
@@ -182,7 +198,8 @@ export function IntimacyHistoryPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-sw-primary hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+              style={{ color: 'var(--rm-pink)' }}
             >
               <RotateCcw className="h-3 w-3" />
               <span>Reset filters</span>
@@ -193,7 +210,7 @@ export function IntimacyHistoryPage() {
 
       {viewMode === 'calendar' ? (
         <div className="space-y-4">
-          <IntimacyCalendar
+          <RomanticCalendar
             month={calMonth}
             year={calYear}
             days={calendar?.days || []}
@@ -215,13 +232,13 @@ export function IntimacyHistoryPage() {
           {calendarFilteredRecords.length === 0 ? (
             <EmptyState
               icon={Lock}
-              title="No matching records"
-              description="Try selecting another date or adjusting your filters."
+              title="No matching memories"
+              description="Try picking another date or clearing your filters."
             />
           ) : (
             <div className="space-y-2">
               {calendarFilteredRecords.map((r) => (
-                <IntimacyRecordCard
+                <MemoryCard
                   key={r.id}
                   record={r}
                   timeZone={userTimezone}
@@ -236,7 +253,7 @@ export function IntimacyHistoryPage() {
       ) : records.length === 0 ? (
         <EmptyState
           icon={Lock}
-          title="No records found"
+          title="No memories found"
           description="No journal entries match your current filters."
         />
       ) : (
