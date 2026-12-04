@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ConfirmationModal } from '../components/intimacy/ConfirmationModal';
 import { PrivacySettingsPanel } from '../components/intimacy/PrivacySettingsPanel';
 import { AppLockSettingsCard } from '../components/security/AppLockSettingsCard';
+import { IntimacyLockSettingsCard } from '../components/security/IntimacyLockSettingsCard';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { listIntimacyRecords } from '../services/intimacyService';
@@ -236,6 +237,8 @@ export function SettingsPage() {
       </section>
 
       <AppLockSettingsCard />
+
+      <IntimacyLockSettingsCard />
 
       <section className="sw-card p-5 space-y-3">
         <h3 className="text-sm font-semibold text-sw-text">Sessions</h3>

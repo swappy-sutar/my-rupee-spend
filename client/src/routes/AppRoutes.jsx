@@ -1,8 +1,10 @@
 import { Loader2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { IntimacyLockScreen } from '../components/security/IntimacyLockScreen';
 import { MainLayout } from '../layouts/MainLayout';
 import { useAuthStore } from '../store/useAuthStore';
+import { useIntimacyLockStore } from '../store/useIntimacyLockStore';
 import { GuestRoute } from './GuestRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -162,13 +164,25 @@ function ScrollToTop() {
 export function AppRoutes() {
   const location = useLocation();
   const lastBackgroundLocationRef = useRef(null);
+  const wasInIntimacyRef = useRef(false);
   const currentIsModal = isModalRoute(location.pathname);
+  const isIntimacyRoute = location.pathname.startsWith('/intimacy');
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isIntimacyLocked = useIntimacyLockStore((s) => s.isLocked);
+  const lockIntimacyNow = useIntimacyLockStore((s) => s.lockNow);
 
   useEffect(() => {
     if (!currentIsModal) {
       lastBackgroundLocationRef.current = location;
     }
   }, [currentIsModal, location]);
+
+  useEffect(() => {
+    if (wasInIntimacyRef.current && !isIntimacyRoute) {
+      lockIntimacyNow();
+    }
+    wasInIntimacyRef.current = isIntimacyRoute;
+  }, [isIntimacyRoute, lockIntimacyNow]);
 
   const backgroundLocation = currentIsModal
     ? location.state?.backgroundLocation ||
@@ -238,6 +252,7 @@ export function AppRoutes() {
           </Route>
         </Routes>
       )}
+      {isAuthenticated && isIntimacyRoute && isIntimacyLocked && <IntimacyLockScreen />}
     </Suspense>
   );
 }

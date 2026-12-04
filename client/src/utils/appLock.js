@@ -1,4 +1,11 @@
-const STORAGE_PREFIX = 'myspend_app_lock_v1_';
+const STORAGE_PREFIXES = {
+  app: 'myspend_app_lock_v1_',
+  intimacy: 'myspend_intimacy_lock_v1_',
+};
+
+function getStoragePrefix(scope = 'app') {
+  return STORAGE_PREFIXES[scope] || STORAGE_PREFIXES.app;
+}
 
 function toBase64Url(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
@@ -140,10 +147,10 @@ export async function verifyBiometricCredential(credentialId) {
   return Boolean(assertion);
 }
 
-export function loadUserAppLockConfig(userId) {
+export function loadUserAppLockConfig(userId, scope = 'app') {
   if (!userId) return null;
   try {
-    const raw = localStorage.getItem(`${STORAGE_PREFIX}${userId}`);
+    const raw = localStorage.getItem(`${getStoragePrefix(scope)}${userId}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : null;
@@ -152,14 +159,15 @@ export function loadUserAppLockConfig(userId) {
   }
 }
 
-export function saveUserAppLockConfig(userId, config) {
+export function saveUserAppLockConfig(userId, config, scope = 'app') {
   if (!userId) return;
+  const key = `${getStoragePrefix(scope)}${userId}`;
   try {
     if (!config) {
-      localStorage.removeItem(`${STORAGE_PREFIX}${userId}`);
+      localStorage.removeItem(key);
       return;
     }
-    localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(config));
+    localStorage.setItem(key, JSON.stringify(config));
   } catch {
     // Ignore storage quota errors
   }

@@ -4,12 +4,14 @@ import { AppLockScreen } from './components/security/AppLockScreen';
 import { AppRoutes } from './routes/AppRoutes';
 import { useAppLockStore } from './store/useAppLockStore';
 import { useAuthStore } from './store/useAuthStore';
+import { useIntimacyLockStore } from './store/useIntimacyLockStore';
 
 export default function App() {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const userId = useAuthStore((state) => state.user?.id);
   const { isLocked, syncForUser, markBackgrounded, checkForegroundLock } = useAppLockStore();
+  const syncIntimacyLock = useIntimacyLockStore((s) => s.syncForUser);
 
   useEffect(() => {
     initializeAuth();
@@ -17,7 +19,8 @@ export default function App() {
 
   useEffect(() => {
     syncForUser(isAuthenticated ? userId : null);
-  }, [isAuthenticated, userId, syncForUser]);
+    syncIntimacyLock(isAuthenticated ? userId : null);
+  }, [isAuthenticated, userId, syncForUser, syncIntimacyLock]);
 
   useEffect(() => {
     const handleVisibility = () => {
