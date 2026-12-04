@@ -12,6 +12,14 @@ export function getSharedTripDashboard(tripId) {
   return apiClient.get(`/shared-trips/${tripId}`);
 }
 
+export function updateSharedTrip(tripId, payload) {
+  return apiClient.patch(`/shared-trips/${tripId}`, payload);
+}
+
+export function deleteSharedTrip(tripId) {
+  return apiClient.delete(`/shared-trips/${tripId}`);
+}
+
 export function createInvitationCode(tripId, payload = { codeLength: 6 }) {
   return apiClient.post(`/shared-trips/${tripId}/invitations`, payload);
 }

@@ -52,6 +52,31 @@ export const createTransferSchema = {
     .strict(),
 };
 
+export const updateTransferSchema = {
+  params: transferIdParamSchema.params,
+  body: z
+    .object({
+      amountPaise: z
+        .number()
+        .int('Amount must be integer paise')
+        .min(1, 'Amount must be greater than 0')
+        .max(1_000_000_000)
+        .optional(),
+      transferType: z.enum(TRANSFER_TYPES).optional(),
+      purpose: z.string().trim().min(1, 'Purpose is required').max(160).optional(),
+      paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+      transactionReference: z.string().trim().max(120).optional(),
+      description: z.string().trim().max(400).optional(),
+      notes: z.string().trim().max(1000).optional(),
+      transferDate: dateInputSchema.optional(),
+      expectedRepaymentDate: dateInputSchema.nullable().optional(),
+    })
+    .strict()
+    .refine((d) => Object.keys(d).length > 0, {
+      message: 'At least one field must be provided for update',
+    }),
+};
+
 export const createRepaymentSchema = {
   params: transferIdParamSchema.params,
   body: z

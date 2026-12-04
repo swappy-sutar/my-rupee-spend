@@ -59,6 +59,28 @@ export const listRepayments = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { repayments } });
 });
 
+export const updateTransfer = asyncHandler(async (req, res) => {
+  const transfer = await partnerMoneyService.updatePartnerTransfer(
+    req.user.id,
+    req.params.id,
+    req.body
+  );
+  res.json({
+    success: true,
+    message: 'Transfer updated',
+    data: { transfer },
+  });
+});
+
+export const deleteTransfer = asyncHandler(async (req, res) => {
+  const result = await partnerMoneyService.deletePartnerTransfer(req.user.id, req.params.id);
+  res.json({
+    success: true,
+    message: 'Transfer deleted',
+    data: result,
+  });
+});
+
 export const cancelTransfer = asyncHandler(async (req, res) => {
   const transfer = await partnerMoneyService.cancelPartnerTransfer(
     req.user.id,

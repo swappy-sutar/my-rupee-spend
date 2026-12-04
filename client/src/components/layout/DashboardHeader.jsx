@@ -29,7 +29,7 @@ export function DashboardHeader() {
   }).format(new Date());
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center border-b border-sw-border bg-sw-surface/90 backdrop-blur-md">
+    <header className="fixed left-0 right-0 top-0 z-30 flex h-16 items-center border-b border-sw-border bg-sw-surface/90 backdrop-blur-md lg:left-64">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" className="lg:hidden">
           <BrandLogo size="md" subtitle={currentMonthYear} />

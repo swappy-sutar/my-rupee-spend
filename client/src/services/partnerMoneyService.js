@@ -56,6 +56,16 @@ export const partnerMoneyService = {
     return res.data?.transfer;
   },
 
+  async updateTransfer(transferId, payload) {
+    const res = await apiClient.patch(`/partner-money/transfers/${transferId}`, payload);
+    return res.data?.transfer;
+  },
+
+  async deleteTransfer(transferId) {
+    const res = await apiClient.delete(`/partner-money/transfers/${transferId}`);
+    return res.data;
+  },
+
   async getMonthlyReport(params = {}) {
     const res = await apiClient.get('/partner-money/reports/monthly', { params });
     return res.data;

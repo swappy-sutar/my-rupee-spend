@@ -1,7 +1,9 @@
-import { Loader2, Send, UserPlus, X } from 'lucide-react';
+import { Loader2, Send, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
-import { rupeesToPaise } from '../../utils/formatCurrency';
+import { paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
+import { BottomSheet } from '../ui/BottomSheet';
+import { Select } from '../ui/Select';
 
 const TRANSFER_TYPES = [
   { value: 'LOAN', label: 'Loan (Repayable)' },
@@ -21,8 +23,14 @@ function todayYmd() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
-  const { partners, sendMoney, connectPartner } = usePartnerMoneyStore();
+export function SendMoneyModal({
+  isOpen,
+  onClose,
+  initialPartnerId = '',
+  initialTransfer = null,
+}) {
+  const { partners, sendMoney, updateTransfer, connectPartner } = usePartnerMoneyStore();
+  const isEditing = Boolean(initialTransfer);
 
   const [receiverId, setReceiverId] = useState(initialPartnerId);
   const [amount, setAmount] = useState('');
@@ -44,13 +52,36 @@ export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    if (initialTransfer) {
+      setReceiverId(initialTransfer.receiverId || '');
+      setAmount(paiseToRupeesInput(initialTransfer.amountPaise));
+      setTransferDate(
+        initialTransfer.transferDate
+          ? new Date(initialTransfer.transferDate).toISOString().slice(0, 10)
+          : todayYmd()
+      );
+      setTransferType(initialTransfer.transferType || 'LOAN');
+      setPurpose(initialTransfer.purpose || '');
+      setPaymentMethod(initialTransfer.paymentMethod || 'upi');
+      setTransactionReference(initialTransfer.transactionReference || '');
+      setExpectedRepaymentDate(
+        initialTransfer.expectedRepaymentDate
+          ? new Date(initialTransfer.expectedRepaymentDate).toISOString().slice(0, 10)
+          : ''
+      );
+      setDescription(initialTransfer.description || '');
+      setNotes(initialTransfer.notes || '');
+      setShowConnectForm(false);
+      return;
+    }
+
     if (initialPartnerId) {
       setReceiverId(initialPartnerId);
     } else if (partners.length > 0 && !receiverId) {
       setReceiverId(partners[0].id);
     }
     setShowConnectForm(partners.length === 0);
-  }, [isOpen, initialPartnerId, partners, receiverId]);
+  }, [isOpen, initialPartnerId, initialTransfer, partners, receiverId]);
 
   if (!isOpen) return null;
 
@@ -93,26 +124,41 @@ export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
 
     setIsSubmitting(true);
     try {
-      await sendMoney({
-        receiverId,
-        amountPaise,
-        transferDate,
-        transferType,
-        purpose: purpose.trim(),
-        paymentMethod,
-        transactionReference: transactionReference.trim(),
-        expectedRepaymentDate:
-          transferType !== 'GIFT' && expectedRepaymentDate ? expectedRepaymentDate : null,
-        description: description.trim(),
-        notes: notes.trim(),
-        idempotencyKey: crypto.randomUUID(),
-      });
-      setAmount('');
-      setPurpose('');
-      setTransactionReference('');
-      setExpectedRepaymentDate('');
-      setDescription('');
-      setNotes('');
+      if (isEditing) {
+        await updateTransfer(initialTransfer.id, {
+          amountPaise,
+          transferDate,
+          transferType,
+          purpose: purpose.trim(),
+          paymentMethod,
+          transactionReference: transactionReference.trim(),
+          expectedRepaymentDate:
+            transferType !== 'GIFT' && expectedRepaymentDate ? expectedRepaymentDate : null,
+          description: description.trim(),
+          notes: notes.trim(),
+        });
+      } else {
+        await sendMoney({
+          receiverId,
+          amountPaise,
+          transferDate,
+          transferType,
+          purpose: purpose.trim(),
+          paymentMethod,
+          transactionReference: transactionReference.trim(),
+          expectedRepaymentDate:
+            transferType !== 'GIFT' && expectedRepaymentDate ? expectedRepaymentDate : null,
+          description: description.trim(),
+          notes: notes.trim(),
+          idempotencyKey: crypto.randomUUID(),
+        });
+        setAmount('');
+        setPurpose('');
+        setTransactionReference('');
+        setExpectedRepaymentDate('');
+        setDescription('');
+        setNotes('');
+      }
       onClose();
     } catch (err) {
       setError(err?.message || 'Unable to record money transfer');
@@ -122,24 +168,17 @@ export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-sw-border bg-sw-surface p-5 shadow-2xl sm:rounded-3xl sm:p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-sw-text">Send Money to Partner</h3>
-            <p className="text-xs text-sw-muted">
-              Record a loan, gift, support, or expense advance
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-2 text-sw-muted hover:bg-sw-bg hover:text-sw-text"
-            aria-label="Close modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={isEditing ? 'Edit Partner Transfer' : 'Send Money to Partner'}
+      subtitle={
+        isEditing
+          ? 'Update transfer details or notes'
+          : 'Record a loan, gift, support, or expense advance'
+      }
+      maxWidth="sm:max-w-lg"
+    >
 
         {error && (
           <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
@@ -201,19 +240,17 @@ export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
                 </button>
               )}
             </div>
-            <select
+            <Select
+              ariaLabel="Partner"
               value={receiverId}
-              onChange={(e) => setReceiverId(e.target.value)}
-              className="sw-input w-full text-sm"
-              required
-            >
-              <option value="">Select partner</option>
-              {partners.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.email})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setReceiverId(val)}
+              disabled={isEditing}
+              placeholder="Select partner"
+              options={partners.map((p) => ({
+                value: p.id,
+                label: `${p.name} (${p.email})`,
+              }))}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -247,31 +284,21 @@ export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
               <label className="mb-1 block text-xs font-medium text-sw-text">
                 Transaction Type
               </label>
-              <select
+              <Select
+                ariaLabel="Transaction Type"
                 value={transferType}
-                onChange={(e) => setTransferType(e.target.value)}
-                className="sw-input w-full text-sm"
-              >
-                {TRANSFER_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setTransferType(val)}
+                options={TRANSFER_TYPES}
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-sw-text">Payment Method</label>
-              <select
+              <Select
+                ariaLabel="Payment Method"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="sw-input w-full text-sm"
-              >
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setPaymentMethod(val)}
+                options={PAYMENT_METHODS}
+              />
             </div>
           </div>
 
@@ -345,11 +372,10 @@ export function SendMoneyModal({ isOpen, onClose, initialPartnerId = '' }) {
               ) : (
                 <Send className="h-3.5 w-3.5" />
               )}
-              <span>Record Transfer</span>
+              <span>{isEditing ? 'Save Changes' : 'Record Transfer'}</span>
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </BottomSheet>
   );
 }

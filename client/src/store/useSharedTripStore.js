@@ -206,6 +206,20 @@ export const useSharedTripStore = create((set, get) => ({
     return res.data;
   },
 
+  updateSharedTrip: async (tripId, payload) => {
+    const res = await sharedTripService.updateSharedTrip(tripId, payload);
+    await Promise.all([get().fetchDashboard(tripId), get().fetchSharedTrips()]);
+    return res.data;
+  },
+
+  deleteSharedTrip: async (tripId) => {
+    await sharedTripService.deleteSharedTrip(tripId);
+    set((state) => ({
+      dashboard: state.dashboard?.trip?.id === tripId ? null : state.dashboard,
+      activeTrips: state.activeTrips.filter((t) => t.id !== tripId),
+    }));
+  },
+
   createInvitationCode: async (tripId, payload) => {
     const res = await sharedTripService.createInvitationCode(tripId, payload);
     return res.data;

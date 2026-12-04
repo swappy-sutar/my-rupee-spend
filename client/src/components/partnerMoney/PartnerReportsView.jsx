@@ -2,6 +2,7 @@ import { Calendar, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
 import { formatPaiseToINR } from '../../utils/formatCurrency';
+import { Select } from '../ui/Select';
 
 const MONTHS = [
   'January',
@@ -57,95 +58,113 @@ export function PartnerReportsView() {
     setMonth(now.getMonth() + 1);
   };
 
+  const prevMonthNum = now.getMonth() === 0 ? 12 : now.getMonth();
+  const prevMonthYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const isCurrentMonth =
+    reportMode === 'monthly' && month === now.getMonth() + 1 && year === now.getFullYear();
+  const isPreviousMonth =
+    reportMode === 'monthly' && month === prevMonthNum && year === prevMonthYear;
+
   return (
     <div className="space-y-4">
-      <div className="sw-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="sw-card flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button
             type="button"
             onClick={selectCurrentMonth}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
-              reportMode === 'monthly' &&
-              month === now.getMonth() + 1 &&
-              year === now.getFullYear()
-                ? 'bg-sw-primary text-white'
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              isCurrentMonth
+                ? 'bg-sw-primary text-white shadow-sm'
                 : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
             }`}
           >
-            Current Month
+            This Month
           </button>
           <button
             type="button"
             onClick={selectPreviousMonth}
-            className="rounded-xl border border-sw-border bg-sw-bg px-3 py-1.5 text-xs font-medium text-sw-muted hover:text-sw-text"
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              isPreviousMonth
+                ? 'bg-sw-primary text-white shadow-sm'
+                : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
+            }`}
           >
-            Previous Month
+            Last Month
           </button>
           <button
             type="button"
             onClick={() => setReportMode('yearly')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
               reportMode === 'yearly'
-                ? 'bg-sw-primary text-white'
+                ? 'bg-sw-primary text-white shadow-sm'
                 : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
             }`}
           >
-            Yearly Report
+            Yearly
           </button>
           <button
             type="button"
             onClick={() => setReportMode('custom')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
               reportMode === 'custom'
-                ? 'bg-sw-primary text-white'
+                ? 'bg-sw-primary text-white shadow-sm'
                 : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
             }`}
           >
-            Custom Range
+            Custom
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="w-full sm:w-auto">
           {reportMode === 'monthly' && (
-            <select
-              value={month}
-              onChange={(e) => setMonth(Number(e.target.value))}
-              className="sw-input py-1.5 text-xs"
-            >
-              {MONTHS.map((name, idx) => (
-                <option key={name} value={idx + 1}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-2 gap-2">
+              <Select
+                ariaLabel="Select month"
+                value={month}
+                onChange={(val) => setMonth(Number(val))}
+                buttonClassName="py-2 text-xs"
+                options={MONTHS.map((name, idx) => ({ value: idx + 1, label: name }))}
+              />
+              <Select
+                ariaLabel="Select year"
+                value={year}
+                onChange={(val) => setYear(Number(val))}
+                buttonClassName="py-2 text-xs"
+                options={[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(
+                  (y) => ({ value: y, label: String(y) }),
+                )}
+              />
+            </div>
           )}
-          {reportMode !== 'custom' && (
-            <select
+
+          {reportMode === 'yearly' && (
+            <Select
+              ariaLabel="Select year"
               value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="sw-input py-1.5 text-xs"
-            >
-              {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setYear(Number(val))}
+              className="sm:w-28"
+              buttonClassName="py-2 text-xs"
+              options={[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(
+                (y) => ({ value: y, label: String(y) }),
+              )}
+            />
           )}
+
           {reportMode === 'custom' && (
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <input
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="sw-input py-1.5 text-xs"
+                className="sw-input min-w-0 w-full py-2 text-xs"
+                aria-label="Report start date"
               />
-              <span className="text-xs text-sw-muted">to</span>
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="sw-input py-1.5 text-xs"
+                className="sw-input min-w-0 w-full py-2 text-xs"
+                aria-label="Report end date"
               />
             </div>
           )}

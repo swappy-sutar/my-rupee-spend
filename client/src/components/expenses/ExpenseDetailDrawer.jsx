@@ -70,7 +70,13 @@ export function ExpenseDetailDrawer({ expense, onClose, onEdit, onDelete }) {
   );
 
   return (
-    <Drawer isOpen={Boolean(expense)} title="Expense Details" onClose={onClose} footer={footer}>
+    <Drawer
+      isOpen={Boolean(expense)}
+      title="Expense Details"
+      onClose={onClose}
+      footer={footer}
+      keepNavigationVisible
+    >
       <div className="space-y-5">
         <div className="rounded-2xl border border-sw-border bg-sw-brandSoft p-4">
           <div className="flex items-start justify-between gap-3">

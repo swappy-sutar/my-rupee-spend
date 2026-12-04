@@ -2,6 +2,7 @@ import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
 import { formatPaiseToINR, paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
+import { Select } from '../ui/Select';
 
 const PAYMENT_METHODS = [
   { value: 'upi', label: 'UPI' },
@@ -29,6 +30,25 @@ export function ReceiveMoneyModal({ isOpen, onClose, transfer }) {
     setTransactionReference('');
     setNotes('');
   }, [isOpen, transfer]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen || !transfer) return null;
 
@@ -67,8 +87,13 @@ export function ReceiveMoneyModal({ isOpen, onClose, transfer }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="w-full max-w-md rounded-t-3xl border border-sw-border bg-sw-surface p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-sw-border bg-sw-surface p-5 shadow-2xl sm:rounded-3xl sm:p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold text-sw-text">Record Repayment</h3>
@@ -147,17 +172,12 @@ export function ReceiveMoneyModal({ isOpen, onClose, transfer }) {
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-sw-text">Payment Method</label>
-              <select
+              <Select
+                ariaLabel="Payment Method"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="sw-input w-full text-sm"
-              >
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setPaymentMethod(val)}
+                options={PAYMENT_METHODS}
+              />
             </div>
           </div>
 

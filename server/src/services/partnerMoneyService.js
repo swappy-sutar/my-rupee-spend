@@ -833,6 +833,126 @@ export async function listTransferRepayments(userId, transferId) {
   return repayments;
 }
 
+export async function updatePartnerTransfer(actorId, transferId, payload) {
+  const transfer = await PartnerTransfer.findOne({ _id: transferId, isDeleted: false });
+  if (!transfer) {
+    throw new NotFoundError('Partner transfer not found');
+  }
+  if (String(transfer.senderId) !== String(actorId)) {
+    throw new ForbiddenError('Only the sender can update this transfer');
+  }
+  if (transfer.repaymentStatus === 'CANCELLED') {
+    throw new BadRequestError('Cannot update a cancelled transfer');
+  }
+
+  if (payload.transferType !== undefined && payload.transferType !== transfer.transferType) {
+    if (transfer.totalRepaidPaise > 0 && payload.transferType === 'GIFT') {
+      throw new BadRequestError('Cannot change a transfer with repayments to GIFT');
+    }
+    transfer.transferType = payload.transferType;
+  }
+
+  if (payload.amountPaise !== undefined) {
+    if (payload.amountPaise < transfer.totalRepaidPaise) {
+      throw new BadRequestError(
+        `Amount cannot be less than already repaid ${formatInrFromPaise(
+          transfer.totalRepaidPaise
+        )}`
+      );
+    }
+    transfer.amountPaise = payload.amountPaise;
+  }
+
+  if (payload.purpose !== undefined) transfer.purpose = payload.purpose;
+  if (payload.paymentMethod !== undefined) transfer.paymentMethod = payload.paymentMethod;
+  if (payload.transactionReference !== undefined) {
+    transfer.transactionReference = payload.transactionReference;
+  }
+  if (payload.description !== undefined) transfer.description = payload.description;
+  if (payload.notes !== undefined) transfer.notes = payload.notes;
+  if (payload.transferDate !== undefined) transfer.transferDate = new Date(payload.transferDate);
+  if (payload.expectedRepaymentDate !== undefined) {
+    transfer.expectedRepaymentDate = payload.expectedRepaymentDate
+      ? new Date(payload.expectedRepaymentDate)
+      : null;
+  }
+
+  if (transfer.transferType === 'GIFT') {
+    transfer.outstandingPaise = 0;
+    transfer.repaymentStatus = 'NOT_APPLICABLE';
+    transfer.expectedRepaymentDate = null;
+  } else {
+    transfer.outstandingPaise = Math.max(0, transfer.amountPaise - transfer.totalRepaidPaise);
+    if (transfer.outstandingPaise === 0) {
+      transfer.repaymentStatus = 'REPAID';
+    } else if (transfer.totalRepaidPaise > 0) {
+      transfer.repaymentStatus = 'PARTIALLY_REPAID';
+    } else {
+      transfer.repaymentStatus = 'PENDING';
+    }
+  }
+
+  await transfer.save();
+
+  await createAuditEntry({
+    sharedTripId: transfer.sharedRelationshipId,
+    entityType: 'partner_transfer',
+    entityId: transfer._id,
+    actorId,
+    action: 'UPDATE',
+    summary: `Updated partner transfer "${transfer.purpose}"`,
+  });
+
+  const [hydratedForSender] = await hydrateTransfersForUser([transfer], actorId);
+  const [hydratedForReceiver] = await hydrateTransfersForUser([transfer], transfer.receiverId);
+
+  await emitPartnerMoneySync({
+    senderId: transfer.senderId,
+    receiverId: transfer.receiverId,
+    eventName: PARTNER_MONEY_EVENTS.TRANSFER_UPDATED,
+    entityId: transfer._id,
+    action: 'UPDATED',
+    transferDto: hydratedForReceiver,
+    actorId,
+  });
+
+  return hydratedForSender;
+}
+
+export async function deletePartnerTransfer(actorId, transferId) {
+  const transfer = await PartnerTransfer.findOne({ _id: transferId, isDeleted: false });
+  if (!transfer) {
+    throw new NotFoundError('Partner transfer not found');
+  }
+  if (String(transfer.senderId) !== String(actorId)) {
+    throw new ForbiddenError('Only the sender can delete this transfer');
+  }
+
+  transfer.isDeleted = true;
+  await transfer.save();
+
+  await createAuditEntry({
+    sharedTripId: transfer.sharedRelationshipId,
+    entityType: 'partner_transfer',
+    entityId: transfer._id,
+    actorId,
+    action: 'DELETE',
+    summary: `Deleted partner transfer "${transfer.purpose}"`,
+  });
+
+  await emitPartnerMoneySync({
+    senderId: transfer.senderId,
+    receiverId: transfer.receiverId,
+    eventName: PARTNER_MONEY_EVENTS.TRANSFER_UPDATED,
+    entityId: transfer._id,
+    action: 'DELETED',
+    transferDto: { id: transfer._id.toString(), deleted: true },
+    actorId,
+  });
+
+  return { id: transfer._id.toString() };
+}
+
 export async function cancelPartnerTransfer(actorId, transferId, reason = '') {
   const transfer = await PartnerTransfer.findOne({ _id: transferId, isDeleted: false });
   if (!transfer) {

@@ -1,12 +1,14 @@
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { PAYMENT_METHODS } from '../../constants/expenseConstants';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useExpenseStore } from '../../store/useExpenseStore';
 import { dateInputToUtcIso, toDateInputValue } from '../../utils/dateUtils';
 import { paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
 import { zodResolver } from '../../utils/zodResolver';
 import { expenseFormSchema } from '../../validation/expenseSchemas';
+import { Select } from '../ui/Select';
 import { CategorySelect } from './CategorySelect';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 
@@ -100,104 +102,187 @@ export function ExpenseForm({
         </div>
       )}
 
-      {/* Prominent Amount Input */}
-      <div
-        className="rounded-2xl border border-sw-border bg-sw-brandSoft p-4"
-        style={{ backgroundColor: 'var(--surface-secondary)' }}
-      >
-        <label htmlFor="expense-amount" className="block text-xs font-medium text-sw-muted">
-          Amount (INR)
-        </label>
-        <div className="mt-1 flex items-center gap-2">
-          <span className="text-2xl font-bold text-sw-primary">₹</span>
-          <input
-            id="expense-amount"
-            type="text"
-            inputMode="decimal"
-            placeholder="0.00"
-            className="w-full bg-transparent text-3xl font-bold tracking-tight text-sw-text placeholder:text-sw-muted/50 focus:outline-none"
-            {...register('amountRupees')}
-          />
-        </div>
-        {errors.amountRupees && (
-          <p className="mt-1 text-xs text-rose-500">{errors.amountRupees.message}</p>
-        )}
-      </div>
+      {quickMode ? (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="expense-amount" className="mb-1 block text-xs font-medium text-sw-text">
+                Amount (₹)
+              </label>
+              <input
+                id="expense-amount"
+                type="text"
+                inputMode="decimal"
+                placeholder="500"
+                className="sw-input w-full text-sm"
+                {...register('amountRupees')}
+              />
+              {errors.amountRupees && (
+                <p className="mt-1 text-xs text-rose-500">{errors.amountRupees.message}</p>
+              )}
+            </div>
 
-      <div className="grid gap-3.5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="expense-title" className="mb-1.5 block text-xs font-medium text-sw-muted">
-            Expense title
-          </label>
-          <input
-            id="expense-title"
-            type="text"
-            placeholder="e.g., Lunch, Metro, Groceries"
-            className="sw-input w-full px-3.5 py-2.5 text-sm"
-            {...register('title')}
-          />
-          {errors.title && <p className="mt-1 text-xs text-rose-500">{errors.title.message}</p>}
-        </div>
+            <div>
+              <label htmlFor="expense-date" className="mb-1 block text-xs font-medium text-sw-text">
+                Date
+              </label>
+              <input
+                id="expense-date"
+                type="date"
+                className="sw-input min-w-0 w-full text-xs sm:text-sm"
+                {...register('expenseDate')}
+              />
+              {errors.expenseDate && (
+                <p className="mt-1 text-xs text-rose-500">{errors.expenseDate.message}</p>
+              )}
+            </div>
+          </div>
 
-        <div>
-          <label htmlFor="expense-date" className="mb-1.5 block text-xs font-medium text-sw-muted">
-            Date
-          </label>
-          <input
-            id="expense-date"
-            type="date"
-            className="sw-input w-full px-3.5 py-2.5 text-sm"
-            {...register('expenseDate')}
-          />
-          {errors.expenseDate && (
-            <p className="mt-1 text-xs text-rose-500">{errors.expenseDate.message}</p>
-          )}
-        </div>
-      </div>
+          <div>
+            <label htmlFor="expense-title" className="mb-1 block text-xs font-medium text-sw-text">
+              Expense title
+            </label>
+            <input
+              id="expense-title"
+              type="text"
+              placeholder="e.g., Lunch, Metro, Groceries"
+              className="sw-input w-full text-sm"
+              {...register('title')}
+            />
+            {errors.title && <p className="mt-1 text-xs text-rose-500">{errors.title.message}</p>}
+          </div>
 
-      <Controller
-        control={control}
-        name="categoryId"
-        render={({ field }) => (
-          <CategorySelect
-            value={field.value}
-            onChange={field.onChange}
-            error={errors.categoryId?.message}
+          <Controller
+            control={control}
+            name="categoryId"
+            render={({ field }) => (
+              <CategorySelect
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.categoryId?.message}
+              />
+            )}
           />
-        )}
-      />
 
-      <Controller
-        control={control}
-        name="paymentMethod"
-        render={({ field }) => (
-          <PaymentMethodSelector
-            value={field.value}
-            onChange={field.onChange}
-            error={errors.paymentMethod?.message}
-          />
-        )}
-      />
-
-      {!quickMode && (
-        <div>
-          <label
-            htmlFor="expense-description"
-            className="mb-1.5 block text-xs font-medium text-sw-muted"
+          <div>
+            <label className="mb-1 block text-xs font-medium text-sw-text">Payment Method</label>
+            <Controller
+              control={control}
+              name="paymentMethod"
+              render={({ field }) => (
+                <Select
+                  ariaLabel="Payment method"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={PAYMENT_METHODS}
+                />
+              )}
+            />
+            {errors.paymentMethod && (
+              <p className="mt-1 text-xs text-rose-500">{errors.paymentMethod.message}</p>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Prominent Amount Input */}
+          <div
+            className="rounded-2xl border border-sw-border bg-sw-brandSoft p-4"
+            style={{ backgroundColor: 'var(--surface-secondary)' }}
           >
-            Description
-          </label>
-          <input
-            id="expense-description"
-            type="text"
-            placeholder="Brief details about this spend"
-            className="sw-input w-full px-3.5 py-2.5 text-sm"
-            {...register('description')}
+            <label htmlFor="expense-amount" className="block text-xs font-medium text-sw-muted">
+              Amount (INR)
+            </label>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="text-2xl font-bold text-sw-primary">₹</span>
+              <input
+                id="expense-amount"
+                type="text"
+                inputMode="decimal"
+                placeholder="0.00"
+                className="w-full bg-transparent text-3xl font-bold tracking-tight text-sw-text placeholder:text-sw-muted/50 focus:outline-none"
+                {...register('amountRupees')}
+              />
+            </div>
+            {errors.amountRupees && (
+              <p className="mt-1 text-xs text-rose-500">{errors.amountRupees.message}</p>
+            )}
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="expense-title" className="mb-1.5 block text-xs font-medium text-sw-muted">
+                Expense title
+              </label>
+              <input
+                id="expense-title"
+                type="text"
+                placeholder="e.g., Lunch, Metro, Groceries"
+                className="sw-input w-full px-3.5 py-2.5 text-sm"
+                {...register('title')}
+              />
+              {errors.title && <p className="mt-1 text-xs text-rose-500">{errors.title.message}</p>}
+            </div>
+
+            <div>
+              <label htmlFor="expense-date" className="mb-1.5 block text-xs font-medium text-sw-muted">
+                Date
+              </label>
+              <input
+                id="expense-date"
+                type="date"
+                className="sw-input w-full px-3.5 py-2.5 text-sm"
+                {...register('expenseDate')}
+              />
+              {errors.expenseDate && (
+                <p className="mt-1 text-xs text-rose-500">{errors.expenseDate.message}</p>
+              )}
+            </div>
+          </div>
+
+          <Controller
+            control={control}
+            name="categoryId"
+            render={({ field }) => (
+              <CategorySelect
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.categoryId?.message}
+              />
+            )}
           />
-          {errors.description && (
-            <p className="mt-1 text-xs text-rose-500">{errors.description.message}</p>
-          )}
-        </div>
+
+          <Controller
+            control={control}
+            name="paymentMethod"
+            render={({ field }) => (
+              <PaymentMethodSelector
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.paymentMethod?.message}
+              />
+            )}
+          />
+
+          <div>
+            <label
+              htmlFor="expense-description"
+              className="mb-1.5 block text-xs font-medium text-sw-muted"
+            >
+              Description
+            </label>
+            <input
+              id="expense-description"
+              type="text"
+              placeholder="Brief details about this spend"
+              className="sw-input w-full px-3.5 py-2.5 text-sm"
+              {...register('description')}
+            />
+            {errors.description && (
+              <p className="mt-1 text-xs text-rose-500">{errors.description.message}</p>
+            )}
+          </div>
+        </>
       )}
 
       <div>
@@ -265,12 +350,12 @@ export function ExpenseForm({
         )}
       </div>
 
-      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+      <div className="flex items-center justify-end gap-2 pt-2">
         {onCancel && (
           <button
             type="button"
             onClick={onCancel}
-            className="sw-btn-secondary px-4 py-2.5 text-sm"
+            className="sw-btn-secondary px-4 py-2 text-xs"
           >
             Cancel
           </button>
@@ -278,9 +363,9 @@ export function ExpenseForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="sw-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
+          className="sw-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2 text-xs disabled:opacity-60"
         >
-          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <span>{isEditing ? 'Save Changes' : 'Save Expense'}</span>
         </button>
       </div>

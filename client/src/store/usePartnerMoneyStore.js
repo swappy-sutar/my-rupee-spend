@@ -145,6 +145,24 @@ export const usePartnerMoneyStore = create((set, get) => ({
     return transfer;
   },
 
+  async updateTransfer(transferId, payload) {
+    const transfer = await partnerMoneyService.updateTransfer(transferId, payload);
+    if (get().selectedTransfer?.id === transferId) {
+      await get().fetchTransferDetail(transferId);
+    }
+    await get().fetchDashboard();
+    return transfer;
+  },
+
+  async deleteTransfer(transferId) {
+    await partnerMoneyService.deleteTransfer(transferId);
+    set((state) => ({
+      transfers: state.transfers.filter((t) => t.id !== transferId),
+      selectedTransfer: state.selectedTransfer?.id === transferId ? null : state.selectedTransfer,
+    }));
+    await get().fetchDashboard();
+  },
+
   async markNotificationRead(notificationId) {
     await partnerMoneyService.markNotificationRead(notificationId);
     set((state) => {
@@ -200,7 +218,13 @@ export const usePartnerMoneyStore = create((set, get) => ({
       eventName === 'partner-money:repayment-created'
     ) {
       const transfer = data?.transfer;
-      if (transfer) {
+      if (transfer?.deleted && transfer.id) {
+        set((state) => ({
+          transfers: state.transfers.filter((t) => t.id !== transfer.id),
+          selectedTransfer:
+            state.selectedTransfer?.id === transfer.id ? null : state.selectedTransfer,
+        }));
+      } else if (transfer) {
         set((state) => {
           const exists = state.transfers.some((t) => t.id === transfer.id);
           const nextTransfers = exists

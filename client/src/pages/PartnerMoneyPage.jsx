@@ -5,16 +5,18 @@ import {
   Gift,
   HandCoins,
   Loader2,
+  RotateCcw,
   Search,
   Send,
   UserPlus,
   Wallet,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PartnerReportsView } from '../components/partnerMoney/PartnerReportsView';
+import { PartnerTransferDetailDrawer } from '../components/partnerMoney/PartnerTransferDetailDrawer';
 import { ReceiveMoneyModal } from '../components/partnerMoney/ReceiveMoneyModal';
 import { SendMoneyModal } from '../components/partnerMoney/SendMoneyModal';
+import { Tabs } from '../components/ui/Tabs';
 import { usePartnerMoneyStore } from '../store/usePartnerMoneyStore';
 import { formatPaiseToINR } from '../utils/formatCurrency';
 
@@ -67,8 +69,11 @@ export function PartnerMoneyPage() {
   const [endDate, setEndDate] = useState('');
 
   const [showSendModal, setShowSendModal] = useState(false);
+  const [editTransfer, setEditTransfer] = useState(null);
+  const [selectedTransferId, setSelectedTransferId] = useState(null);
   const [repayTransfer, setRepayTransfer] = useState(null);
   const [showNotifications, setShowNotifications] = useState(false);
+  const notifRef = useRef(null);
   const [connectEmail, setConnectEmail] = useState('');
   const [showConnectBox, setShowConnectBox] = useState(false);
   const [connectError, setConnectError] = useState('');
@@ -101,6 +106,28 @@ export function PartnerMoneyPage() {
     return () => clearTimeout(timer);
   }, [queryParams, fetchTransfers]);
 
+  useEffect(() => {
+    if (!showNotifications) return undefined;
+    const handleOutsideClick = (event) => {
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setShowNotifications(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('touchstart', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [showNotifications]);
+
   const handleConnectSubmit = async (e) => {
     e.preventDefault();
     setConnectError('');
@@ -114,7 +141,7 @@ export function PartnerMoneyPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5 pb-24 lg:pb-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -141,12 +168,13 @@ export function PartnerMoneyPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div ref={notifRef} className="relative">
             <button
               type="button"
               onClick={() => setShowNotifications((s) => !s)}
               className="sw-btn-secondary relative inline-flex items-center gap-1.5 px-3 py-2 text-xs"
               aria-label="Partner money notifications"
+              aria-expanded={showNotifications}
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
@@ -157,7 +185,7 @@ export function PartnerMoneyPage() {
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-sw-border bg-sw-surface p-3 shadow-xl">
+              <div className="absolute left-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-sw-border bg-sw-surface p-3 shadow-xl sm:left-auto sm:right-0 sm:w-80">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold text-sw-text">Notifications</span>
                   {unreadCount > 0 && (
@@ -291,73 +319,105 @@ export function PartnerMoneyPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-sw-border pb-2">
-        {[
-          { key: 'transactions', label: 'Transaction History' },
-          { key: 'outstanding', label: `Outstanding Balances (${outstanding.openTransfers?.length || 0})` },
-          { key: 'reports', label: 'Monthly & Yearly Reports' },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setActiveTab(tab.key)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              activeTab === tab.key
-                ? 'bg-sw-primary text-white shadow-sm'
-                : 'text-sw-muted hover:bg-sw-surface hover:text-sw-text'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { value: 'transactions', label: 'Transactions' },
+          { value: 'outstanding', label: `Outstanding (${outstanding.openTransfers?.length || 0})` },
+          { value: 'reports', label: 'Reports' },
+        ]}
+      />
 
       {/* Tab 1: Transactions */}
       {activeTab === 'transactions' && (
         <div className="space-y-4">
-          <div className="sw-card space-y-3 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sw-muted" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search purpose, notes, or UTR..."
-                  className="sw-input w-full pl-8 text-xs"
-                />
-              </div>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="sw-input py-1.5 text-xs"
-                aria-label="Start date"
-              />
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="sw-input py-1.5 text-xs"
-                aria-label="End date"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
+          <div className="sw-card space-y-3 p-3.5 sm:p-4">
+            <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {FILTER_PILLS.map((pill) => (
                 <button
                   key={pill.key}
                   type="button"
                   onClick={() => setActiveFilter(pill.key)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     activeFilter === pill.key
-                      ? 'bg-sw-primary text-white'
+                      ? 'bg-sw-primary text-white shadow-sm'
                       : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
                   }`}
                 >
                   {pill.label}
                 </button>
               ))}
+            </div>
+
+            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+              <div className="flex flex-1 items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sw-muted" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search purpose, notes, or UTR..."
+                    className="sw-input w-full py-2 pl-8 text-xs"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setStartDate('');
+                    setEndDate('');
+                    setActiveFilter('all');
+                  }}
+                  title="Reset filters"
+                  className="sw-btn-secondary inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 text-xs lg:hidden"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 lg:w-[340px]">
+                <label className="block">
+                  <span className="mb-1 block text-[10px] font-medium text-sw-muted lg:hidden">
+                    From
+                  </span>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="sw-input min-w-0 w-full py-2 text-xs"
+                    aria-label="Start date"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[10px] font-medium text-sw-muted lg:hidden">
+                    To
+                  </span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="sw-input min-w-0 w-full py-2 text-xs"
+                    aria-label="End date"
+                  />
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setStartDate('');
+                  setEndDate('');
+                  setActiveFilter('all');
+                }}
+                className="sw-btn-secondary hidden shrink-0 items-center justify-center gap-1.5 px-3 py-2 text-xs lg:inline-flex"
+              >
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
             </div>
           </div>
 
@@ -378,7 +438,7 @@ export function PartnerMoneyPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {transfers.map((t) => {
                 const isSent = t.direction === 'SENT';
                 const canRepay =
@@ -387,54 +447,64 @@ export function PartnerMoneyPage() {
                   t.outstandingPaise > 0;
 
                 return (
-                  <div key={t.id} className="sw-card p-4 transition hover:border-purple-500/40">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex items-start gap-3">
+                  <div
+                    key={t.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedTransferId(t.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedTransferId(t.id);
+                      }
+                    }}
+                    className="sw-card block cursor-pointer p-3.5 transition hover:border-purple-500/40 sm:p-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <div
-                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                             isSent
                               ? 'bg-sw-accentSubtle text-sw-primary'
                               : 'bg-emerald-500/10 text-emerald-500'
                           }`}
                         >
                           {isSent ? (
-                            <ArrowUpRight className="h-4 w-4" />
+                            <ArrowUpRight className="h-4.5 w-4.5" />
                           ) : (
-                            <ArrowDownLeft className="h-4 w-4" />
+                            <ArrowDownLeft className="h-4.5 w-4.5" />
                           )}
                         </div>
 
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-sw-text">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-sw-text first-letter:uppercase">
                               {t.purpose}
                             </span>
-                            <span className="rounded-md bg-sw-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-sw-muted">
-                              {t.transferType}
-                            </span>
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusBadge(
+                              className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusBadge(
                                 t.repaymentStatus
                               )}`}
                             >
-                              {t.repaymentStatus.replace('_', ' ')}
+                              {t.repaymentStatus === 'NOT_APPLICABLE'
+                                ? t.transferType
+                                : t.repaymentStatus.replace('_', ' ')}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-sw-muted">
+                          <p className="mt-0.5 truncate text-xs text-sw-muted">
                             {isSent ? `To ${t.partner?.name}` : `From ${t.partner?.name}`} &bull;{' '}
                             {new Date(t.transferDate).toLocaleDateString('en-IN', {
                               day: '2-digit',
                               month: 'short',
-                              year: 'numeric',
                             })}{' '}
-                            &bull; {t.paymentMethod.replace('_', ' ').toUpperCase()}
+                            &bull; {t.transferType}
                           </p>
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="shrink-0 text-right">
                         <p
-                          className={`text-base font-bold ${
+                          className={`text-sm font-bold sm:text-base ${
                             isSent ? 'text-sw-primary' : 'text-emerald-500'
                           }`}
                         >
@@ -442,45 +512,40 @@ export function PartnerMoneyPage() {
                           {formatPaiseToINR(t.amountPaise)}
                         </p>
                         {t.transferType !== 'GIFT' && t.repaymentStatus !== 'CANCELLED' && (
-                          <p className="text-[11px] text-amber-500">
-                            Outstanding: {formatPaiseToINR(t.outstandingPaise)}
+                          <p className="text-[11px] font-medium text-amber-500">
+                            {t.repaymentStatus === 'REPAID'
+                              ? 'Settled'
+                              : `Due ${formatPaiseToINR(t.outstandingPaise)}`}
                           </p>
                         )}
                       </div>
                     </div>
 
                     {t.transferType !== 'GIFT' && t.repaymentStatus !== 'CANCELLED' && (
-                      <div className="mt-3">
-                        <div className="mb-1 flex justify-between text-[11px] text-sw-muted">
-                          <span>Repaid: {formatPaiseToINR(t.totalRepaidPaise)}</span>
-                          <span>{t.repaymentProgressPct}%</span>
-                        </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-sw-bg">
+                      <div className="mt-2.5 flex items-center gap-3">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sw-bg">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-purple-600 to-emerald-500 transition-all"
                             style={{ width: `${t.repaymentProgressPct}%` }}
                           />
                         </div>
+                        <span className="shrink-0 text-[11px] font-medium text-sw-muted">
+                          {t.repaymentProgressPct}%
+                        </span>
+                        {canRepay && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRepayTransfer(t);
+                            }}
+                            className="sw-btn-primary shrink-0 px-3 py-1 text-[11px]"
+                          >
+                            Repay
+                          </button>
+                        )}
                       </div>
                     )}
-
-                    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                      <Link
-                        to={`/partner-money/transfers/${t.id}`}
-                        className="sw-btn-secondary px-3 py-1.5 text-xs"
-                      >
-                        View Details
-                      </Link>
-                      {canRepay && (
-                        <button
-                          type="button"
-                          onClick={() => setRepayTransfer(t)}
-                          className="sw-btn-primary px-3 py-1.5 text-xs"
-                        >
-                          Record Repayment
-                        </button>
-                      )}
-                    </div>
                   </div>
                 );
               })}
@@ -543,7 +608,23 @@ export function PartnerMoneyPage() {
       {/* Tab 3: Monthly & Yearly Reports */}
       {activeTab === 'reports' && <PartnerReportsView />}
 
-      <SendMoneyModal isOpen={showSendModal} onClose={() => setShowSendModal(false)} />
+      <SendMoneyModal
+        isOpen={showSendModal || Boolean(editTransfer)}
+        initialTransfer={editTransfer}
+        onClose={() => {
+          setShowSendModal(false);
+          setEditTransfer(null);
+        }}
+      />
+      <PartnerTransferDetailDrawer
+        transferId={selectedTransferId}
+        onClose={() => setSelectedTransferId(null)}
+        onRecordRepayment={(t) => setRepayTransfer(t)}
+        onEdit={(t) => {
+          setSelectedTransferId(null);
+          setEditTransfer(t);
+        }}
+      />
       <ReceiveMoneyModal
         isOpen={Boolean(repayTransfer)}
         transfer={repayTransfer}

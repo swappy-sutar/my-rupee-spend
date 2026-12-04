@@ -1,4 +1,4 @@
-import { Check, HandCoins, KeyRound, Plus, Users, X } from 'lucide-react';
+import { Check, KeyRound, Plus, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { InvitePartnerModal } from '../components/shared/InvitePartnerModal';
@@ -16,7 +16,6 @@ import { formatPaiseToINR, rupeesToPaise } from '../utils/formatCurrency';
 
 export function SharedTripsPage() {
   const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
-  const currentUserId = useAuthStore((state) => state.user?.id);
   const {
     activeTrips,
     pendingInvitations,
@@ -83,50 +82,50 @@ export function SharedTripsPage() {
   const ongoingTrips = activeTrips.filter((t) => t.status === 'active');
   const completedTrips = activeTrips.filter((t) => t.status !== 'active');
 
-  const renderTripCard = (trip) => {
-    const partners = (trip.members || []).filter((m) => String(m.userId) !== String(currentUserId));
-    return (
-      <Link key={trip.id} to={`/shared-trips/${trip.id}`} className="sw-card-hover block p-4">
-        <div className="flex items-start justify-between gap-2">
+  const renderTripCard = (trip) => (
+    <Link
+      key={trip.id}
+      to={`/shared-trips/${trip.id}`}
+      className="sw-card block p-3.5 transition hover:border-purple-500/40 sm:p-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sw-accentSubtle text-sw-primary">
+            <Users className="h-4.5 w-4.5" />
+          </span>
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-sw-text first-letter:uppercase">
-              {trip.title}
-            </h3>
-            <p className="mt-0.5 text-xs text-sw-muted">
-              {trip.destination} &bull; {trip.memberCount} member
-              {trip.memberCount === 1 ? '' : 's'}
-            </p>
-            <p className="mt-1 truncate text-[11px] text-sw-muted">
-              {partners.length > 0
-                ? `Connected with ${partners.map((p) => p.name).join(', ')}`
-                : 'Waiting for partner to join'}
+            <div className="flex items-center gap-1.5">
+              <h3 className="truncate text-sm font-semibold text-sw-text first-letter:uppercase sm:text-base">
+                {trip.title}
+              </h3>
+              <Badge variant={trip.status === 'active' ? 'purple' : 'success'} className="shrink-0 capitalize">
+                {trip.role}
+              </Badge>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-sw-muted">
+              <span className="capitalize">{trip.destination}</span> &bull; {trip.memberCount}{' '}
+              member{trip.memberCount === 1 ? '' : 's'}
             </p>
           </div>
-          <Badge variant={trip.status === 'active' ? 'purple' : 'success'} className="capitalize">
-            {trip.role}
-          </Badge>
         </div>
 
-        <div className="mt-3 flex items-center justify-between border-t border-sw-border pt-2.5 text-xs">
-          <div>
-            <span className="text-sw-muted">Total Spend: </span>
-            <span className="font-semibold text-sw-text">
-              {formatPaiseToINR(trip.totalTripExpensesPaise || 0)}
-            </span>
-          </div>
-          <span
-            className={`font-semibold ${
+        <div className="shrink-0 text-right">
+          <p className="text-sm font-bold text-sw-text sm:text-base">
+            {formatPaiseToINR(trip.totalTripExpensesPaise || 0)}
+          </p>
+          <p
+            className={`text-[11px] font-medium ${
               trip.remainingSettlementPaise > 0 ? 'text-amber-500' : 'text-emerald-500'
             }`}
           >
             {trip.remainingSettlementPaise > 0
-              ? `To settle: ${formatPaiseToINR(trip.remainingSettlementPaise)}`
+              ? `Due ${formatPaiseToINR(trip.remainingSettlementPaise)}`
               : 'All settled'}
-          </span>
+          </p>
         </div>
-      </Link>
-    );
-  };
+      </div>
+    </Link>
+  );
 
   return (
     <div className="space-y-6 pb-20 sm:pb-6">
@@ -134,21 +133,14 @@ export function SharedTripsPage() {
         title="Shared Trips & Couple Splits"
         subtitle="Collaborate in real time on shared trip budgets, splits, and settlements"
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/partner-money"
-              className="sw-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-            >
-              <HandCoins className="h-4 w-4 text-sw-primary" />
-              <span>Partner Money</span>
-            </Link>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <Button variant="secondary" size="sm" onClick={() => setShowJoinModal(true)}>
               <KeyRound className="h-4 w-4" />
-              <span>Join Shared Trip</span>
+              <span>Join Trip</span>
             </Button>
             <Button size="sm" onClick={() => setShowCreate(true)}>
               <Plus className="h-4 w-4" />
-              <span>Create Shared Trip</span>
+              <span>Create Trip</span>
             </Button>
           </div>
         }
@@ -250,37 +242,37 @@ export function SharedTripsPage() {
 
         <form onSubmit={handleCreate} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-xs font-medium text-sw-text">Trip Title</label>
+            <label className="mb-1 block text-xs font-medium text-sw-text">Destination</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Goa Anniversary Trip"
+              placeholder="e.g., Sinhagad Fort, Goa"
               className="sw-input py-2"
               required
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-sw-text">Destination</label>
+            <label className="mb-1 block text-xs font-medium text-sw-text">Description</label>
             <input
               type="text"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g., Goa"
+              placeholder="e.g., 2 days 1 night trip"
               className="sw-input py-2"
               required
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-sw-text">Start Date</label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="sw-input py-2"
+                className="sw-input min-w-0 py-2 text-xs sm:text-sm"
                 required
               />
             </div>
@@ -290,7 +282,7 @@ export function SharedTripsPage() {
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="sw-input py-2"
+                className="sw-input min-w-0 py-2 text-xs sm:text-sm"
                 required
               />
             </div>

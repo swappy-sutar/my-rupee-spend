@@ -20,7 +20,7 @@ export function MainLayout() {
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         <DashboardHeader />
 
-        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 py-5 pb-24 lg:px-6 lg:pb-8">
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 pb-24 pt-20 lg:px-6 lg:pb-8">
           <Outlet />
         </main>
       </div>

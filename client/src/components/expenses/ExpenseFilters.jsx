@@ -132,21 +132,23 @@ export function ExpenseFilters() {
             ]}
           />
 
-          <input
-            type="date"
-            aria-label="Start date"
-            value={filters.startDate}
-            onChange={(e) => setFilters({ startDate: e.target.value })}
-            className="sw-input py-2"
-          />
+          <div className="grid grid-cols-2 gap-2.5 lg:col-span-2">
+            <input
+              type="date"
+              aria-label="Start date"
+              value={filters.startDate}
+              onChange={(e) => setFilters({ startDate: e.target.value })}
+              className="sw-input min-w-0 py-2 text-xs"
+            />
 
-          <input
-            type="date"
-            aria-label="End date"
-            value={filters.endDate}
-            onChange={(e) => setFilters({ endDate: e.target.value })}
-            className="sw-input py-2"
-          />
+            <input
+              type="date"
+              aria-label="End date"
+              value={filters.endDate}
+              onChange={(e) => setFilters({ endDate: e.target.value })}
+              className="sw-input min-w-0 py-2 text-xs"
+            />
+          </div>
 
           <button
             type="button"

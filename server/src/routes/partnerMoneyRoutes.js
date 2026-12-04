@@ -11,6 +11,7 @@ import {
   monthlyReportQuerySchema,
   notificationIdParamSchema,
   transferIdParamSchema,
+  updateTransferSchema,
   yearlyReportQuerySchema,
 } from '../validators/partnerMoneyValidator.js';
 
@@ -38,6 +39,8 @@ router.patch(
 router.get('/transfers', validate(listTransfersQuerySchema), partnerMoneyController.listTransfers);
 router.post('/transfers', validate(createTransferSchema), partnerMoneyController.createTransfer);
 router.get('/transfers/:id', validate(transferIdParamSchema), partnerMoneyController.getTransferDetail);
+router.patch('/transfers/:id', validate(updateTransferSchema), partnerMoneyController.updateTransfer);
+router.delete('/transfers/:id', validate(transferIdParamSchema), partnerMoneyController.deleteTransfer);
 router.post(
   '/transfers/:id/cancel',
   validate(cancelTransferSchema),
