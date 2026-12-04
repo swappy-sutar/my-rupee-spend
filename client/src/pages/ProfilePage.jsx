@@ -5,6 +5,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Settings,
   ShieldAlert,
   User,
 } from 'lucide-react';
@@ -106,6 +107,22 @@ export function ProfilePage() {
           <div>
             <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
             <p className="text-xs text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-sw-muted" />
+      </Link>
+
+      <Link
+        to="/settings"
+        className="sw-card flex items-center justify-between gap-3 p-4 transition hover:border-sw-primary/40 lg:hidden"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
+            <Settings className="h-4.5 w-4.5" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-sw-text">Settings</p>
+            <p className="text-xs text-sw-muted">Theme, App Lock, Fingerprint &amp; privacy</p>
           </div>
         </div>
         <ChevronRight className="h-4 w-4 text-sw-muted" />
