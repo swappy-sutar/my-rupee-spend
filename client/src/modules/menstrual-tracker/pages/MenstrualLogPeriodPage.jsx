@@ -1,15 +1,12 @@
-import { Calendar, Edit3 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { ConfirmationDialog } from '../../../components/ui/ConfirmationDialog';
 import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton';
 import { useToastStore } from '../../../store/useToastStore';
-import { MenstrualHeader } from '../components/MenstrualHeader';
 import { PeriodLogForm } from '../components/PeriodLogForm';
-import { PrivacyNotice } from '../components/PrivacyNotice';
 import * as menstrualService from '../services/menstrualService';
 import { useMenstrualStore } from '../store/useMenstrualStore';
-import { formatYmdDisplay, getFlowLabel } from '../utils/cycleUtils';
 
 export function MenstrualLogPeriodPage() {
   const navigate = useNavigate();
@@ -133,18 +130,26 @@ export function MenstrualLogPeriodPage() {
     }
   };
 
-  return (
-    <div className="menstrual-theme mc-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
-      <MenstrualHeader
-        title={editId ? 'Edit Period Log' : 'Log Period'}
-        subtitle="Record current or previous cycle start dates, optional end dates, flow, and private notes."
-        showLogButton={false}
-      />
+  const handleClose = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/menstrual-tracker');
+    }
+  };
 
-      {isLoadingRecord ? (
-        <LoadingSkeleton count={2} />
-      ) : (
-        <div className="mx-auto max-w-2xl space-y-4">
+  return (
+    <>
+      <BottomSheet
+        isOpen
+        title={editId ? 'Edit Period Log' : 'Log Period'}
+        onClose={handleClose}
+        maxWidth="sm:max-w-xl"
+        className="menstrual-theme"
+      >
+        {isLoadingRecord ? (
+          <LoadingSkeleton count={2} />
+        ) : (
           <PeriodLogForm
             initialRecord={initialRecord}
             existingPeriods={periods}
@@ -154,62 +159,10 @@ export function MenstrualLogPeriodPage() {
             onSubmit={handleSubmit}
             onUpdateExisting={handleUpdateExisting}
             onRequestDelete={editId ? () => setShowDeleteConfirm(true) : null}
-            onCancel={() => navigate(-1)}
+            onCancel={handleClose}
           />
-
-          {periods.length > 0 && (
-            <div className="mc-card space-y-2.5 p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3
-                  className="text-xs font-bold uppercase tracking-wide sm:text-sm"
-                  style={{ color: 'var(--mc-text)' }}
-                >
-                  Your Logged Periods
-                </h3>
-                <Link
-                  to="/menstrual-tracker/history"
-                  className="text-xs font-semibold hover:underline"
-                  style={{ color: 'var(--mc-primary)' }}
-                >
-                  Full History
-                </Link>
-              </div>
-              <div className="space-y-2">
-                {periods.slice(0, 6).map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
-                    style={{ borderColor: 'var(--mc-border)' }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--mc-rose)' }} />
-                      <span className="font-semibold" style={{ color: 'var(--mc-text)' }}>
-                        {formatYmdDisplay(p.startDate)}
-                        {p.endDate ? ` – ${formatYmdDisplay(p.endDate)}` : ' (Start date only / Ongoing)'}
-                      </span>
-                      {p.flow && (
-                        <span className="text-[11px]" style={{ color: 'var(--mc-muted)' }}>
-                          • {getFlowLabel(p.flow)}
-                        </span>
-                      )}
-                    </div>
-                    <Link
-                      to={`/menstrual-tracker/log-period?edit=${p.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition hover:opacity-85"
-                      style={{ borderColor: 'var(--mc-border)', color: 'var(--mc-primary)' }}
-                    >
-                      <Edit3 className="h-3 w-3" />
-                      <span>Edit</span>
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <PrivacyNotice compact />
-        </div>
-      )}
+        )}
+      </BottomSheet>
 
       <ConfirmationDialog
         isOpen={showDeleteConfirm}
@@ -220,6 +173,6 @@ export function MenstrualLogPeriodPage() {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setShowDeleteConfirm(false)}
       />
-    </div>
+    </>
   );
 }

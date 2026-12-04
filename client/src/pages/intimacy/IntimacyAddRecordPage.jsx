@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AddMomentForm } from '../../components/intimacy/AddMomentForm';
-import { RomanceHeader } from '../../components/intimacy/RomanceHeader';
+import { BottomSheet } from '../../components/ui/BottomSheet';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useIntimacyStore } from '../../store/useIntimacyStore';
 import { useToastStore } from '../../store/useToastStore';
@@ -55,18 +55,22 @@ export function IntimacyAddRecordPage() {
     }
   };
 
-  return (
-    <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-20 sm:p-6 lg:pb-10">
-      <RomanceHeader
-        title={isEditing ? 'Edit Memory' : 'Add a Moment'}
-        subtitle={
-          isEditing
-            ? 'Refine the details of your private memory'
-            : 'Capture a moment — kept private by default'
-        }
-        showAddButton={false}
-      />
+  const handleClose = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate(isEditing ? `/intimacy/records/${id}` : '/intimacy');
+    }
+  };
 
+  return (
+    <BottomSheet
+      isOpen
+      title={isEditing ? 'Edit Memory' : 'Add a Moment'}
+      onClose={handleClose}
+      maxWidth="sm:max-w-2xl"
+      className="intimacy-romance-theme"
+    >
       {isEditing && isLoadingRecord ? (
         <LoadingSkeleton count={4} />
       ) : (
@@ -76,9 +80,9 @@ export function IntimacyAddRecordPage() {
           isSubmitting={submitting}
           submitError={submitError}
           onSubmitRecord={handleSubmitRecord}
-          onCancel={() => navigate(isEditing ? `/intimacy/records/${id}` : '/intimacy')}
+          onCancel={handleClose}
         />
       )}
-    </div>
+    </BottomSheet>
   );
 }

@@ -2,7 +2,15 @@ import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
-export function BottomSheet({ isOpen, title, subtitle = '', onClose, children, maxWidth = 'sm:max-w-xl' }) {
+export function BottomSheet({
+  isOpen,
+  title,
+  subtitle = '',
+  onClose,
+  children,
+  maxWidth = 'sm:max-w-xl',
+  className = '',
+}) {
   useEffect(() => {
     if (!isOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
@@ -27,7 +35,7 @@ export function BottomSheet({ isOpen, title, subtitle = '', onClose, children, m
     <div className="fixed inset-0 z-50 !mt-0 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4">
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <div
-        className={`relative z-10 max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-sw-border bg-sw-surface px-5 py-5 shadow-2xl sm:rounded-3xl sm:p-6 ${maxWidth}`}
+        className={`relative z-10 max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-sw-border bg-sw-surface px-5 py-5 shadow-2xl sm:rounded-3xl sm:p-6 ${maxWidth} ${className}`}
         style={{ backgroundColor: 'var(--surface)', color: 'var(--text-primary)' }}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-sw-border sm:hidden" />
