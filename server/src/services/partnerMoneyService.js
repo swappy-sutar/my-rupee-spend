@@ -195,6 +195,8 @@ function computeUserBalancesFromTransfers(transfers, userId) {
   let outstandingPayablePaise = 0;
   let totalGiftsGivenPaise = 0;
   let totalGiftsReceivedPaise = 0;
+  let totalSavingsGivenPaise = 0;
+  let totalSavingsReceivedPaise = 0;
   let totalSupportGivenPaise = 0;
   let totalLoansIssuedPaise = 0;
 
@@ -203,7 +205,11 @@ function computeUserBalancesFromTransfers(transfers, userId) {
     const isSender = String(t.senderId) === uid;
 
     if (isSender) {
-      totalSentPaise += t.amountPaise;
+      if (t.transferType === 'SAVING') {
+        totalSavingsGivenPaise += t.amountPaise;
+      } else {
+        totalSentPaise += t.amountPaise;
+      }
       totalRepaidToMePaise += t.totalRepaidPaise || 0;
       if (!isNonRepayableTransferType(t.transferType)) {
         outstandingReceivablePaise += t.outstandingPaise || 0;
@@ -212,7 +218,11 @@ function computeUserBalancesFromTransfers(transfers, userId) {
       if (t.transferType === 'SUPPORT') totalSupportGivenPaise += t.amountPaise;
       if (t.transferType === 'LOAN') totalLoansIssuedPaise += t.amountPaise;
     } else {
-      totalReceivedPaise += t.amountPaise;
+      if (t.transferType === 'SAVING') {
+        totalSavingsReceivedPaise += t.amountPaise;
+      } else {
+        totalReceivedPaise += t.amountPaise;
+      }
       totalRepaidByMePaise += t.totalRepaidPaise || 0;
       if (!isNonRepayableTransferType(t.transferType)) {
         outstandingPayablePaise += t.outstandingPaise || 0;
@@ -231,6 +241,8 @@ function computeUserBalancesFromTransfers(transfers, userId) {
     netOutstandingPaise: outstandingReceivablePaise - outstandingPayablePaise,
     totalGiftsGivenPaise,
     totalGiftsReceivedPaise,
+    totalSavingsGivenPaise,
+    totalSavingsReceivedPaise,
     totalSupportGivenPaise,
     totalLoansIssuedPaise,
   };
@@ -1108,6 +1120,8 @@ async function computePeriodReport(userId, startDate, endDate) {
   let totalLoansIssuedPaise = 0;
   let totalGiftsGivenPaise = 0;
   let totalGiftsReceivedPaise = 0;
+  let totalSavingsGivenPaise = 0;
+  let totalSavingsReceivedPaise = 0;
   let totalSupportGivenPaise = 0;
   let totalAdvancesGivenPaise = 0;
   let newTransfersCount = 0;
@@ -1138,11 +1152,13 @@ async function computePeriodReport(userId, startDate, endDate) {
         totalMoneySentPaise += t.amountPaise;
         if (t.transferType === 'LOAN') totalLoansIssuedPaise += t.amountPaise;
         if (t.transferType === 'GIFT') totalGiftsGivenPaise += t.amountPaise;
+      if (t.transferType === 'SAVING') totalSavingsGivenPaise += t.amountPaise;
         if (t.transferType === 'SUPPORT') totalSupportGivenPaise += t.amountPaise;
         if (t.transferType === 'ADVANCE') totalAdvancesGivenPaise += t.amountPaise;
       } else {
         totalMoneyReceivedTransfersPaise += t.amountPaise;
         if (t.transferType === 'GIFT') totalGiftsReceivedPaise += t.amountPaise;
+      if (t.transferType === 'SAVING') totalSavingsReceivedPaise += t.amountPaise;
       }
     }
 
@@ -1197,6 +1213,8 @@ async function computePeriodReport(userId, startDate, endDate) {
     totalLoansIssuedPaise,
     totalGiftsGivenPaise,
     totalGiftsReceivedPaise,
+    totalSavingsGivenPaise,
+    totalSavingsReceivedPaise,
     totalSupportGivenPaise,
     totalAdvancesGivenPaise,
     newTransfersCount,

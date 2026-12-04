@@ -15,6 +15,8 @@ const DEFAULT_SUMMARY = {
   netOutstandingPaise: 0,
   totalGiftsGivenPaise: 0,
   totalGiftsReceivedPaise: 0,
+  totalSavingsGivenPaise: 0,
+  totalSavingsReceivedPaise: 0,
   totalSupportGivenPaise: 0,
   totalLoansIssuedPaise: 0,
 };

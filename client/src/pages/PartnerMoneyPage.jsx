@@ -5,6 +5,7 @@ import {
   Gift,
   HandCoins,
   Loader2,
+  PiggyBank,
   RotateCcw,
   Search,
   Send,
@@ -81,7 +82,7 @@ export function PartnerMoneyPage() {
   const [connectError, setConnectError] = useState('');
 
   useEffect(() => {
-    fetchDashboard().catch(() => {});
+    fetchDashboard().catch(() => { });
     const unsubscribe = subscribeRealtime();
     return () => unsubscribe();
   }, [fetchDashboard, subscribeRealtime]);
@@ -103,7 +104,7 @@ export function PartnerMoneyPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchTransfers(queryParams).catch(() => {});
+      fetchTransfers(queryParams).catch(() => { });
     }, 180);
     return () => clearTimeout(timer);
   }, [queryParams, fetchTransfers]);
@@ -150,16 +151,14 @@ export function PartnerMoneyPage() {
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-bold text-sw-text sm:text-2xl">Partner Money</h1>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                socketConnected
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${socketConnected
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500'
                   : 'border-sw-border bg-sw-surface text-sw-muted'
-              }`}
+                }`}
             >
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  socketConnected ? 'animate-pulse bg-emerald-500' : 'bg-sw-muted'
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${socketConnected ? 'animate-pulse bg-emerald-500' : 'bg-sw-muted'
+                  }`}
               />
               {socketConnected ? 'Live' : 'Connecting'}
             </span>
@@ -209,11 +208,10 @@ export function PartnerMoneyPage() {
                         key={n.id}
                         type="button"
                         onClick={() => !n.isRead && markNotificationRead(n.id)}
-                        className={`w-full rounded-xl border p-2.5 text-left transition ${
-                          n.isRead
+                        className={`w-full rounded-xl border p-2.5 text-left transition ${n.isRead
                             ? 'border-sw-border bg-sw-bg/40 text-sw-muted'
                             : 'border-purple-500/30 bg-sw-accentSubtle/40 text-sw-text'
-                        }`}
+                          }`}
                       >
                         <p className="text-xs font-semibold">{n.title}</p>
                         <p className="mt-0.5 text-[11px] opacity-90">{n.message}</p>
@@ -266,7 +264,7 @@ export function PartnerMoneyPage() {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div className="sw-card p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-sw-muted">Total Sent</span>
@@ -318,6 +316,22 @@ export function PartnerMoneyPage() {
             Received: {formatPaiseToINR(summary.totalGiftsReceivedPaise)}
           </p>
         </div>
+
+        <div className="sw-card col-span-2 p-4 sm:col-span-1">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-sw-muted">Savings</span>
+            <PiggyBank className="h-4 w-4 text-emerald-400" />
+          </div>
+          <p className="mt-2 text-xl font-bold text-emerald-400">
+            {formatPaiseToINR(
+              (summary.totalSavingsGivenPaise || 0) + (summary.totalSavingsReceivedPaise || 0)
+            )}
+          </p>
+          <p className="mt-0.5 text-[11px] text-sw-muted">
+            Received: {formatPaiseToINR(summary.totalSavingsReceivedPaise || 0)} &bull; Sent:{' '}
+            {formatPaiseToINR(summary.totalSavingsGivenPaise || 0)}
+          </p>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -341,11 +355,10 @@ export function PartnerMoneyPage() {
                   key={pill.key}
                   type="button"
                   onClick={() => setActiveFilter(pill.key)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    activeFilter === pill.key
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeFilter === pill.key
                       ? 'bg-sw-primary text-white shadow-sm'
                       : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
-                  }`}
+                    }`}
                 >
                   {pill.label}
                 </button>
@@ -466,11 +479,10 @@ export function PartnerMoneyPage() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                            isSent
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isSent
                               ? 'bg-sw-accentSubtle text-sw-primary'
                               : 'bg-emerald-500/10 text-emerald-500'
-                          }`}
+                            }`}
                         >
                           {isSent ? (
                             <ArrowUpRight className="h-4.5 w-4.5" />
@@ -507,9 +519,8 @@ export function PartnerMoneyPage() {
 
                       <div className="shrink-0 text-right">
                         <p
-                          className={`text-sm font-bold sm:text-base ${
-                            isSent ? 'text-sw-primary' : 'text-emerald-500'
-                          }`}
+                          className={`text-sm font-bold sm:text-base ${isSent ? 'text-sw-primary' : 'text-emerald-500'
+                            }`}
                         >
                           {isSent ? '-' : '+'}
                           {formatPaiseToINR(t.amountPaise)}
@@ -587,9 +598,8 @@ export function PartnerMoneyPage() {
                   <div>
                     <p className="text-[10px] text-sw-muted">Net Balance</p>
                     <p
-                      className={`font-bold ${
-                        entry.netPaise >= 0 ? 'text-emerald-500' : 'text-rose-500'
-                      }`}
+                      className={`font-bold ${entry.netPaise >= 0 ? 'text-emerald-500' : 'text-rose-500'
+                        }`}
                     >
                       {formatPaiseToINR(entry.netPaise)}
                     </p>
