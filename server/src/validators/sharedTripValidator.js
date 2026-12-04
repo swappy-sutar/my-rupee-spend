@@ -32,8 +32,8 @@ export const joinTokenParamSchema = {
 export const createSharedTripSchema = {
   body: z
     .object({
-      title: z.string().trim().min(2).max(120),
-      destination: z.string().trim().min(2).max(120),
+      title: z.string().trim().min(1, 'Destination is required').max(120),
+      destination: z.string().trim().min(1, 'Description is required').max(120),
       description: z.string().trim().max(1000).optional().default(''),
       startDate: dateInputSchema,
       endDate: dateInputSchema,
@@ -51,8 +51,8 @@ export const updateSharedTripSchema = {
   params: sharedTripIdParamSchema.params,
   body: z
     .object({
-      title: z.string().trim().min(2).max(120).optional(),
-      destination: z.string().trim().min(2).max(120).optional(),
+      title: z.string().trim().min(1, 'Destination is required').max(120).optional(),
+      destination: z.string().trim().min(1, 'Description is required').max(120).optional(),
       description: z.string().trim().max(1000).optional(),
       startDate: dateInputSchema.optional(),
       endDate: dateInputSchema.optional(),

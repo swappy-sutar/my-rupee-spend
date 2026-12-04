@@ -46,7 +46,12 @@ export function SharedTripsPage() {
     e.preventDefault();
     setCreateError('');
     if (!title.trim() || !destination.trim()) {
-      setCreateError('Title and destination are required');
+      setCreateError('Destination and description are required');
+      return;
+    }
+
+    if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
+      setCreateError('End date cannot be before start date');
       return;
     }
 
@@ -73,7 +78,8 @@ export function SharedTripsPage() {
         setInviteModalTrip({ id: createdTrip.id, title: createdTrip.title });
       }
     } catch (err) {
-      setCreateError(err?.message || 'Unable to create shared trip');
+      const detailMsg = err?.details?.[0]?.message;
+      setCreateError(detailMsg || err?.message || 'Unable to create shared trip');
     } finally {
       setCreating(false);
     }
