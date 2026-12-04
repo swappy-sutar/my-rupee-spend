@@ -3,7 +3,7 @@ import { PAYMENT_METHODS } from '../../constants/expenseConstants';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSharedTripStore } from '../../store/useSharedTripStore';
 import { dateInputToUtcIso, toDateInputValue } from '../../utils/dateUtils';
-import { paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
+import { formatPaiseToINR, paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
@@ -170,10 +170,21 @@ export function SharedExpenseModal({
     }
   };
 
+  const parsedTotalPaise = rupeesToPaise(amountRupees) || 0;
+  const perMemberPaise =
+    members.length > 0 && parsedTotalPaise > 0
+      ? Math.round(parsedTotalPaise / members.length)
+      : 0;
+
   return (
     <BottomSheet
       isOpen={isOpen}
       title={isEditing ? 'Edit Shared Expense' : 'Add Shared Expense'}
+      subtitle={
+        isEditing
+          ? 'Update expense details or split breakdown'
+          : 'Log a shared expense and split it fairly'
+      }
       onClose={onClose}
       maxWidth="sm:max-w-lg"
     >
@@ -183,24 +194,24 @@ export function SharedExpenseModal({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="se-title" className="mb-1 block text-xs font-medium text-sw-text">
-              Title
-            </label>
-            <input
-              id="se-title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Resort Stay / Dinner"
-              className="sw-input py-2"
-            />
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label htmlFor="se-title" className="mb-1 block text-xs font-medium text-sw-muted">
+            Title
+          </label>
+          <input
+            id="se-title"
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g., Resort Stay / Dinner"
+            className="sw-input w-full py-2 text-sm"
+          />
+        </div>
 
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="se-amount" className="mb-1 block text-xs font-medium text-sw-text">
+            <label htmlFor="se-amount" className="mb-1 block text-xs font-medium text-sw-muted">
               Total Amount (₹)
             </label>
             <input
@@ -210,14 +221,26 @@ export function SharedExpenseModal({
               value={amountRupees}
               onChange={(e) => setAmountRupees(e.target.value)}
               placeholder="2000"
-              className="sw-input py-2"
+              className="sw-input w-full py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label htmlFor="se-date" className="mb-1 block text-xs font-medium text-sw-muted">
+              Date
+            </label>
+            <input
+              id="se-date"
+              type="date"
+              value={expenseDate}
+              onChange={(e) => setExpenseDate(e.target.value)}
+              className="sw-input w-full py-2 text-sm"
             />
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="se-cat" className="mb-1 block text-xs font-medium text-sw-text">
+            <label htmlFor="se-cat" className="mb-1 block text-xs font-medium text-sw-muted">
               Category
             </label>
             <input
@@ -225,11 +248,11 @@ export function SharedExpenseModal({
               type="text"
               value={categoryName}
               onChange={(e) => setCategoryName(e.target.value)}
-              className="sw-input py-2"
+              className="sw-input w-full py-2 text-sm"
             />
           </div>
           <div>
-            <label htmlFor="se-method" className="mb-1 block text-xs font-medium text-sw-text">
+            <label htmlFor="se-method" className="mb-1 block text-xs font-medium text-sw-muted">
               Method
             </label>
             <Select
@@ -239,35 +262,32 @@ export function SharedExpenseModal({
               options={PAYMENT_METHODS}
             />
           </div>
-          <div>
-            <label htmlFor="se-date" className="mb-1 block text-xs font-medium text-sw-text">
-              Date
-            </label>
-            <input
-              id="se-date"
-              type="date"
-              value={expenseDate}
-              onChange={(e) => setExpenseDate(e.target.value)}
-              className="sw-input py-2"
-            />
-          </div>
         </div>
 
         {/* Who Paid / Unequal Contributions */}
-        <div className="space-y-2.5 rounded-xl border border-sw-border bg-sw-brandSoft p-3.5">
-          <div className="flex items-center justify-between">
+        <div className="space-y-2.5 rounded-2xl border border-sw-border bg-sw-bg/50 p-3.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-sw-text">
               {isRefund ? 'Refund received by' : 'Who paid?'}
             </span>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-sw-muted">
-              <input
-                type="checkbox"
-                checked={useMultiContrib}
-                onChange={(e) => setUseMultiContrib(e.target.checked)}
-                className="accent-sw-primary"
+            <button
+              type="button"
+              role="switch"
+              aria-checked={useMultiContrib}
+              onClick={() => setUseMultiContrib((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                useMultiContrib
+                  ? 'border-sw-primary bg-sw-accentSubtle text-sw-primary'
+                  : 'border-sw-border bg-sw-surface text-sw-muted hover:text-sw-text'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full transition ${
+                  useMultiContrib ? 'bg-sw-primary' : 'bg-sw-muted/50'
+                }`}
               />
               <span>Both contributed</span>
-            </label>
+            </button>
           </div>
 
           {!useMultiContrib ? (
@@ -284,7 +304,7 @@ export function SharedExpenseModal({
             <div className="space-y-2">
               {members.map((m) => (
                 <div key={m.userId} className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-sw-text">{m.name}</span>
+                  <span className="truncate text-xs text-sw-text">{m.name}</span>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -293,7 +313,7 @@ export function SharedExpenseModal({
                     onChange={(e) =>
                       setContribMap((prev) => ({ ...prev, [m.userId]: e.target.value }))
                     }
-                    className="sw-input w-28 py-1 text-right text-xs"
+                    className="sw-input w-28 py-1.5 text-right text-xs"
                   />
                 </div>
               ))}
@@ -302,8 +322,8 @@ export function SharedExpenseModal({
         </div>
 
         {/* Split Mode */}
-        <div className="space-y-3 rounded-xl border border-sw-border bg-sw-brandSoft p-3.5">
-          <div className="flex items-center justify-between">
+        <div className="space-y-2.5 rounded-2xl border border-sw-border bg-sw-bg/50 p-3.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-sw-text">Split Mode</span>
             <Tabs
               items={[
@@ -317,17 +337,23 @@ export function SharedExpenseModal({
           </div>
 
           {splitType === 'equal' && (
-            <p className="text-xs text-sw-muted">
-              Split equally across {members.length} active member{members.length === 1 ? '' : 's'} (remainder
-              paise allocated deterministically).
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-sw-muted">
+              <span>
+                Split equally across {members.length} active member{members.length === 1 ? '' : 's'}
+              </span>
+              {perMemberPaise > 0 && (
+                <span className="rounded-full bg-sw-accentSubtle px-2.5 py-0.5 text-[11px] font-semibold text-sw-primary">
+                  {formatPaiseToINR(perMemberPaise)} / person
+                </span>
+              )}
+            </div>
           )}
 
           {splitType === 'percentage' && (
             <div className="space-y-2">
               {members.map((m) => (
                 <div key={m.userId} className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-sw-text">{m.name}</span>
+                  <span className="truncate text-xs text-sw-text">{m.name}</span>
                   <div className="flex items-center gap-1">
                     <input
                       type="number"
@@ -338,7 +364,7 @@ export function SharedExpenseModal({
                       onChange={(e) =>
                         setPctMap((prev) => ({ ...prev, [m.userId]: e.target.value }))
                       }
-                      className="sw-input w-24 py-1 text-right text-xs"
+                      className="sw-input w-24 py-1.5 text-right text-xs"
                     />
                     <span className="text-xs text-sw-muted">%</span>
                   </div>
@@ -351,7 +377,7 @@ export function SharedExpenseModal({
             <div className="space-y-2">
               {members.map((m) => (
                 <div key={m.userId} className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-sw-text">{m.name}</span>
+                  <span className="truncate text-xs text-sw-text">{m.name}</span>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -360,7 +386,7 @@ export function SharedExpenseModal({
                     onChange={(e) =>
                       setFixedMap((prev) => ({ ...prev, [m.userId]: e.target.value }))
                     }
-                    className="sw-input w-28 py-1 text-right text-xs"
+                    className="sw-input w-28 py-1.5 text-right text-xs"
                   />
                 </div>
               ))}
@@ -368,21 +394,39 @@ export function SharedExpenseModal({
           )}
         </div>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-sw-text">
-          <input
-            type="checkbox"
-            checked={isRefund}
-            onChange={(e) => setIsRefund(e.target.checked)}
-            className="accent-sw-primary"
-          />
-          <span>Mark as Refund / Reimbursement (reduces shared trip total)</span>
-        </label>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isRefund}
+          onClick={() => setIsRefund((prev) => !prev)}
+          className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition ${
+            isRefund
+              ? 'border-sw-primary bg-sw-accentSubtle/60'
+              : 'border-sw-border bg-sw-bg/50 hover:border-sw-primary/40'
+          }`}
+        >
+          <div>
+            <p className="text-xs font-semibold text-sw-text">Mark as Refund / Reimbursement</p>
+            <p className="text-[11px] text-sw-muted">Reduces shared trip total</p>
+          </div>
+          <span
+            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
+              isRefund ? 'bg-sw-primary' : 'bg-sw-border'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                isRefund ? 'translate-x-4' : 'translate-x-0.5'
+              }`}
+            />
+          </span>
+        </button>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="secondary" onClick={onClose}>
+        <div className="grid grid-cols-2 gap-2.5 border-t border-sw-border/70 pt-3 sm:flex sm:justify-end">
+          <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto">
             Cancel
           </Button>
-          <Button type="submit" isLoading={saving}>
+          <Button type="submit" isLoading={saving} className="w-full sm:w-auto">
             {isEditing ? 'Update Expense' : 'Save Expense'}
           </Button>
         </div>
