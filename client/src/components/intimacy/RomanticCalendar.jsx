@@ -70,7 +70,10 @@ export function RomanticCalendar({
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center">
+      <div
+        key={`${year}-${month}`}
+        className="grid animate-[rm-enter_0.22s_ease-out] grid-cols-7 gap-1 text-center"
+      >
         {WEEKDAYS.map((wd) => (
           <div key={wd} className="py-1 text-[11px] font-medium" style={{ color: 'var(--rm-muted)' }}>
             {wd}

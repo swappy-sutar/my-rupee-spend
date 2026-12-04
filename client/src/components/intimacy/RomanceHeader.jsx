@@ -1,4 +1,4 @@
-import { Heart, Lock, Moon, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { Lock, Moon, Plus, ShieldCheck } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { INTIMACY_NAV_ITEMS } from '../../constants/intimacyConstants';
 
@@ -15,14 +15,34 @@ export function RomanceHeader({
           className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full opacity-35 blur-2xl"
           style={{ background: 'radial-gradient(circle, #F472B6 0%, transparent 70%)' }}
         />
-        <div
+        {/* Abstract romantic moon & constellation SVG motif */}
+        <svg
           aria-hidden="true"
-          className="pointer-events-none absolute right-5 top-3 hidden items-center gap-2 opacity-20 sm:flex"
-          style={{ color: 'var(--rm-pink)' }}
+          viewBox="0 0 120 90"
+          className="pointer-events-none absolute right-2 top-1 hidden h-20 w-28 opacity-20 sm:block"
         >
-          <Sparkles className="h-4 w-4" />
-          <Heart className="h-3.5 w-3.5 fill-current" />
-        </div>
+          <path
+            d="M72 18a22 22 0 1 0 24 34 18 18 0 0 1-24-34Z"
+            fill="url(#rmMoonGrad)"
+          />
+          <circle cx="34" cy="24" r="2" fill="#F472B6" />
+          <circle cx="48" cy="14" r="1.5" fill="#C4B5FD" />
+          <circle cx="96" cy="22" r="1.8" fill="#FB7185" />
+          <path
+            d="M22 60c6-9 18-9 24 0 6-9 18-9 24 0"
+            fill="none"
+            stroke="#F472B6"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.6"
+          />
+          <defs>
+            <linearGradient id="rmMoonGrad" x1="50" y1="15" x2="100" y2="60" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#F472B6" />
+              <stop offset="1" stopColor="#C4B5FD" />
+            </linearGradient>
+          </defs>
+        </svg>
 
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
@@ -65,33 +85,40 @@ export function RomanceHeader({
         </div>
       </div>
 
-      <nav
-        aria-label="Intimacy Tracker navigation"
-        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5"
-        style={{
-          backgroundColor: 'var(--rm-card)',
-          border: '1px solid var(--rm-border)',
-        }}
-      >
-        {INTIMACY_NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            style={({ isActive }) =>
-              isActive
-                ? {
-                    background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
-                    color: '#ffffff',
-                  }
-                : { color: 'var(--rm-muted)' }
-            }
-            className="shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition hover:opacity-90"
-          >
-            {item.label}
-          </NavLink>
-        ))}
-      </nav>
+      <div>
+        <nav
+          aria-label="Intimacy Tracker navigation"
+          className="inline-flex flex-wrap items-center gap-1 rounded-2xl p-1"
+          style={{
+            backgroundColor: 'var(--rm-card)',
+            border: '1px solid var(--rm-border)',
+          }}
+        >
+          {INTIMACY_NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              style={({ isActive }) =>
+                isActive
+                  ? {
+                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                      color: '#ffffff',
+                      boxShadow: '0 4px 14px -4px rgba(219, 39, 119, 0.55)',
+                    }
+                  : { color: 'var(--rm-muted)' }
+              }
+              className={({ isActive }) =>
+                `shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  isActive ? '' : 'hover:bg-pink-500/15 hover:text-[var(--rm-text)]'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
     </div>
   );
 }

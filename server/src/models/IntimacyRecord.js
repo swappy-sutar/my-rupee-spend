@@ -10,17 +10,55 @@ const encryptedFieldSchema = new mongoose.Schema(
 );
 
 export const LOCATION_TYPES = ['home', 'hotel', 'private_location', 'other', 'custom'];
+
 export const PROTECTION_METHODS = [
   'condom',
+  'female_condom',
+  'birth_control_pills',
+  'iud',
+  'contraceptive_injection',
+  'contraceptive_implant',
+  'contraceptive_patch',
+  'vaginal_ring',
+  'diaphragm',
+  'emergency_contraception',
+  'withdrawal',
+  'fertility_awareness',
+  'sterilization',
   'other_contraception',
   'no_protection',
   'not_recorded',
   'other',
 ];
+
 export const PRODUCT_PRESETS = [
-  'lubricant',
-  'condoms',
-  'contraceptive_products',
+  // Lubricants
+  'water_based_lubricant',
+  'silicone_based_lubricant',
+  'oil_based_lubricant',
+  'warming_lubricant',
+  'flavored_lubricant',
+
+  // Condoms
+  'latex_condoms',
+  'non_latex_condoms',
+  'ultra_thin_condoms',
+  'textured_condoms',
+  'flavored_condoms',
+
+  // Intimate products
+  'massage_oil',
+  'massage_gel',
+  'intimate_wipes',
+  'intimate_cleanser',
+  'personal_moisturizer',
+
+  // Contraceptive products
+  'contraceptive_gel',
+  'spermicide',
+  'emergency_contraceptive',
+
+  // Other
   'other_products',
 ];
 export const VISIBILITY_MODES = ['private', 'shared'];
@@ -44,9 +82,23 @@ const intimacyRecordSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    endDate: {
+      type: Date,
+      default: null,
+    },
     hasTime: {
       type: Boolean,
       default: false,
+    },
+    dailyRounds: {
+      type: [
+        {
+          date: { type: String, required: true },
+          rounds: { type: Number, min: 0, max: 50, default: 0 },
+          _id: false,
+        },
+      ],
+      default: [],
     },
     locationType: {
       type: String,

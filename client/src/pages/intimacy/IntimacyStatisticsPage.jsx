@@ -20,19 +20,20 @@ const RANGES = [
 export function IntimacyStatisticsPage() {
   const { statistics, isLoadingStats, fetchStatistics } = useIntimacyStore();
   const [range, setRange] = useState('this_year');
+  const [scope, setScope] = useState('own');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
 
   useEffect(() => {
     if (range !== 'custom') {
-      fetchStatistics({ range });
+      fetchStatistics({ range, scope });
     }
-  }, [range, fetchStatistics]);
+  }, [range, scope, fetchStatistics]);
 
   const handleApplyCustom = (e) => {
     e.preventDefault();
     if (customStart && customEnd && customStart <= customEnd) {
-      fetchStatistics({ range: 'custom', startDate: customStart, endDate: customEnd });
+      fetchStatistics({ range: 'custom', scope, startDate: customStart, endDate: customEnd });
     }
   };
 
@@ -52,27 +53,56 @@ export function IntimacyStatisticsPage() {
         subtitle="Private trends and distributions from your authorized moments"
       />
 
-      {/* Range Filter */}
+      {/* Range & Scope Filter */}
       <div className="rm-card space-y-3 p-3.5">
-        <div className="flex flex-wrap gap-2">
-          {RANGES.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setRange(opt.value)}
-              style={
-                range === opt.value
-                  ? {
-                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
-                      color: '#ffffff',
-                    }
-                  : { borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }
-              }
-              className="rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition"
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            {RANGES.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setRange(opt.value)}
+                style={
+                  range === opt.value
+                    ? {
+                        background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                        color: '#ffffff',
+                      }
+                    : { borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }
+                }
+                className="rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="inline-flex rounded-xl border p-0.5"
+            style={{ borderColor: 'var(--rm-border)' }}
+          >
+            {[
+              { value: 'own', label: 'My Records' },
+              { value: 'all', label: 'Include Shared' },
+            ].map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => setScope(s.value)}
+                style={
+                  scope === s.value
+                    ? {
+                        backgroundColor: 'rgba(244, 114, 182, 0.2)',
+                        color: 'var(--rm-pink)',
+                      }
+                    : { color: 'var(--rm-muted)' }
+                }
+                className="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition"
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {range === 'custom' && (

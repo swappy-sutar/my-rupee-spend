@@ -107,7 +107,9 @@ function serializeRecord(doc, currentUserId, partnerMap = new Map()) {
     partner: partnerInfo,
     isOwner,
     recordDate: doc.recordDate,
+    endDate: doc.endDate || null,
     hasTime: Boolean(doc.hasTime),
+    dailyRounds: Array.isArray(doc.dailyRounds) ? doc.dailyRounds : [],
     locationType: doc.locationType || null,
     locationLabel: decryptText(doc.locationLabelEncrypted),
     roundsCount: doc.roundsCount ?? null,
@@ -266,14 +268,22 @@ export async function createRecord(userId, payload) {
     }
   }
 
+  const dailyRounds = Array.isArray(payload.dailyRounds) ? payload.dailyRounds : [];
+  const computedRounds =
+    dailyRounds.length > 0
+      ? dailyRounds.reduce((sum, item) => sum + Number(item.rounds || 0), 0)
+      : payload.roundsCount ?? null;
+
   const doc = await IntimacyRecord.create({
     ownerId: toObjectId(userId),
     partnerId,
     recordDate: new Date(payload.recordDate),
+    endDate: payload.endDate ? new Date(payload.endDate) : null,
     hasTime: Boolean(payload.hasTime),
+    dailyRounds,
     locationType: payload.locationType || null,
     locationLabelEncrypted: encryptText(payload.locationLabel),
-    roundsCount: payload.roundsCount ?? null,
+    roundsCount: computedRounds,
     protectionMethods: payload.protectionMethods || [],
     productsUsed: payload.productsUsed || [],
     customProductsEncrypted: encryptStringArray(payload.customProducts),
@@ -441,12 +451,23 @@ export async function updateRecord(userId, recordId, payload) {
   const previousPartnerId = doc.partnerId ? String(doc.partnerId) : null;
 
   if (payload.recordDate !== undefined) doc.recordDate = new Date(payload.recordDate);
+  if (payload.endDate !== undefined) {
+    doc.endDate = payload.endDate ? new Date(payload.endDate) : null;
+  }
   if (payload.hasTime !== undefined) doc.hasTime = Boolean(payload.hasTime);
+  if (payload.dailyRounds !== undefined) {
+    doc.dailyRounds = payload.dailyRounds;
+    if (payload.dailyRounds.length > 0) {
+      doc.roundsCount = payload.dailyRounds.reduce((sum, item) => sum + Number(item.rounds || 0), 0);
+    }
+  }
   if (payload.locationType !== undefined) doc.locationType = payload.locationType;
   if (payload.locationLabel !== undefined) {
     doc.locationLabelEncrypted = encryptText(payload.locationLabel);
   }
-  if (payload.roundsCount !== undefined) doc.roundsCount = payload.roundsCount;
+  if (payload.roundsCount !== undefined && !(payload.dailyRounds?.length > 0)) {
+    doc.roundsCount = payload.roundsCount;
+  }
   if (payload.protectionMethods !== undefined) doc.protectionMethods = payload.protectionMethods;
   if (payload.productsUsed !== undefined) doc.productsUsed = payload.productsUsed;
   if (payload.customProducts !== undefined) {
@@ -612,20 +633,32 @@ export async function getCalendar(userId, { month, year }) {
   const docs = await IntimacyRecord.find({
     $and: [baseAuthFilter, { recordDate: { $gte: start, $lte: end } }],
   })
-    .select('recordDate visibility ownerId')
+    .select('recordDate endDate dailyRounds visibility ownerId')
     .lean();
 
   // Never reveal intimate notes, locations, or details on the calendar
+  const ymPrefix = `${year}-${String(month).padStart(2, '0')}-`;
   const byDate = new Map();
-  for (const doc of docs) {
-    const dateKey = new Date(doc.recordDate).toISOString().slice(0, 10);
+  const markDate = (dateKey, isShared) => {
     if (!byDate.has(dateKey)) {
       byDate.set(dateKey, { date: dateKey, count: 0, hasShared: false });
     }
     const entry = byDate.get(dateKey);
     entry.count += 1;
-    if (doc.visibility === 'shared') {
-      entry.hasShared = true;
+    if (isShared) entry.hasShared = true;
+  };
+
+  for (const doc of docs) {
+    const isShared = doc.visibility === 'shared';
+    if (Array.isArray(doc.dailyRounds) && doc.dailyRounds.length > 0) {
+      for (const dr of doc.dailyRounds) {
+        if (dr.date?.startsWith(ymPrefix)) {
+          markDate(dr.date, isShared);
+        }
+      }
+    } else {
+      const dateKey = new Date(doc.recordDate).toISOString().slice(0, 10);
+      markDate(dateKey, isShared);
     }
   }
 
@@ -637,7 +670,10 @@ export async function getCalendar(userId, { month, year }) {
 }
 
 export async function getStatistics(userId, query) {
-  const baseAuthFilter = await buildAuthorizedQuery(userId);
+  const baseAuthFilter =
+    query.scope === 'all'
+      ? await buildAuthorizedQuery(userId)
+      : { ownerId: toObjectId(userId) };
   const { start, end } = resolveDateRange(query);
 
   const mongoFilter =
@@ -646,7 +682,7 @@ export async function getStatistics(userId, query) {
       : baseAuthFilter;
 
   const docs = await IntimacyRecord.find(mongoFilter)
-    .select('recordDate roundsCount protectionMethods locationType tags experienceRating visibility')
+    .select('recordDate dailyRounds roundsCount protectionMethods locationType tags experienceRating visibility')
     .sort({ recordDate: 1 })
     .lean();
 
@@ -662,6 +698,7 @@ export async function getStatistics(userId, query) {
   ]);
   const locationMap = new Map();
   const moodMap = new Map();
+  const roundsByDayMap = new Map();
   const ratingMap = new Map([
     ['1', 0],
     ['2', 0],
@@ -683,6 +720,20 @@ export async function getStatistics(userId, query) {
 
     const roundsKey = doc.roundsCount ? String(doc.roundsCount) : 'not_recorded';
     roundsMap.set(roundsKey, (roundsMap.get(roundsKey) || 0) + 1);
+
+    if (Array.isArray(doc.dailyRounds) && doc.dailyRounds.length > 0) {
+      for (const dr of doc.dailyRounds) {
+        if (dr.date && Number(dr.rounds) > 0) {
+          roundsByDayMap.set(
+            dr.date,
+            (roundsByDayMap.get(dr.date) || 0) + Number(dr.rounds)
+          );
+        }
+      }
+    } else if (doc.roundsCount && Number(doc.roundsCount) > 0) {
+      const dayKey = d.toISOString().slice(0, 10);
+      roundsByDayMap.set(dayKey, (roundsByDayMap.get(dayKey) || 0) + Number(doc.roundsCount));
+    }
 
     // Explicitly separate missing/not_recorded from explicit no_protection
     const methods = Array.isArray(doc.protectionMethods) ? doc.protectionMethods : [];
@@ -719,10 +770,18 @@ export async function getStatistics(userId, query) {
   const averagePerMonth = activeMonths > 0 ? Number((totalRecords / activeMonths).toFixed(2)) : 0;
   const averageRating = ratingCount > 0 ? Number((ratingSum / ratingCount).toFixed(1)) : null;
 
+  let mostRoundsInOneDay = { count: 0, date: null };
+  for (const [dayKey, dayRounds] of roundsByDayMap.entries()) {
+    if (dayRounds > mostRoundsInOneDay.count) {
+      mostRoundsInOneDay = { count: dayRounds, date: dayKey };
+    }
+  }
+
   return {
     totalRecords,
     averagePerMonth,
     averageRating,
+    mostRoundsInOneDay,
     totalByMonth: Array.from(byMonthMap.entries()).map(([monthKey, count]) => ({
       month: monthKey,
       count,

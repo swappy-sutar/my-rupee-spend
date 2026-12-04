@@ -154,6 +154,7 @@ export function IntimacyHistoryPage() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           <Select
             ariaLabel="Filter by month"
+            romance
             value={month}
             onChange={setMonth}
             options={MONTH_OPTIONS}
@@ -161,6 +162,7 @@ export function IntimacyHistoryPage() {
           />
           <Select
             ariaLabel="Filter by year"
+            romance
             value={year}
             onChange={setYear}
             options={yearOptions}
@@ -168,6 +170,7 @@ export function IntimacyHistoryPage() {
           />
           <Select
             ariaLabel="Filter by location"
+            romance
             value={locationType}
             onChange={setLocationType}
             options={[{ value: '', label: 'All Locations' }, ...LOCATION_OPTIONS]}
@@ -175,6 +178,7 @@ export function IntimacyHistoryPage() {
           />
           <Select
             ariaLabel="Filter by protection"
+            romance
             value={protectionMethod}
             onChange={setProtectionMethod}
             options={[{ value: '', label: 'All Protection' }, ...PROTECTION_OPTIONS]}
@@ -182,6 +186,7 @@ export function IntimacyHistoryPage() {
           />
           <Select
             ariaLabel="Filter by visibility"
+            romance
             value={visibility}
             onChange={setVisibility}
             options={[

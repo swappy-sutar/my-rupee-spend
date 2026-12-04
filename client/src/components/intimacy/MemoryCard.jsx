@@ -9,14 +9,18 @@ export function MemoryCard({
   hideDetailsInPreviews = false,
 }) {
   const isShared = record.visibility === 'shared';
-  const dateText = formatUtcToTimezone(record.recordDate, timeZone);
+  const startText = formatUtcToTimezone(record.recordDate, timeZone);
+  const endText = record.endDate ? formatUtcToTimezone(record.endDate, timeZone) : null;
+  const dateText = endText && endText !== startText ? `${startText} – ${endText}` : startText;
   const timeText = record.hasTime ? formatUtcTime(record.recordDate, timeZone) : null;
 
   const locationText = hideDetailsInPreviews
     ? null
     : record.locationLabel || (record.locationType ? LOCATION_LABELS[record.locationType] : null);
 
-  const primaryMood = !hideDetailsInPreviews && record.tags?.length > 0 ? record.tags[0] : null;
+  const moodTags = !hideDetailsInPreviews && Array.isArray(record.tags) ? record.tags : [];
+  const visibleMoods = moodTags.slice(0, 3);
+  const extraMoodsCount = Math.max(0, moodTags.length - 3);
   const notePreview =
     !hideDetailsInPreviews && record.notes
       ? record.notes.length > 72
@@ -64,10 +68,22 @@ export function MemoryCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: 'var(--rm-muted)' }}>
-            {primaryMood && (
-              <span className="inline-flex items-center gap-1 font-medium" style={{ color: 'var(--rm-pink)' }}>
-                <Sparkles className="h-3 w-3" />
-                <span>#{primaryMood}</span>
+            {visibleMoods.map((mood) => (
+              <span
+                key={mood}
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                style={{
+                  backgroundColor: 'rgba(244, 114, 182, 0.12)',
+                  color: 'var(--rm-pink)',
+                }}
+              >
+                <Sparkles className="h-2.5 w-2.5" />
+                <span>#{mood}</span>
+              </span>
+            ))}
+            {extraMoodsCount > 0 && (
+              <span className="text-[11px] font-medium" style={{ color: 'var(--rm-muted)' }}>
+                +{extraMoodsCount} more
               </span>
             )}
             {locationText && (

@@ -17,15 +17,24 @@ const dateInputSchema = z
   .trim()
   .refine((val) => !Number.isNaN(new Date(val).getTime()), { message: 'Invalid date format' });
 
+const dailyRoundItemSchema = z
+  .object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+    rounds: z.number().int().min(0).max(50),
+  })
+  .strict();
+
 const recordBodyShape = {
   recordDate: dateInputSchema,
+  endDate: dateInputSchema.nullable().optional(),
   hasTime: z.boolean().optional().default(false),
+  dailyRounds: z.array(dailyRoundItemSchema).max(31).optional().default([]),
   partnerId: objectIdSchema.nullable().optional(),
   locationType: z.enum(LOCATION_TYPES).nullable().optional(),
   locationLabel: z.string().trim().max(120).nullable().optional(),
-  roundsCount: z.number().int().min(1).max(50).nullable().optional(),
-  protectionMethods: z.array(z.enum(PROTECTION_METHODS)).max(5).optional().default([]),
-  productsUsed: z.array(z.enum(PRODUCT_PRESETS)).max(4).optional().default([]),
+  roundsCount: z.number().int().min(0).max(500).nullable().optional(),
+  protectionMethods: z.array(z.enum(PROTECTION_METHODS)).max(17).optional().default([]),
+  productsUsed: z.array(z.enum(PRODUCT_PRESETS)).max(19).optional().default([]),
   customProducts: z.array(z.string().trim().min(1).max(60)).max(10).optional().default([]),
   notes: z.string().trim().max(2000).nullable().optional(),
   experienceRating: z.number().int().min(1).max(5).nullable().optional(),
@@ -46,13 +55,15 @@ export const updateIntimacyRecordSchema = {
   body: z
     .object({
       recordDate: dateInputSchema.optional(),
+      endDate: dateInputSchema.nullable().optional(),
       hasTime: z.boolean().optional(),
+      dailyRounds: z.array(dailyRoundItemSchema).max(31).optional(),
       partnerId: objectIdSchema.nullable().optional(),
       locationType: z.enum(LOCATION_TYPES).nullable().optional(),
       locationLabel: z.string().trim().max(120).nullable().optional(),
-      roundsCount: z.number().int().min(1).max(50).nullable().optional(),
-      protectionMethods: z.array(z.enum(PROTECTION_METHODS)).max(5).optional(),
-      productsUsed: z.array(z.enum(PRODUCT_PRESETS)).max(4).optional(),
+      roundsCount: z.number().int().min(0).max(500).nullable().optional(),
+      protectionMethods: z.array(z.enum(PROTECTION_METHODS)).max(17).optional(),
+      productsUsed: z.array(z.enum(PRODUCT_PRESETS)).max(19).optional(),
       customProducts: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
       notes: z.string().trim().max(2000).nullable().optional(),
       experienceRating: z.number().int().min(1).max(5).nullable().optional(),
@@ -95,6 +106,7 @@ export const intimacyStatisticsSchema = {
         .enum(['this_month', 'last_month', 'last_3_months', 'this_year', 'all', 'custom'])
         .optional()
         .default('this_month'),
+      scope: z.enum(['own', 'all']).optional().default('own'),
       startDate: dateInputSchema.optional(),
       endDate: dateInputSchema.optional(),
       year: z.coerce.number().int().min(2000).max(2100).optional(),

@@ -69,8 +69,9 @@ export function TimePicker({
       ...(openUpward
         ? { bottom: window.innerHeight - rect.top + 6 }
         : { top: rect.bottom + 6 }),
-      backgroundColor: 'var(--surface)',
-      borderColor: 'rgba(244, 114, 182, 0.28)',
+      backgroundColor: 'var(--rm-plum)',
+      borderColor: 'var(--rm-border)',
+      color: 'var(--rm-text)',
     });
   }, []);
 
@@ -184,7 +185,7 @@ export function TimePicker({
           <div
             ref={menuRef}
             style={menuStyle}
-            className="z-[9999] space-y-3.5 rounded-3xl border p-4 shadow-2xl backdrop-blur-md"
+            className="intimacy-romance-theme z-[9999] space-y-3.5 rounded-3xl border p-4 shadow-2xl backdrop-blur-md"
           >
             {/* Digital Readout + AM/PM */}
             <div className="flex items-center justify-between gap-2">

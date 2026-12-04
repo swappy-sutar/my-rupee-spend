@@ -443,6 +443,16 @@
   animation: rm-enter 0.28s ease-out both;
 }
 
+.intimacy-romance-theme .sw-input {
+  background-color: var(--rm-plum);
+  border-color: var(--rm-border);
+  color: var(--rm-text);
+}
+
+.intimacy-romance-theme .sw-input::placeholder {
+  color: var(--rm-muted);
+}
+
 .intimacy-romance-theme .sw-input:focus {
   border-color: var(--rm-pink);
   box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.18);

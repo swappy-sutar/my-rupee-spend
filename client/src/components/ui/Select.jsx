@@ -16,6 +16,7 @@ export function Select({
   disabled = false,
   className = '',
   buttonClassName = '',
+  romance = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState(null);
@@ -138,8 +139,19 @@ export function Select({
             ref={menuRef}
             role="listbox"
             aria-label={ariaLabel || placeholder}
-            style={menuStyle}
-            className="z-[9999] overflow-y-auto rounded-2xl border p-1.5 shadow-2xl"
+            style={
+              romance
+                ? {
+                    ...menuStyle,
+                    backgroundColor: 'var(--rm-plum)',
+                    borderColor: 'var(--rm-border)',
+                    color: 'var(--rm-text)',
+                  }
+                : menuStyle
+            }
+            className={`${
+              romance ? 'intimacy-romance-theme backdrop-blur-md ' : ''
+            }z-[9999] overflow-y-auto rounded-2xl border p-1.5 shadow-2xl`}
           >
             {options.map((opt) => {
               const isSelected = String(opt.value) === String(value ?? '');
@@ -155,11 +167,17 @@ export function Select({
                     }}
                     style={
                       isSelected
-                        ? { backgroundColor: 'var(--accent-subtle)', color: 'var(--primary)' }
+                        ? romance
+                          ? { backgroundColor: 'rgba(244, 114, 182, 0.18)', color: 'var(--rm-pink)' }
+                          : { backgroundColor: 'var(--accent-subtle)', color: 'var(--primary)' }
                         : undefined
                     }
                     className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
-                      isSelected ? 'font-semibold' : 'text-sw-text hover:bg-sw-brandSoft'
+                      isSelected
+                        ? 'font-semibold'
+                        : romance
+                        ? 'hover:bg-pink-500/10'
+                        : 'text-sw-text hover:bg-sw-brandSoft'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
@@ -171,7 +189,13 @@ export function Select({
                       )}
                       <span className="truncate">{opt.label}</span>
                     </span>
-                    {isSelected && <Check className="h-4 w-4 shrink-0 text-sw-primary" />}
+                    {isSelected && (
+                      <Check
+                        className={`h-4 w-4 shrink-0 ${
+                          romance ? 'text-pink-400' : 'text-sw-primary'
+                        }`}
+                      />
+                    )}
                   </button>
                 </li>
               );

@@ -1,65 +1,169 @@
-import { Plus, X } from 'lucide-react';
+import { ChevronDown, Plus, X } from 'lucide-react';
 import { useState } from 'react';
-import { PRODUCT_OPTIONS } from '../../constants/intimacyConstants';
+import { PRODUCT_GROUPS } from '../../constants/intimacyConstants';
 
-export function ProductSelector({
-  productsUsed = [],
-  customProducts = [],
-  onChangeProducts,
-  onChangeCustomProducts,
-}) {
+const ALL_PRESET_VALUES = new Set(
+  PRODUCT_GROUPS.flatMap((g) => g.options.map((o) => o.value))
+);
+
+export function ProductSelector({ value = [], onChange }) {
   const [customInput, setCustomInput] = useState('');
+  const [expandedGroups, setExpandedGroups] = useState(() => {
+    const initial = new Set();
+    for (const g of PRODUCT_GROUPS) {
+      if (g.options.some((o) => value.includes(o.value))) {
+        initial.add(g.group);
+      }
+    }
+    if (initial.size === 0 && PRODUCT_GROUPS.length > 0) {
+      initial.add(PRODUCT_GROUPS[0].group);
+    }
+    return initial;
+  });
 
-  const toggleProduct = (val) => {
-    if (productsUsed.includes(val)) {
-      onChangeProducts(productsUsed.filter((p) => p !== val));
+  const toggleGroup = (groupName) => {
+    setExpandedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupName)) {
+        next.delete(groupName);
+      } else {
+        next.add(groupName);
+      }
+      return next;
+    });
+  };
+
+  const toggleProduct = (productValue) => {
+    if (value.includes(productValue)) {
+      onChange(value.filter((v) => v !== productValue));
     } else {
-      onChangeProducts([...productsUsed, val]);
+      onChange([...value, productValue]);
     }
   };
 
   const addCustom = () => {
-    const trimmed = customInput.trim();
-    if (!trimmed) return;
-    if (!customProducts.includes(trimmed) && customProducts.length < 10) {
-      onChangeCustomProducts([...customProducts, trimmed]);
+    const cleaned = customInput.trim();
+    if (!cleaned) return;
+    if (!value.some((v) => v.toLowerCase() === cleaned.toLowerCase())) {
+      onChange([...value, cleaned]);
     }
     setCustomInput('');
   };
 
-  const removeCustom = (item) => {
-    onChangeCustomProducts(customProducts.filter((p) => p !== item));
-  };
+  const customProducts = value.filter((v) => !ALL_PRESET_VALUES.has(v));
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {PRODUCT_OPTIONS.map((opt) => {
-          const active = productsUsed.includes(opt.value);
+    <div className="space-y-2.5">
+      <div className="space-y-2">
+        {PRODUCT_GROUPS.map((group) => {
+          const isOpen = expandedGroups.has(group.group);
+          const selectedInGroup = group.options.filter((o) => value.includes(o.value)).length;
+
           return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => toggleProduct(opt.value)}
-              style={
-                active
-                  ? {
-                      background:
-                        'linear-gradient(135deg, rgba(219,39,119,0.22), rgba(147,51,234,0.22))',
-                      borderColor: 'var(--rm-pink)',
-                      color: 'var(--rm-text)',
-                    }
-                  : { borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }
-              }
-              className="rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:opacity-90"
+            <div
+              key={group.group}
+              className="overflow-hidden rounded-xl border transition-colors"
+              style={{
+                borderColor:
+                  selectedInGroup > 0 ? 'rgba(244, 114, 182, 0.45)' : 'var(--rm-border)',
+                background: 'var(--rm-surface)',
+              }}
             >
-              {opt.label}
-            </button>
+              <button
+                type="button"
+                onClick={() => toggleGroup(group.group)}
+                aria-expanded={isOpen}
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="text-xs font-semibold tracking-wide"
+                    style={{ color: 'var(--rm-text)' }}
+                  >
+                    {group.group}
+                  </span>
+                  {selectedInGroup > 0 && (
+                    <span
+                      className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                      style={{
+                        background: 'rgba(244, 114, 182, 0.2)',
+                        color: 'var(--rm-pink)',
+                      }}
+                    >
+                      {selectedInGroup} selected
+                    </span>
+                  )}
+                </div>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                    isOpen ? 'rotate-180' : ''
+                  }`}
+                  style={{ color: 'var(--rm-muted)' }}
+                />
+              </button>
+
+              {isOpen && (
+                <div
+                  className="flex flex-wrap gap-1.5 border-t px-3 py-2.5"
+                  style={{ borderColor: 'var(--rm-border)' }}
+                >
+                  {group.options.map((opt) => {
+                    const active = value.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => toggleProduct(opt.value)}
+                        className="rounded-full border px-2.5 py-1 text-xs font-medium transition-all"
+                        style={{
+                          borderColor: active
+                            ? 'rgba(244, 114, 182, 0.7)'
+                            : 'var(--rm-border)',
+                          background: active
+                            ? 'linear-gradient(135deg, rgba(244, 114, 182, 0.22), rgba(112, 29, 67, 0.4))'
+                            : 'transparent',
+                          color: active ? 'var(--rm-pink)' : 'var(--rm-text)',
+                          boxShadow: active ? '0 0 10px rgba(244, 114, 182, 0.18)' : 'none',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
 
-      <div className="flex items-center gap-2">
+      {customProducts.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {customProducts.map((item) => (
+            <span
+              key={item}
+              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium"
+              style={{
+                borderColor: 'rgba(196, 181, 253, 0.5)',
+                background: 'rgba(196, 181, 253, 0.14)',
+                color: 'var(--rm-lavender)',
+              }}
+            >
+              {item}
+              <button
+                type="button"
+                onClick={() => toggleProduct(item)}
+                aria-label={`Remove ${item}`}
+                className="rounded-full p-0.5 transition hover:bg-white/10"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2">
         <input
           type="text"
           value={customInput}
@@ -72,38 +176,22 @@ export function ProductSelector({
           }}
           placeholder="Add custom product (optional)"
           maxLength={60}
-          className="sw-input flex-1 py-2 text-xs"
+          className="sw-input min-w-0 flex-1 py-2 text-sm"
         />
         <button
           type="button"
           onClick={addCustom}
-          className="sw-btn-secondary inline-flex shrink-0 items-center gap-1 px-3 py-2 text-xs"
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold transition"
+          style={{
+            borderColor: 'var(--rm-border)',
+            background: 'var(--rm-surface)',
+            color: 'var(--rm-text)',
+          }}
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Add</span>
+          Add
         </button>
       </div>
-
-      {customProducts.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {customProducts.map((item) => (
-            <span
-              key={item}
-              className="inline-flex items-center gap-1 rounded-full border border-sw-primary/30 bg-sw-accentSubtle px-2.5 py-0.5 text-xs font-medium text-sw-primary"
-            >
-              <span>{item}</span>
-              <button
-                type="button"
-                onClick={() => removeCustom(item)}
-                aria-label={`Remove ${item}`}
-                className="rounded-full p-0.5 hover:bg-sw-primary/20"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

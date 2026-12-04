@@ -349,7 +349,7 @@ describe('Private Intimacy Tracker API & Security', () => {
         locationLabel: sensitiveLocation,
         roundsCount: 2,
         protectionMethods: ['condom'],
-        productsUsed: ['lubricant'],
+        productsUsed: ['water_based_lubricant'],
         customProducts: ['Silk Gel'],
         notes: sensitiveNote,
         experienceRating: 5,

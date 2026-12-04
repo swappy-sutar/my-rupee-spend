@@ -197,7 +197,12 @@ export function IntimacyRecordDetailsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-base font-bold text-sw-text">
                   <Calendar className="h-4 w-4 text-sw-primary" />
-                  <span>{formatUtcToTimezone(currentRecord.recordDate, userTimezone)}</span>
+                  <span>
+                    {formatUtcToTimezone(currentRecord.recordDate, userTimezone)}
+                    {currentRecord.endDate
+                      ? ` – ${formatUtcToTimezone(currentRecord.endDate, userTimezone)}`
+                      : ''}
+                  </span>
                 </span>
                 {currentRecord.hasTime && (
                   <span className="text-xs text-sw-muted">
@@ -242,12 +247,24 @@ export function IntimacyRecordDetailsPage() {
                   <span>Rounds</span>
                 </p>
                 <p className="mt-1.5 text-sm font-semibold text-sw-text">
-                  {currentRecord.roundsCount
+                  {currentRecord.roundsCount !== null && currentRecord.roundsCount !== undefined
                     ? `${currentRecord.roundsCount} round${
                         currentRecord.roundsCount === 1 ? '' : 's'
                       }${currentRecord.roundsCount >= 2 ? ' 🔥' : ''}`
                     : 'Not recorded'}
                 </p>
+                {currentRecord.dailyRounds?.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {currentRecord.dailyRounds.map((dr) => (
+                      <span
+                        key={dr.date}
+                        className="rounded-lg border border-sw-border bg-black/15 px-2 py-0.5 text-[11px] text-sw-muted"
+                      >
+                        {dr.date.slice(5)}: <strong className="text-sw-text">{dr.rounds}</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-2xl border border-sw-border bg-sw-bg/50 p-3.5">

@@ -45,7 +45,7 @@ export function LocationSelector({
           type="text"
           value={locationLabel || ''}
           onChange={(e) => onChangeLabel(e.target.value)}
-          placeholder="e.g., Weekend getaway, Bedroom (no GPS collected)"
+          placeholder="e.g., Bedroom, Weekend getaway"
           maxLength={120}
           className="sw-input w-full py-2 text-sm"
         />

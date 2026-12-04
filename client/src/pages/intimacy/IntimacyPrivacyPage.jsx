@@ -52,8 +52,17 @@ export function IntimacyPrivacyPage() {
 
   const handleExportRecords = async () => {
     try {
-      const res = await listIntimacyRecords({ limit: 100 });
-      const blob = new Blob([JSON.stringify(res.data || [], null, 2)], {
+      const allPersonal = [];
+      let page = 1;
+      let hasNext = true;
+      while (hasNext) {
+        const res = await listIntimacyRecords({ page, limit: 100 });
+        const batch = (res.data || []).filter((r) => r.isOwner !== false);
+        allPersonal.push(...batch);
+        hasNext = Boolean(res.meta?.hasNextPage);
+        page += 1;
+      }
+      const blob = new Blob([JSON.stringify(allPersonal, null, 2)], {
         type: 'application/json',
       });
       const url = URL.createObjectURL(blob);
@@ -62,7 +71,10 @@ export function IntimacyPrivacyPage() {
       a.download = `intimacy-journal-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      addToast({ type: 'success', message: 'Personal records exported' });
+      addToast({
+        type: 'success',
+        message: `Exported ${allPersonal.length} personal record(s)`,
+      });
     } catch (err) {
       addToast({ type: 'error', message: err?.message || 'Unable to export records' });
     }

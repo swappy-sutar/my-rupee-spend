@@ -1,4 +1,4 @@
-import { Calendar, Flame, Heart, Lock, Plus, Sparkles } from 'lucide-react';
+import { Calendar, Flame, Heart, Lock, Plus, Sparkles, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IntimacyStatsCard } from '../../components/intimacy/IntimacyStatsCard';
@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useIntimacyStore } from '../../store/useIntimacyStore';
+import { formatUtcToTimezone } from '../../utils/dateUtils';
 
 export function IntimacyDashboardPage() {
   const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
@@ -32,7 +33,7 @@ export function IntimacyDashboardPage() {
   const loadDashboardData = useCallback(() => {
     fetchRecords({ page: 1, limit: 50 });
     fetchCalendar({ month: calMonth, year: calYear });
-    fetchStatistics({ range: 'all' });
+    fetchStatistics({ range: 'all', scope: 'all' });
   }, [fetchRecords, fetchCalendar, fetchStatistics, calMonth, calYear]);
 
   useEffect(() => {
@@ -64,6 +65,10 @@ export function IntimacyDashboardPage() {
       }, 0),
     [statistics]
   );
+  const mostRoundsCount = statistics?.mostRoundsInOneDay?.count ?? 0;
+  const mostRoundsDate = statistics?.mostRoundsInOneDay?.date
+    ? formatUtcToTimezone(statistics.mostRoundsInOneDay.date, userTimezone)
+    : 'Best single day';
 
   const selectedMonthTotal = useMemo(
     () => (calendar?.days || []).reduce((sum, d) => sum + (d.count || 0), 0),
@@ -79,8 +84,43 @@ export function IntimacyDashboardPage() {
     <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
       <RomanceHeader />
 
+      {/* Romantic Monthly Summary Banner */}
+      <div
+        className="rm-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+        style={{
+          background:
+            'linear-gradient(135deg, rgba(112, 29, 67, 0.28) 0%, rgba(40, 27, 45, 0.88) 65%, rgba(124, 58, 237, 0.2) 100%)',
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+            style={{ backgroundColor: 'rgba(244, 114, 182, 0.16)', color: 'var(--rm-pink)' }}
+          >
+            <Heart className="h-4.5 w-4.5 fill-current" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--rm-text)' }}>
+              {thisMonthCount > 0
+                ? `${thisMonthCount} special moment${thisMonthCount === 1 ? '' : 's'} logged this month`
+                : 'A quiet month so far — capture a moment whenever the mood strikes'}
+            </p>
+            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
+              All entries default to Private and stay encrypted in your personal vault.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/intimacy/statistics"
+          className="text-xs font-semibold hover:underline"
+          style={{ color: 'var(--rm-pink)' }}
+        >
+          View Insights &rarr;
+        </Link>
+      </div>
+
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <IntimacyStatsCard
           label="Total Moments"
           value={totalRecords}
@@ -104,6 +144,12 @@ export function IntimacyDashboardPage() {
           value={totalRounds}
           hint="Logged rounds"
           icon={Flame}
+        />
+        <IntimacyStatsCard
+          label="Most in a Day"
+          value={mostRoundsCount}
+          hint={mostRoundsDate}
+          icon={Trophy}
         />
       </div>
 

@@ -1,5 +1,5 @@
-import { Eye, EyeOff, Flame, Lock, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Eye, EyeOff, Flame, Lock, MapPin, Minus, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuthStore } from '../../store/useAuthStore';
 import { toDateInputValue } from '../../utils/dateUtils';
@@ -19,6 +19,31 @@ function toTimeInput(isoDate, hasTime) {
   const d = new Date(isoDate);
   if (Number.isNaN(d.getTime())) return '';
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function buildDateRangeList(startYmd, endYmd) {
+  if (!startYmd || !endYmd || endYmd <= startYmd) return [];
+  const start = new Date(`${startYmd}T00:00:00Z`);
+  const end = new Date(`${endYmd}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return [];
+  const dates = [];
+  const cursor = new Date(start);
+  while (cursor <= end && dates.length < 31) {
+    dates.push(cursor.toISOString().slice(0, 10));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return dates;
+}
+
+function formatShortDay(ymd) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return ymd;
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(d);
 }
 
 export function AddMomentForm({
@@ -42,6 +67,7 @@ export function AddMomentForm({
   } = useForm({
     defaultValues: {
       recordDate: toDateInputValue(null, userTimezone),
+      endDate: '',
       recordTime: '',
       partnerId: '',
       roundsCount: '',
@@ -59,6 +85,7 @@ export function AddMomentForm({
 
   const [showNotesField, setShowNotesField] = useState(Boolean(initialRecord?.notes));
   const [confirmShareOpen, setConfirmShareOpen] = useState(false);
+  const [dailyRoundsMap, setDailyRoundsMap] = useState({});
 
   useEffect(() => {
     const virtualFields = [
@@ -80,6 +107,9 @@ export function AddMomentForm({
     if (!initialRecord) return;
     reset({
       recordDate: toDateInputValue(initialRecord.recordDate, userTimezone),
+      endDate: initialRecord.endDate
+        ? toDateInputValue(initialRecord.endDate, userTimezone)
+        : '',
       recordTime: toTimeInput(initialRecord.recordDate, initialRecord.hasTime),
       partnerId: initialRecord.partnerId || '',
       roundsCount: initialRecord.roundsCount ? String(initialRecord.roundsCount) : '',
@@ -93,11 +123,18 @@ export function AddMomentForm({
       tags: initialRecord.tags || [],
       visibility: initialRecord.visibility || 'private',
     });
+    const nextMap = {};
+    for (const item of initialRecord.dailyRounds || []) {
+      if (item.date) nextMap[item.date] = Number(item.rounds || 0);
+    }
+    setDailyRoundsMap(nextMap);
     setShowNotesField(Boolean(initialRecord.notes));
   }, [initialRecord, reset, userTimezone]);
 
   const setField = (name, val) => setValue(name, val, { shouldDirty: true, shouldTouch: true });
 
+  const recordDate = watch('recordDate');
+  const endDate = watch('endDate');
   const recordTime = watch('recordTime');
   const partnerId = watch('partnerId');
   const locationType = watch('locationType');
@@ -108,6 +145,13 @@ export function AddMomentForm({
   const experienceRating = watch('experienceRating');
   const tags = watch('tags');
   const visibility = watch('visibility');
+
+  const rangeDates = useMemo(() => buildDateRangeList(recordDate, endDate), [recordDate, endDate]);
+  const isMultiDay = rangeDates.length > 1;
+  const totalDailyRounds = useMemo(
+    () => rangeDates.reduce((sum, d) => sum + Number(dailyRoundsMap[d] || 0), 0),
+    [rangeDates, dailyRoundsMap]
+  );
 
   const selectedPartner = partners.find((p) => p.partnerId === partnerId);
   const hasMutualConsent = Boolean(selectedPartner?.mutualConsentActive);
@@ -127,14 +171,28 @@ export function AddMomentForm({
       : new Date(`${values.recordDate}T12:00:00.000Z`).toISOString();
 
     const parsedRounds = values.roundsCount ? Number(values.roundsCount) : null;
+    const dailyRoundsPayload = isMultiDay
+      ? rangeDates.map((d) => ({
+          date: d,
+          rounds: Math.max(0, Math.min(50, Math.round(Number(dailyRoundsMap[d] || 0)))),
+        }))
+      : [];
 
     onSubmitRecord({
       recordDate: isoDate,
+      endDate: isMultiDay
+        ? new Date(`${values.endDate}T12:00:00.000Z`).toISOString()
+        : null,
       hasTime,
+      dailyRounds: dailyRoundsPayload,
       partnerId: values.partnerId || null,
       locationType: values.locationType || null,
       locationLabel: values.locationLabel?.trim() || null,
-      roundsCount: parsedRounds && parsedRounds >= 1 ? Math.round(parsedRounds) : null,
+      roundsCount: isMultiDay
+        ? totalDailyRounds
+        : parsedRounds && parsedRounds >= 1
+        ? Math.round(parsedRounds)
+        : null,
       protectionMethods: values.protectionMethods || [],
       productsUsed: values.productsUsed || [],
       customProducts: values.customProducts || [],
@@ -174,12 +232,12 @@ export function AddMomentForm({
               className="mb-1 block text-xs font-medium"
               style={{ color: 'var(--rm-muted)' }}
             >
-              Date *
+              Start Date *
             </label>
             <input
               id="int-date"
               type="date"
-              {...register('recordDate', { required: 'Date is required' })}
+              {...register('recordDate', { required: 'Start date is required' })}
               className="sw-input w-full py-2 text-sm"
             />
             {errors.recordDate && (
@@ -187,6 +245,25 @@ export function AddMomentForm({
             )}
           </div>
 
+          <div>
+            <label
+              htmlFor="int-end-date"
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--rm-muted)' }}
+            >
+              End Date (optional)
+            </label>
+            <input
+              id="int-end-date"
+              type="date"
+              min={recordDate || undefined}
+              {...register('endDate')}
+              className="sw-input w-full py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label
               htmlFor="int-time"
@@ -202,9 +279,7 @@ export function AddMomentForm({
               placeholder="Select time"
             />
           </div>
-        </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label
               className="mb-1 block text-xs font-medium"
@@ -214,6 +289,7 @@ export function AddMomentForm({
             </label>
             <Select
               ariaLabel="Partner"
+              romance
               value={partnerId}
               onChange={(val) => setField('partnerId', val)}
               placeholder="Keep for myself"
@@ -226,7 +302,9 @@ export function AddMomentForm({
               ]}
             />
           </div>
+        </div>
 
+        {!isMultiDay ? (
           <div>
             <label
               htmlFor="int-rounds"
@@ -242,10 +320,95 @@ export function AddMomentForm({
               max="50"
               placeholder="e.g., 1"
               {...register('roundsCount')}
-              className="sw-input w-full py-2 text-sm"
+              className="sw-input w-full py-2 text-sm sm:max-w-xs"
             />
           </div>
-        </div>
+        ) : (
+          <div
+            className="space-y-2.5 rounded-2xl border bg-black/10 p-3.5"
+            style={{ borderColor: 'var(--rm-border)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
+                  How many rounds each day?
+                </p>
+                <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
+                  {rangeDates.length} days selected (up to 31 days per entry)
+                </p>
+              </div>
+              <span
+                className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'rgba(244, 114, 182, 0.16)',
+                  color: 'var(--rm-pink)',
+                }}
+              >
+                Total: {totalDailyRounds} round{totalDailyRounds === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {rangeDates.map((dKey) => {
+                const count = Number(dailyRoundsMap[dKey] || 0);
+                return (
+                  <div
+                    key={dKey}
+                    style={{ borderColor: 'var(--rm-border)' }}
+                    className="flex items-center justify-between gap-3 rounded-xl border bg-black/10 px-3 py-2"
+                  >
+                    <span className="text-xs font-medium" style={{ color: 'var(--rm-text)' }}>
+                      {formatShortDay(dKey)}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDailyRoundsMap((prev) => ({
+                            ...prev,
+                            [dKey]: Math.max(0, Number(prev[dKey] || 0) - 1),
+                          }))
+                        }
+                        aria-label={`Decrease rounds for ${dKey}`}
+                        style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border hover:opacity-80"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <input
+                        type="number"
+                        min="0"
+                        max="50"
+                        value={count}
+                        onChange={(e) => {
+                          const val = Math.max(0, Math.min(50, Number(e.target.value || 0)));
+                          setDailyRoundsMap((prev) => ({ ...prev, [dKey]: val }));
+                        }}
+                        aria-label={`Rounds for ${dKey}`}
+                        className="sw-input w-14 py-1 text-center text-xs font-semibold tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDailyRoundsMap((prev) => ({
+                            ...prev,
+                            [dKey]: Math.min(50, Number(prev[dKey] || 0) + 1),
+                          }))
+                        }
+                        aria-label={`Increase rounds for ${dKey}`}
+                        style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-pink)' }}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border hover:opacity-80"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Where did it happen? */}
