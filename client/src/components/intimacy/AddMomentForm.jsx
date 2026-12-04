@@ -62,6 +62,8 @@ export function AddMomentForm({
     handleSubmit,
     watch,
     setValue,
+    setError,
+    clearErrors,
     reset,
     formState: { errors },
   } = useForm({
@@ -92,7 +94,6 @@ export function AddMomentForm({
     const virtualFields = [
       'recordTime',
       'partnerId',
-      'locationType',
       'locationLabel',
       'protectionMethods',
       'productsUsed',
@@ -102,6 +103,7 @@ export function AddMomentForm({
       'visibility',
     ];
     virtualFields.forEach((field) => register(field));
+    register('locationType', { required: 'Please select a place' });
   }, [register]);
 
   useEffect(() => {
@@ -132,7 +134,8 @@ export function AddMomentForm({
     setShowNotesField(Boolean(initialRecord.notes));
   }, [initialRecord, reset, userTimezone]);
 
-  const setField = (name, val) => setValue(name, val, { shouldDirty: true, shouldTouch: true });
+  const setField = (name, val) =>
+    setValue(name, val, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
 
   const recordDate = watch('recordDate');
   const endDate = watch('endDate');
@@ -166,6 +169,19 @@ export function AddMomentForm({
   };
 
   const onFormSubmit = (values) => {
+    if (values.endDate && values.endDate < values.recordDate) {
+      setError('endDate', { type: 'validate', message: 'End date cannot be before start date' });
+      return;
+    }
+    if (!values.locationType) {
+      setError('locationType', { type: 'required', message: 'Please select a place' });
+      return;
+    }
+    if (values.locationType === 'custom' && !values.locationLabel?.trim()) {
+      setError('locationLabel', { type: 'required', message: 'Please enter a custom place name' });
+      return;
+    }
+
     const hasTime = Boolean(values.recordTime);
     const isoDate = hasTime
       ? new Date(`${values.recordDate}T${values.recordTime}:00`).toISOString()
@@ -205,7 +221,7 @@ export function AddMomentForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="space-y-4">
       {submitError && (
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-400">
           {submitError}
@@ -247,9 +263,14 @@ export function AddMomentForm({
               id="int-end-date"
               type="date"
               min={recordDate || undefined}
-              {...register('endDate')}
+              {...register('endDate', {
+                onChange: () => clearErrors('endDate'),
+              })}
               className="sw-input w-full py-2 text-sm"
             />
+            {errors.endDate && (
+              <p className="mt-1 text-[11px] text-rose-400">{errors.endDate.message}</p>
+            )}
           </div>
         </div>
 
@@ -401,6 +422,34 @@ export function AddMomentForm({
         )}
       </section>
 
+      {/* Where did it happen? (Mandatory) */}
+      <section className="space-y-2.5 border-t border-[var(--rm-border)] pt-3.5">
+        <div className="flex items-center gap-2">
+          <MapPin className="h-3.5 w-3.5 text-pink-400" />
+          <h2 className="text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
+            Where did it happen? *
+          </h2>
+        </div>
+        <LocationSelector
+          locationType={locationType}
+          locationLabel={locationLabel}
+          onChangeType={(val) => {
+            setField('locationType', val);
+            clearErrors('locationType');
+            if (val !== 'custom') clearErrors('locationLabel');
+          }}
+          onChangeLabel={(val) => {
+            setField('locationLabel', val);
+            if (val?.trim()) clearErrors('locationLabel');
+          }}
+        />
+        {(errors.locationType || errors.locationLabel) && (
+          <p className="text-[11px] text-rose-400">
+            {errors.locationType?.message || errors.locationLabel?.message}
+          </p>
+        )}
+      </section>
+
       {/* Keep this between us */}
       <section className="space-y-2.5 border-t border-[var(--rm-border)] pt-3.5">
         <div className="flex items-center gap-2">
@@ -426,34 +475,13 @@ export function AddMomentForm({
         {showMoreDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         <span>
           {showMoreDetails
-            ? 'Hide location, mood, protection & notes'
-            : 'Add location, mood, protection & notes'}
+            ? 'Hide mood, protection & notes'
+            : 'Add mood, protection & notes'}
         </span>
       </button>
 
       {showMoreDetails && (
         <div className="space-y-4">
-          {/* Where did it happen? */}
-          <section className="space-y-3 border-t border-[var(--rm-border)] pt-4">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-pink-400" />
-              <div>
-                <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
-                  Where did it happen?
-                </h2>
-                <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
-                  Manual entry only — GPS coordinates are never collected.
-                </p>
-              </div>
-            </div>
-            <LocationSelector
-              locationType={locationType}
-              locationLabel={locationLabel}
-              onChangeType={(val) => setField('locationType', val)}
-              onChangeLabel={(val) => setField('locationLabel', val)}
-            />
-          </section>
-
           {/* Set the Mood */}
           <section className="space-y-3 border-t border-[var(--rm-border)] pt-4">
             <div className="flex items-center gap-2">
