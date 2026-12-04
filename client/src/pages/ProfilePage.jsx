@@ -82,8 +82,9 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-24 sm:pb-8">
-      {/* Top User Profile Card */}
+    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-2xl flex-col justify-between pb-24 sm:min-h-[calc(100dvh-6rem)] sm:pb-6">
+      <div className="space-y-4">
+        {/* Top User Profile Card */}
       <div className="sw-card relative overflow-hidden p-5">
         <div
           aria-hidden="true"
@@ -190,9 +191,10 @@ export function ProfilePage() {
         <LogOut className="h-4 w-4" />
         <span>Sign out</span>
       </button>
+      </div>
 
       {/* App Version & Footer Info */}
-      <div className="flex flex-col items-center gap-2 pt-3 text-center">
+      <div className="flex flex-col items-center gap-1.5 pt-8 text-center">
         <BrandLogo size="sm" subtitle="Personal & Couple Finance" />
         <div className="space-y-0.5 text-[11px] text-sw-muted">
           <p>App Version 1.0.0 &bull; Encrypted Private Vault</p>
