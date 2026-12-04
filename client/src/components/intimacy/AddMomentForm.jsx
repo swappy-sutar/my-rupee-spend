@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Flame, Lock, MapPin, Minus, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, MapPin, Minus, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -83,6 +83,7 @@ export function AddMomentForm({
     },
   });
 
+  const [showMoreDetails, setShowMoreDetails] = useState(Boolean(initialRecord?.id));
   const [showNotesField, setShowNotesField] = useState(Boolean(initialRecord?.notes));
   const [confirmShareOpen, setConfirmShareOpen] = useState(false);
   const [dailyRoundsMap, setDailyRoundsMap] = useState({});
@@ -204,26 +205,15 @@ export function AddMomentForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-5">
+    <form onSubmit={handleSubmit(onFormSubmit)} className="space-y-4">
       {submitError && (
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-400">
           {submitError}
         </div>
       )}
 
-      {/* Set the Mood & Timing */}
-      <section className="rm-card space-y-4 p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <Flame className="h-4 w-4 text-rose-400" />
-          <div>
-            <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
-              A Little Detail to Remember
-            </h2>
-            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
-              Only the date is required; everything else is up to you.
-            </p>
-          </div>
-        </div>
+      {/* Date, Time, Partner & Rounds */}
+      <section className="space-y-3.5">
 
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -263,7 +253,7 @@ export function AddMomentForm({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label
               htmlFor="int-time"
@@ -411,106 +401,11 @@ export function AddMomentForm({
         )}
       </section>
 
-      {/* Where did it happen? */}
-      <section className="rm-card space-y-3 p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-pink-400" />
-          <div>
-            <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
-              Where did it happen?
-            </h2>
-            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
-              Manual entry only — GPS coordinates are never collected.
-            </p>
-          </div>
-        </div>
-        <LocationSelector
-          locationType={locationType}
-          locationLabel={locationLabel}
-          onChangeType={(val) => setField('locationType', val)}
-          onChangeLabel={(val) => setField('locationLabel', val)}
-        />
-      </section>
-
-      {/* Set the Mood */}
-      <section className="rm-card space-y-3 p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-pink-400" />
-          <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
-            Set the Mood
-          </h2>
-        </div>
-        <MoodSelector tags={tags} onChange={(val) => setField('tags', val)} />
-      </section>
-
-      {/* Protection & Products */}
-      <section className="rm-card space-y-4 p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
-            Protection &amp; Essentials (optional)
-          </h2>
-        </div>
-        <ProtectionSelector
-          value={protectionMethods}
-          onChange={(val) => setField('protectionMethods', val)}
-        />
-        <div className="border-t pt-3" style={{ borderColor: 'var(--rm-border)' }}>
-          <p className="mb-2 text-xs font-medium" style={{ color: 'var(--rm-muted)' }}>
-            Products Used
-          </p>
-          <ProductSelector
-            productsUsed={productsUsed}
-            customProducts={customProducts}
-            onChangeProducts={(val) => setField('productsUsed', val)}
-            onChangeCustomProducts={(val) => setField('customProducts', val)}
-          />
-        </div>
-      </section>
-
-      {/* How was the moment? & Whispered Note */}
-      <section className="rm-card space-y-3.5 p-4 sm:p-5">
-        <ExperienceRating
-          value={experienceRating}
-          onChange={(val) => setField('experienceRating', val)}
-        />
-
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <div>
-            <h3 className="text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
-              Whispered Note (optional)
-            </h3>
-            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
-              Encrypted at rest with AES-256-GCM.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowNotesField((prev) => !prev)}
-            style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }}
-            className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-medium transition hover:opacity-80"
-          >
-            {showNotesField ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            <span>{showNotesField ? 'Hide' : 'Write Note'}</span>
-          </button>
-        </div>
-
-        {showNotesField && (
-          <textarea
-            rows={3}
-            placeholder="Write a secret note to remember..."
-            maxLength={2000}
-            {...register('notes')}
-            className="sw-input w-full py-2 text-sm"
-          />
-        )}
-      </section>
-
       {/* Keep this between us */}
-      <section className="rm-card space-y-3 p-4 sm:p-5">
+      <section className="space-y-2.5 border-t border-[var(--rm-border)] pt-3.5">
         <div className="flex items-center gap-2">
-          <Lock className="h-4 w-4 text-pink-400" />
-          <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+          <Lock className="h-3.5 w-3.5 text-pink-400" />
+          <h2 className="text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
             Keep this between us
           </h2>
         </div>
@@ -522,14 +417,127 @@ export function AddMomentForm({
         />
       </section>
 
-      <div className="grid grid-cols-2 gap-3 pb-4 sm:flex sm:justify-end">
-        <Button variant="secondary" onClick={onCancel} className="w-full sm:w-auto">
+      <button
+        type="button"
+        onClick={() => setShowMoreDetails((prev) => !prev)}
+        className="inline-flex items-center gap-1.5 text-xs font-medium transition hover:opacity-85"
+        style={{ color: 'var(--rm-pink)' }}
+      >
+        {showMoreDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        <span>
+          {showMoreDetails
+            ? 'Hide location, mood, protection & notes'
+            : 'Add location, mood, protection & notes'}
+        </span>
+      </button>
+
+      {showMoreDetails && (
+        <div className="space-y-4">
+          {/* Where did it happen? */}
+          <section className="space-y-3 border-t border-[var(--rm-border)] pt-4">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-pink-400" />
+              <div>
+                <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+                  Where did it happen?
+                </h2>
+                <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
+                  Manual entry only — GPS coordinates are never collected.
+                </p>
+              </div>
+            </div>
+            <LocationSelector
+              locationType={locationType}
+              locationLabel={locationLabel}
+              onChangeType={(val) => setField('locationType', val)}
+              onChangeLabel={(val) => setField('locationLabel', val)}
+            />
+          </section>
+
+          {/* Set the Mood */}
+          <section className="space-y-3 border-t border-[var(--rm-border)] pt-4">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-pink-400" />
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+                Set the Mood
+              </h2>
+            </div>
+            <MoodSelector tags={tags} onChange={(val) => setField('tags', val)} />
+          </section>
+
+          {/* Protection & Products */}
+          <section className="space-y-3.5 border-t border-[var(--rm-border)] pt-4">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--rm-text)' }}>
+                Protection &amp; Essentials (optional)
+              </h2>
+            </div>
+            <ProtectionSelector
+              value={protectionMethods}
+              onChange={(val) => setField('protectionMethods', val)}
+            />
+            <div className="border-t pt-3" style={{ borderColor: 'var(--rm-border)' }}>
+              <p className="mb-2 text-xs font-medium" style={{ color: 'var(--rm-muted)' }}>
+                Products Used
+              </p>
+              <ProductSelector
+                productsUsed={productsUsed}
+                customProducts={customProducts}
+                onChangeProducts={(val) => setField('productsUsed', val)}
+                onChangeCustomProducts={(val) => setField('customProducts', val)}
+              />
+            </div>
+          </section>
+
+          {/* How was the moment? & Whispered Note */}
+          <section className="space-y-3.5 border-t border-[var(--rm-border)] pt-4">
+            <ExperienceRating
+              value={experienceRating}
+              onChange={(val) => setField('experienceRating', val)}
+            />
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div>
+                <h3 className="text-xs font-semibold" style={{ color: 'var(--rm-text)' }}>
+                  Whispered Note (optional)
+                </h3>
+                <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
+                  Encrypted at rest with AES-256-GCM.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNotesField((prev) => !prev)}
+                style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }}
+                className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-medium transition hover:opacity-80"
+              >
+                {showNotesField ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                <span>{showNotesField ? 'Hide' : 'Write Note'}</span>
+              </button>
+            </div>
+
+            {showNotesField && (
+              <textarea
+                rows={2}
+                placeholder="Write a secret note to remember..."
+                maxLength={2000}
+                {...register('notes')}
+                className="sw-input w-full py-2 text-sm"
+              />
+            )}
+          </section>
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-2.5 pt-2">
+        <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <button
           type="submit"
           disabled={isSubmitting || (visibility === 'shared' && (!partnerId || !hasMutualConsent))}
-          className="rm-cta w-full px-5 py-2.5 text-sm disabled:opacity-50 sm:w-auto"
+          className="rm-cta px-5 py-2.5 text-sm disabled:opacity-50"
         >
           {isSubmitting
             ? 'Saving...'

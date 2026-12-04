@@ -1,4 +1,4 @@
-import { AlertTriangle, Calendar, CheckCircle2, Droplets, Edit3, Loader2, Trash2 } from 'lucide-react';
+import { AlertTriangle, Calendar, CheckCircle2, Edit3, Loader2, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatYmdDisplay, getTodayIstYmd } from '../utils/cycleUtils';
@@ -142,27 +142,8 @@ export function PeriodLogForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mc-card space-y-5 p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-xl"
-            style={{ backgroundColor: 'var(--mc-lavender)', color: 'var(--mc-rose)' }}
-          >
-            <Droplets className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <h2 className="text-base font-bold" style={{ color: 'var(--mc-text)' }}>
-              {initialRecord?.id ? 'Update Period Log' : 'Log Menstrual Period'}
-            </h2>
-            <p className="text-xs" style={{ color: 'var(--mc-muted)' }}>
-              Leave the end date open if your period is still ongoing or unknown.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
         <div>
           <label
             htmlFor="mc-period-start"
@@ -170,7 +151,7 @@ export function PeriodLogForm({
             style={{ color: 'var(--mc-text)' }}
           >
             <Calendar className="h-3.5 w-3.5" style={{ color: 'var(--mc-pink)' }} />
-            <span>Period Start Date *</span>
+            <span>Start Date *</span>
           </label>
           <input
             id="mc-period-start"
@@ -190,7 +171,7 @@ export function PeriodLogForm({
             style={{ color: 'var(--mc-text)' }}
           >
             <Calendar className="h-3.5 w-3.5" style={{ color: 'var(--mc-primary)' }} />
-            <span>Period End Date (optional)</span>
+            <span>End Date</span>
           </label>
           <input
             id="mc-period-end"
@@ -242,7 +223,7 @@ export function PeriodLogForm({
         </label>
         <textarea
           id="mc-period-notes"
-          rows={3}
+          rows={2}
           maxLength={2000}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -313,8 +294,8 @@ export function PeriodLogForm({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div>
           {initialRecord?.id && onRequestDelete && (
             <button
               type="button"
@@ -325,24 +306,24 @@ export function PeriodLogForm({
               <span>Delete</span>
             </button>
           )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="sw-btn-secondary px-4 py-2 text-xs font-semibold"
+              className="sw-btn-secondary px-4 py-2 text-xs font-semibold sm:text-sm"
             >
               Cancel
             </button>
           )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
           {!initialRecord?.id && (
             <button
               type="button"
               disabled={isSubmitting || Boolean(clientConflict)}
               onClick={handleSaveAndAddAnother}
-              className="sw-btn-secondary inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold sm:text-sm disabled:opacity-50"
+              className="sw-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold sm:text-sm disabled:opacity-50"
             >
               <span>Save &amp; Add Previous</span>
             </button>
@@ -350,7 +331,7 @@ export function PeriodLogForm({
           <button
             type="submit"
             disabled={isSubmitting || Boolean(clientConflict && !initialRecord?.id)}
-            className="mc-cta inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm disabled:opacity-50"
+            className="mc-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold sm:px-5 sm:py-2.5 sm:text-sm disabled:opacity-50"
           >
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
