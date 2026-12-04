@@ -1,7 +1,41 @@
 import mongoose from 'mongoose';
 import { PAYMENT_METHODS } from '../constants/expenseConstants.js';
 
-export const TRANSFER_TYPES = ['LOAN', 'GIFT', 'SUPPORT', 'ADVANCE'];
+export const TRANSFER_TYPES = [
+  'LOAN',
+  'GIFT',
+  'SUPPORT',
+  'ADVANCE',
+  'SAVING',
+  'SPLIT',
+  'HOUSEHOLD',
+  'TRIP',
+  'INVESTMENT',
+  'EMERGENCY',
+  'GOAL',
+  'ALLOWANCE',
+  'MEDICAL',
+  'CELEBRATION',
+  'OTHER',
+];
+
+export const NON_REPAYABLE_TRANSFER_TYPES = new Set([
+  'GIFT',
+  'SAVING',
+  'HOUSEHOLD',
+  'TRIP',
+  'INVESTMENT',
+  'EMERGENCY',
+  'GOAL',
+  'ALLOWANCE',
+  'MEDICAL',
+  'CELEBRATION',
+  'OTHER',
+]);
+
+export function isNonRepayableTransferType(transferType) {
+  return NON_REPAYABLE_TRANSFER_TYPES.has(transferType);
+}
 export const REPAYMENT_STATUSES = [
   'PENDING',
   'PARTIALLY_REPAID',

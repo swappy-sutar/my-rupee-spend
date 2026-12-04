@@ -17,6 +17,7 @@ import { PartnerTransferDetailDrawer } from '../components/partnerMoney/PartnerT
 import { ReceiveMoneyModal } from '../components/partnerMoney/ReceiveMoneyModal';
 import { SendMoneyModal } from '../components/partnerMoney/SendMoneyModal';
 import { Tabs } from '../components/ui/Tabs';
+import { isNonRepayableTransferType } from '../constants/partnerMoneyConstants';
 import { usePartnerMoneyStore } from '../store/usePartnerMoneyStore';
 import { formatPaiseToINR } from '../utils/formatCurrency';
 
@@ -28,6 +29,7 @@ const FILTER_PILLS = [
   { key: 'PARTIALLY_REPAID', label: 'Partially Repaid' },
   { key: 'REPAID', label: 'Repaid' },
   { key: 'GIFT', label: 'Gifts' },
+  { key: 'SAVING', label: 'Savings' },
 ];
 
 function getStatusBadge(status) {
@@ -88,8 +90,8 @@ export function PartnerMoneyPage() {
     const params = {};
     if (activeFilter === 'sent' || activeFilter === 'received') {
       params.direction = activeFilter;
-    } else if (activeFilter === 'GIFT') {
-      params.transferType = 'GIFT';
+    } else if (activeFilter === 'GIFT' || activeFilter === 'SAVING') {
+      params.transferType = activeFilter;
     } else if (activeFilter !== 'all') {
       params.status = activeFilter;
     }
@@ -442,7 +444,8 @@ export function PartnerMoneyPage() {
               {transfers.map((t) => {
                 const isSent = t.direction === 'SENT';
                 const canRepay =
-                  t.transferType !== 'GIFT' &&
+                  !isSent &&
+                  !isNonRepayableTransferType(t.transferType) &&
                   (t.repaymentStatus === 'PENDING' || t.repaymentStatus === 'PARTIALLY_REPAID') &&
                   t.outstandingPaise > 0;
 
@@ -511,7 +514,7 @@ export function PartnerMoneyPage() {
                           {isSent ? '-' : '+'}
                           {formatPaiseToINR(t.amountPaise)}
                         </p>
-                        {t.transferType !== 'GIFT' && t.repaymentStatus !== 'CANCELLED' && (
+                        {!isNonRepayableTransferType(t.transferType) && t.repaymentStatus !== 'CANCELLED' && (
                           <p className="text-[11px] font-medium text-amber-500">
                             {t.repaymentStatus === 'REPAID'
                               ? 'Settled'
@@ -521,7 +524,7 @@ export function PartnerMoneyPage() {
                       </div>
                     </div>
 
-                    {t.transferType !== 'GIFT' && t.repaymentStatus !== 'CANCELLED' && (
+                    {!isNonRepayableTransferType(t.transferType) && t.repaymentStatus !== 'CANCELLED' && (
                       <div className="mt-2.5 flex items-center gap-3">
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sw-bg">
                           <div

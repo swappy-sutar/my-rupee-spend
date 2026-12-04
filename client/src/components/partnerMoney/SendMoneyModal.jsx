@@ -1,16 +1,13 @@
 import { Loader2, Send, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import {
+  isNonRepayableTransferType,
+  PARTNER_TRANSFER_TYPES,
+} from '../../constants/partnerMoneyConstants';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
 import { paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Select } from '../ui/Select';
-
-const TRANSFER_TYPES = [
-  { value: 'LOAN', label: 'Loan (Repayable)' },
-  { value: 'GIFT', label: 'Gift (No Repayment)' },
-  { value: 'SUPPORT', label: 'Support (Optional Return)' },
-  { value: 'ADVANCE', label: 'Advance (For Expenses)' },
-];
 
 const PAYMENT_METHODS = [
   { value: 'upi', label: 'UPI' },
@@ -175,7 +172,7 @@ export function SendMoneyModal({
       subtitle={
         isEditing
           ? 'Update transfer details or notes'
-          : 'Record a loan, gift, support, or expense advance'
+          : 'Record a loan, gift, support, advance, or saving'
       }
       maxWidth="sm:max-w-lg"
     >
@@ -288,7 +285,7 @@ export function SendMoneyModal({
                 ariaLabel="Transaction Type"
                 value={transferType}
                 onChange={(val) => setTransferType(val)}
-                options={TRANSFER_TYPES}
+                options={PARTNER_TRANSFER_TYPES}
               />
             </div>
             <div>
@@ -329,7 +326,7 @@ export function SendMoneyModal({
                 className="sw-input w-full text-sm"
               />
             </div>
-            {transferType !== 'GIFT' && (
+            {!isNonRepayableTransferType(transferType) && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-sw-text">
                   Expected Repayment Date

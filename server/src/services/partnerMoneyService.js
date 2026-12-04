@@ -4,7 +4,11 @@ import { Expense } from '../models/Expense.js';
 import { PartnerConnection } from '../models/PartnerConnection.js';
 import { PartnerNotification } from '../models/PartnerNotification.js';
 import { PartnerRepayment } from '../models/PartnerRepayment.js';
-import { PartnerTransfer } from '../models/PartnerTransfer.js';
+import {
+  isNonRepayableTransferType,
+  PartnerTransfer,
+  TRANSFER_TYPES,
+} from '../models/PartnerTransfer.js';
 import { SharedTrip } from '../models/SharedTrip.js';
 import { TripMember } from '../models/TripMember.js';
 import { User } from '../models/User.js';
@@ -162,8 +166,9 @@ async function hydrateTransfersForUser(transfers, currentUserId) {
     };
     const direction = String(t.senderId) === uid ? 'SENT' : 'RECEIVED';
     const partner = direction === 'SENT' ? receiver : sender;
+    const isNonRepayable = isNonRepayableTransferType(json.transferType);
     const progressPct =
-      json.transferType === 'GIFT' || json.amountPaise <= 0
+      isNonRepayable || json.amountPaise <= 0
         ? 100
         : Math.min(100, Math.round((json.totalRepaidPaise / json.amountPaise) * 100));
 
@@ -200,7 +205,7 @@ function computeUserBalancesFromTransfers(transfers, userId) {
     if (isSender) {
       totalSentPaise += t.amountPaise;
       totalRepaidToMePaise += t.totalRepaidPaise || 0;
-      if (t.transferType !== 'GIFT') {
+      if (!isNonRepayableTransferType(t.transferType)) {
         outstandingReceivablePaise += t.outstandingPaise || 0;
       }
       if (t.transferType === 'GIFT') totalGiftsGivenPaise += t.amountPaise;
@@ -209,7 +214,7 @@ function computeUserBalancesFromTransfers(transfers, userId) {
     } else {
       totalReceivedPaise += t.amountPaise;
       totalRepaidByMePaise += t.totalRepaidPaise || 0;
-      if (t.transferType !== 'GIFT') {
+      if (!isNonRepayableTransferType(t.transferType)) {
         outstandingPayablePaise += t.outstandingPaise || 0;
       }
       if (t.transferType === 'GIFT') totalGiftsReceivedPaise += t.amountPaise;
@@ -450,10 +455,10 @@ export async function createPartnerTransfer(senderId, payload) {
   }
 
   const senderUser = await User.findById(senderId).select('name email');
-  const isGift = payload.transferType === 'GIFT';
+  const isNonRepayable = isNonRepayableTransferType(payload.transferType);
   const transferDate = payload.transferDate ? new Date(payload.transferDate) : new Date();
   const expectedRepaymentDate =
-    !isGift && payload.expectedRepaymentDate ? new Date(payload.expectedRepaymentDate) : null;
+    !isNonRepayable && payload.expectedRepaymentDate ? new Date(payload.expectedRepaymentDate) : null;
 
   const { transfer, notification } = await runInTransaction(async (session) => {
     const doc = {
@@ -469,9 +474,9 @@ export async function createPartnerTransfer(senderId, payload) {
       notes: payload.notes || '',
       transferDate,
       expectedRepaymentDate,
-      repaymentStatus: isGift ? 'NOT_APPLICABLE' : 'PENDING',
+      repaymentStatus: isNonRepayable ? 'NOT_APPLICABLE' : 'PENDING',
       totalRepaidPaise: 0,
-      outstandingPaise: isGift ? 0 : payload.amountPaise,
+      outstandingPaise: isNonRepayable ? 0 : payload.amountPaise,
       sharedRelationshipId,
       linkedExpenseId: payload.linkedExpenseId || null,
       idempotencyKey: payload.idempotencyKey || undefined,
@@ -668,8 +673,8 @@ export async function recordPartnerRepayment(actorId, transferId, payload) {
     throw new ForbiddenError('Only the sender or receiver can record a repayment');
   }
 
-  if (transfer.transferType === 'GIFT') {
-    throw new BadRequestError('Gift transfers do not accept repayments');
+  if (isNonRepayableTransferType(transfer.transferType)) {
+    throw new BadRequestError(`${transfer.transferType} transfers do not accept repayments`);
   }
   if (transfer.repaymentStatus === 'CANCELLED') {
     throw new BadRequestError('Cannot record repayment on a cancelled transfer');
@@ -846,8 +851,8 @@ export async function updatePartnerTransfer(actorId, transferId, payload) {
   }
 
   if (payload.transferType !== undefined && payload.transferType !== transfer.transferType) {
-    if (transfer.totalRepaidPaise > 0 && payload.transferType === 'GIFT') {
-      throw new BadRequestError('Cannot change a transfer with repayments to GIFT');
+    if (transfer.totalRepaidPaise > 0 && isNonRepayableTransferType(payload.transferType)) {
+      throw new BadRequestError(`Cannot change a transfer with repayments to ${payload.transferType}`);
     }
     transfer.transferType = payload.transferType;
   }
@@ -877,7 +882,7 @@ export async function updatePartnerTransfer(actorId, transferId, payload) {
       : null;
   }
 
-  if (transfer.transferType === 'GIFT') {
+  if (isNonRepayableTransferType(transfer.transferType)) {
     transfer.outstandingPaise = 0;
     transfer.repaymentStatus = 'NOT_APPLICABLE';
     transfer.expectedRepaymentDate = null;

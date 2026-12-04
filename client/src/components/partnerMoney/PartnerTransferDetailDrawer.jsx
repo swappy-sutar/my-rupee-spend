@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PAYMENT_METHOD_LABELS } from '../../constants/expenseConstants';
+import { isNonRepayableTransferType } from '../../constants/partnerMoneyConstants';
 import { useAuthStore } from '../../store/useAuthStore';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
 import { formatUtcDateTime, formatUtcToTimezone } from '../../utils/dateUtils';
@@ -48,7 +49,8 @@ export function PartnerTransferDetailDrawer({ transferId, onClose, onRecordRepay
   const isSender = isLoaded && String(transfer.senderId) === String(user?.id);
   const canRepay =
     isLoaded &&
-    transfer.transferType !== 'GIFT' &&
+    !isSender &&
+    !isNonRepayableTransferType(transfer.transferType) &&
     (transfer.repaymentStatus === 'PENDING' || transfer.repaymentStatus === 'PARTIALLY_REPAID') &&
     transfer.outstandingPaise > 0;
   const canEditOrDelete = isSender && transfer.repaymentStatus !== 'CANCELLED';

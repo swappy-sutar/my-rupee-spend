@@ -2,6 +2,7 @@ import { ArrowLeft, Ban, CheckCircle2, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ReceiveMoneyModal } from '../components/partnerMoney/ReceiveMoneyModal';
+import { isNonRepayableTransferType } from '../constants/partnerMoneyConstants';
 import { useAuthStore } from '../store/useAuthStore';
 import { usePartnerMoneyStore } from '../store/usePartnerMoneyStore';
 import { formatPaiseToINR } from '../utils/formatCurrency';
@@ -38,7 +39,8 @@ export function PartnerTransferDetailPage() {
 
   const isSender = String(transfer.senderId) === String(currentUserId);
   const canRepay =
-    transfer.transferType !== 'GIFT' &&
+    !isSender &&
+    !isNonRepayableTransferType(transfer.transferType) &&
     (transfer.repaymentStatus === 'PENDING' || transfer.repaymentStatus === 'PARTIALLY_REPAID') &&
     transfer.outstandingPaise > 0;
   const canCancel =
@@ -101,7 +103,7 @@ export function PartnerTransferDetailPage() {
           </div>
         </div>
 
-        {transfer.transferType !== 'GIFT' && transfer.repaymentStatus !== 'CANCELLED' && (
+        {!isNonRepayableTransferType(transfer.transferType) && transfer.repaymentStatus !== 'CANCELLED' && (
           <div className="space-y-2 rounded-2xl border border-sw-border bg-sw-bg/60 p-4">
             <div className="flex justify-between text-xs">
               <span className="text-sw-muted">
