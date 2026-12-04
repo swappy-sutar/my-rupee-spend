@@ -1,8 +1,8 @@
-# SpendWise — Core Architecture & Conflict Analysis
+# my₹spend — Core Architecture & Conflict Analysis
 
 ## 1. System Overview
 
-**SpendWise** is a mobile-first Progressive Web Application (PWA) for **Personal Expense & Income Management**, **Travel History & Activity Tracking**, and **Shared Couple/Group Expense Splitting & Settlements**.
+**my₹spend** is a mobile-first Progressive Web Application (PWA) for **Personal Expense & Income Management**, **Travel History & Activity Tracking**, and **Shared Couple/Group Expense Splitting & Settlements**.
 
 ### 1.1 Technology Stack (Preserved)
 - **Frontend**: React.js, Vite, JavaScript, Tailwind CSS, Lucide React, Zustand, Axios, React Router, Recharts, React Hook Form, Zod, plus `vite-plugin-pwa` & `idb` (IndexedDB).

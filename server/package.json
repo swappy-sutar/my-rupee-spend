@@ -1,7 +1,7 @@
 {
-  "name": "spendwise-server",
+  "name": "my-spend-api",
   "version": "1.0.0",
-  "description": "SpendWise REST API server (Node.js + Express + MongoDB)",
+  "description": "my₹spend REST API server (Node.js + Express + MongoDB)",
   "type": "module",
   "main": "src/server.js",
   "scripts": {

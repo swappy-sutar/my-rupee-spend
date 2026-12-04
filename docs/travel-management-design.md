@@ -1,4 +1,4 @@
-# SpendWise — Travel & Activity Tracking Design
+# my₹spend — Travel & Activity Tracking Design
 
 ## 1. Scope & Design Principles
 

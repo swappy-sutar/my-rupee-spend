@@ -1,8 +1,8 @@
 {
-  "name": "spendwise-monorepo",
+  "name": "my-spend-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "SpendWise personal and shared expense management PWA monorepo",
+  "description": "my₹spend personal and shared expense management PWA monorepo",
   "scripts": {
     "install:all": "npm install && npm --prefix client install && npm --prefix server install",
     "dev": "concurrently -n SERVER,CLIENT -c green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",

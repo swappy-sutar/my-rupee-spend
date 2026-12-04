@@ -1,4 +1,4 @@
-# SpendWise — REST API Documentation (`/api/v1`)
+# my₹spend — REST API Documentation (`/api/v1`)
 
 ## 1. Global API Conventions
 

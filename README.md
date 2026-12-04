@@ -1,4 +1,6 @@
-# SpendWise (`my-rupee-spend`)
+# my₹spend (`my-rupee-spend`)
+
+> **Your Money. Your Journey.**
 
 Production-ready personal & couple expense management application with Indian Rupee (`INR` / integer paise) precision, `Asia/Kolkata` calendar reporting, travel history & activity tracking, shared trip splitting/settlements, budgets, and scheduled recurring expenses.
 

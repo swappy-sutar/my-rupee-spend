@@ -1,4 +1,4 @@
-# SpendWise — MongoDB Database Schema & Relationships
+# my₹spend — MongoDB Database Schema & Relationships
 
 ## 1. Schema Design Principles
 

@@ -1,7 +1,7 @@
 {
-  "name": "my₹spend — Personal & Couple Finance",
+  "name": "my₹spend",
   "short_name": "my₹spend",
-  "description": "Personal & Couple Finance Tracker in INR",
+  "description": "Your Money. Your Journey. Personal & shared expense tracker in INR.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

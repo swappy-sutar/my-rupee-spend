@@ -1,4 +1,4 @@
-# SpendWise — Phased Development Roadmap
+# my₹spend — Phased Development Roadmap
 
 ## Phase Overview
 
@@ -88,7 +88,7 @@ flowchart LR
 ---
 
 ## Phase 5: PWA Offline Support, Service Worker & IndexedDB Sync
-- **Objective**: Make SpendWise installable and reliable offline during travel or poor network coverage.
+- **Objective**: Make my₹spend installable and reliable offline during travel or poor network coverage.
 - **Deliverables**:
   - `vite-plugin-pwa` manifest (app name, `theme_color`, `background_color`, maskable icons, `display: standalone`).
   - Workbox runtime caching strategy (precache app shell; `NetworkFirst` for safe `GET` reads; bypass cache for `/auth/*` and mutations).

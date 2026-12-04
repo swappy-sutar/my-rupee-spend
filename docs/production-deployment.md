@@ -1,4 +1,4 @@
-# SpendWise — Production Deployment, Backup & Monitoring Guide
+# my₹spend — Production Deployment, Backup & Monitoring Guide
 
 ## 1. Production Environment Variables
 
@@ -18,7 +18,7 @@
 
 ### Frontend (`client/.env.production`)
 - `VITE_API_BASE_URL=https://api.spendwise.example.com/api/v1`
-- `VITE_APP_NAME=SpendWise`
+- `VITE_APP_NAME=my₹spend`
 - `VITE_DEFAULT_TIMEZONE=Asia/Kolkata`
 - `VITE_DEFAULT_CURRENCY=INR`
 

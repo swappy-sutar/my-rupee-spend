@@ -1,4 +1,4 @@
-# SpendWise — Financial Analytics Architecture
+# my₹spend — Financial Analytics Architecture
 
 ## 1. Unified Aggregation Principles
 

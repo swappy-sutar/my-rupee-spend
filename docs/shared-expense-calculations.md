@@ -1,4 +1,4 @@
-# SpendWise — Shared Expense Splitting & Settlement Engine
+# my₹spend — Shared Expense Splitting & Settlement Engine
 
 ## 1. Financial Precision & Invariants
 

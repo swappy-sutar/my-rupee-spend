@@ -1,4 +1,5 @@
 import { Globe, Laptop, LogOut, Moon, Palette, Sun } from 'lucide-react';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
 
@@ -78,6 +79,11 @@ export function SettingsPage() {
             <span>Sign out all devices</span>
           </button>
         </div>
+      </section>
+
+      <section className="sw-card flex items-center justify-between gap-3 p-5">
+        <BrandLogo size="sm" />
+        <span className="text-[11px] font-medium text-sw-muted">INR • Asia/Kolkata</span>
       </section>
     </div>
   );

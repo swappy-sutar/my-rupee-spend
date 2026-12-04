@@ -1,4 +1,4 @@
-# SpendWise — Production Readiness & Security Audit Report
+# my₹spend — Production Readiness & Security Audit Report
 
 **Audit Date**: 2026-12-03  
 **Overall Verdict**: **Conditionally Ready for Staging — Not Yet Cleared for Live Production**  

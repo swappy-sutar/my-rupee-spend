@@ -1,4 +1,4 @@
-# SpendWise — India-Specific Currency & Timezone Rules
+# my₹spend — India-Specific Currency & Timezone Rules
 
 ## 1. Currency Architecture (`INR` / Integer Paise)
 

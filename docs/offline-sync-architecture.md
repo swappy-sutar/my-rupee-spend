@@ -1,4 +1,4 @@
-# SpendWise — Offline-First PWA & Synchronization Architecture
+# my₹spend — Offline-First PWA & Synchronization Architecture
 
 ## 1. PWA Stack & Caching Boundaries
 
@@ -57,4 +57,4 @@ sequenceDiagram
 | **Network Drop Mid-Request** | Item stays `PENDING_SYNC` with exponential backoff retry; idempotency key guarantees safe replay. |
 | **Expired Authentication (`401`)** | Axios triggers `/auth/refresh`; if refresh also expired, sync pauses and prompts user to re-login without losing IndexedDB drafts. |
 | **Concurrent Edit / Deleted Record (`409` / `404`)** | Item moves to `FAILED` with conflict details surfaced in a **Sync Conflict Drawer** (user chooses Keep Local / Discard)—never silently overwritten. |
-| **Background Sync Browser Limits** | Safari/iOS and Firefox do not reliably support the Background Sync API (`SyncManager`). SpendWise implements a **foreground retry fallback** triggered on `window.addEventListener('online')`, `visibilitychange`, app mount, and a manual **Sync Now** button. |
+| **Background Sync Browser Limits** | Safari/iOS and Firefox do not reliably support the Background Sync API (`SyncManager`). my₹spend implements a **foreground retry fallback** triggered on `window.addEventListener('online')`, `visibilitychange`, app mount, and a manual **Sync Now** button. |

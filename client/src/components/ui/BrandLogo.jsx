@@ -2,7 +2,7 @@ import appLogo from '../../assets/Glossy Purple Rupee Finance Logo-1.png';
 
 export function BrandLogo({
   size = 'md',
-  subtitle = 'Personal & Couple Finance',
+  subtitle = 'Your Money. Your Journey.',
   showSubtitle = true,
 }) {
   const iconSize = size === 'lg' ? 'h-12 w-12 rounded-2xl p-1' : 'h-10 w-10 rounded-xl p-1';

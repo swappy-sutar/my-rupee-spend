@@ -1,8 +1,8 @@
-# SpendWise — System Architecture & Technical Design
+# my₹spend — System Architecture & Technical Design
 
 ## 1. Executive Summary & Requirements Analysis
 
-**SpendWise** is a mobile-first Progressive Web Application (PWA) for personal finance management, travel expense tracking, and shared expense splitting. It is designed around strict financial accuracy (integer paise arithmetic), timezone-aware reporting (`Asia/Kolkata` default display/aggregation with UTC storage), multi-user data isolation, and offline-resilient mobile usage.
+**my₹spend** is a mobile-first Progressive Web Application (PWA) for personal finance management, travel expense tracking, and shared expense splitting. It is designed around strict financial accuracy (integer paise arithmetic), timezone-aware reporting (`Asia/Kolkata` default display/aggregation with UTC storage), multi-user data isolation, and offline-resilient mobile usage.
 
 ### 1.1 Functional Requirements
 
@@ -159,7 +159,7 @@ All responses follow a single predictable contract:
 
 ### 4.1 Authentication & User-Level Data Isolation
 
-SpendWise uses a **dual-token JWT strategy** balancing mobile PWA UX with strong revocation and XSS/CSRF resilience:
+my₹spend uses a **dual-token JWT strategy** balancing mobile PWA UX with strong revocation and XSS/CSRF resilience:
 
 1. **Password Hashing**: `bcrypt` with cost factor `12` (`BCRYPT_SALT_ROUNDS` via env).
 2. **Access Token (Short-Lived JWT, e.g., 15 minutes)**:
@@ -214,7 +214,7 @@ All calculations execute in `backend/src/utils/splitCalculator.js` using pure in
 
 ## 5. PWA & Offline Architecture
 
-SpendWise is built for Indian mobile networks (spotty transit/travel connectivity during trips):
+my₹spend is built for Indian mobile networks (spotty transit/travel connectivity during trips):
 
 1. **Service Worker (`vite-plugin-pwa` + Workbox)**:
    - **Precache**: App shell (`index.html`, JS/CSS bundles, fonts, SVG icons, offline fallback page).

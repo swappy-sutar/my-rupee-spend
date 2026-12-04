@@ -1,8 +1,8 @@
-# SpendWise — Unified Expense & Transaction Design
+# my₹spend — Unified Expense & Transaction Design
 
 ## 1. Unified Transaction Philosophy
 
-Instead of maintaining separate `Expense`, `Income`, and `SharedExpense` collections (which causes duplicated records and complex cross-collection analytics), SpendWise converges all monetary inflows and outflows into **one central `Expense` (Transaction) collection**.
+Instead of maintaining separate `Expense`, `Income`, and `SharedExpense` collections (which causes duplicated records and complex cross-collection analytics), my₹spend converges all monetary inflows and outflows into **one central `Expense` (Transaction) collection**.
 
 ### Key Benefits
 - **Zero Duplication**: A shared trip expense is stored **once** in `expenses` with `sharedTripId` and `splits[]`—never duplicated into a second personal expense.

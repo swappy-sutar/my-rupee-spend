@@ -4,6 +4,7 @@ const isLocalhostUrl = typeof envApiUrl === 'string' && envApiUrl.includes('loca
 
 export const APP_CONFIG = Object.freeze({
   appName: import.meta.env.VITE_APP_NAME || 'my₹spend',
+  tagline: 'Your Money. Your Journey.',
   apiBaseUrl: import.meta.env.PROD
     ? envApiUrl && !isLocalhostUrl
       ? envApiUrl
