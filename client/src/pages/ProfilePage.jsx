@@ -12,6 +12,8 @@ import {
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
+import { BottomSheet } from '../components/ui/BottomSheet';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
 import { useAuthStore } from '../store/useAuthStore';
@@ -21,6 +23,7 @@ import { changePasswordSchema, updateProfileSchema } from '../validation/authSch
 export function ProfilePage() {
   const { user, updateProfile, changePassword, logoutUser, logoutAllUsers } = useAuthStore();
 
+  const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState(null);
   const [passwordFeedback, setPasswordFeedback] = useState(null);
   const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
@@ -79,254 +82,323 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="space-y-6 pb-20 sm:pb-6">
-      <Link
-        to="/intimacy"
-        className="sw-card flex items-center justify-between gap-3 p-4 transition hover:border-sw-primary/40"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sw-accentSubtle text-sw-primary">
-            <Lock className="h-4.5 w-4.5" />
+    <div className="mx-auto max-w-2xl space-y-5 pb-24 sm:pb-8">
+      {/* Top User Profile Card */}
+      <div className="sw-card relative overflow-hidden p-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-30 blur-2xl"
+          style={{
+            background: 'radial-gradient(circle, #8B5CF6 0%, #EC4899 65%, transparent 80%)',
+          }}
+        />
+        <div className="relative flex items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-fuchsia-600 text-xl font-bold text-white shadow-lg shadow-purple-600/25 ring-2 ring-purple-400/30">
+            {(user?.name || 'U').charAt(0).toUpperCase()}
           </span>
-          <div>
-            <p className="text-sm font-semibold text-sw-text">Intimacy Tracker</p>
-            <p className="text-xs text-sw-muted">Private personal journal &amp; consent settings</p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-sw-muted" />
-      </Link>
-
-      <Link
-        to="/menstrual-tracker"
-        className="sw-card flex items-center justify-between gap-3 p-4 transition hover:border-sw-primary/40"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-500/10 text-pink-500">
-            <CalendarHeart className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
-            <p className="text-xs text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-sw-muted" />
-      </Link>
-
-      <Link
-        to="/settings"
-        className="sw-card flex items-center justify-between gap-3 p-4 transition hover:border-sw-primary/40 lg:hidden"
-      >
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
-            <Settings className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-sw-text">Settings</p>
-            <p className="text-xs text-sw-muted">Theme, App Lock, Fingerprint &amp; privacy</p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-sw-muted" />
-      </Link>
-
-      <section className="sw-card p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
-            <User className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold text-sw-text">Profile Settings</h2>
-            <p className="text-xs text-sw-muted">
-              {user?.email} &bull; Currency: {user?.defaultCurrency}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-xl font-bold tracking-tight text-sw-text">
+                {user?.name || 'User'}
+              </h1>
+              <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                Verified
+              </span>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-sw-muted">{user?.email}</p>
+            <p className="mt-1 text-[11px] font-medium text-sw-muted/90">
+              {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
             </p>
           </div>
         </div>
+      </div>
 
-        {profileFeedback && (
-          <div
-            className={`mb-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
-              profileFeedback.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-500'
-            }`}
-          >
-            {profileFeedback.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-            <span>{profileFeedback.text}</span>
-          </div>
-        )}
-
-        <form onSubmit={profileForm.handleSubmit(onSaveProfile)} className="space-y-4" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
+      {/* Grouped Account & Modules Menu */}
+      <div className="sw-card divide-y divide-sw-border overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setIsProfileSettingsOpen(true)}
+          className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-sw-accentSubtle/50"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-400">
+              <User className="h-5 w-5" />
+            </span>
             <div>
-              <label htmlFor="profile-name" className="mb-1.5 block text-sm font-medium text-sw-text">
-                Full name
-              </label>
-              <input
-                id="profile-name"
-                type="text"
-                className="sw-input"
-                {...profileForm.register('name')}
-              />
-              {profileForm.formState.errors.name && (
-                <p className="mt-1 text-xs text-rose-500">
-                  {profileForm.formState.errors.name.message}
-                </p>
-              )}
+              <p className="text-sm font-semibold text-sw-text">Profile Settings</p>
+              <p className="text-xs text-sw-muted">Update name, timezone, password &amp; sessions</p>
             </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+        </button>
 
+        <Link
+          to="/intimacy"
+          className="flex items-center justify-between gap-3 p-4 transition hover:bg-sw-accentSubtle/50"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/15 text-fuchsia-400">
+              <Lock className="h-5 w-5" />
+            </span>
             <div>
-              <label
-                htmlFor="profile-timezone"
-                className="mb-1.5 block text-sm font-medium text-sw-text"
+              <p className="text-sm font-semibold text-sw-text">Intimacy Tracker</p>
+              <p className="text-xs text-sw-muted">Private personal journal &amp; consent settings</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+        </Link>
+
+        <Link
+          to="/menstrual-tracker"
+          className="flex items-center justify-between gap-3 p-4 transition hover:bg-sw-accentSubtle/50"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-500/15 text-pink-400">
+              <CalendarHeart className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
+              <p className="text-xs text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+        </Link>
+
+        <Link
+          to="/settings"
+          className="flex items-center justify-between gap-3 p-4 transition hover:bg-sw-accentSubtle/50 lg:hidden"
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+              <Settings className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-sw-text">Settings</p>
+              <p className="text-xs text-sw-muted">Theme, App Lock, Fingerprint &amp; privacy</p>
+            </div>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+        </Link>
+      </div>
+
+      {/* Quick Sign Out */}
+      <button
+        type="button"
+        onClick={logoutUser}
+        className="sw-card flex w-full items-center justify-center gap-2 border-rose-500/20 py-3.5 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/10"
+      >
+        <LogOut className="h-4 w-4" />
+        <span>Sign out</span>
+      </button>
+
+      {/* App Version & Footer Info */}
+      <div className="flex flex-col items-center gap-2 pt-3 text-center">
+        <BrandLogo size="sm" subtitle="Personal & Couple Finance" />
+        <div className="space-y-0.5 text-[11px] text-sw-muted">
+          <p>App Version 1.0.0 &bull; Encrypted Private Vault</p>
+          <p>
+            {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
+          </p>
+        </div>
+      </div>
+
+      <BottomSheet
+        isOpen={isProfileSettingsOpen}
+        title="Profile Settings"
+        subtitle={`${user?.email || ''} • Currency: ${user?.defaultCurrency || 'INR'}`}
+        onClose={() => setIsProfileSettingsOpen(false)}
+        maxWidth="sm:max-w-xl"
+      >
+        <div className="space-y-6">
+          <section className="space-y-4">
+            {profileFeedback && (
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
+                  profileFeedback.type === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-500'
+                }`}
               >
-                Timezone
-              </label>
-              <Controller
-                control={profileForm.control}
-                name="timezone"
-                render={({ field }) => (
-                  <Select
-                    id="profile-timezone"
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={[
-                      { value: 'Asia/Kolkata', label: 'Asia/Kolkata (IST)' },
-                      { value: 'UTC', label: 'UTC' },
-                      { value: 'Asia/Dubai', label: 'Asia/Dubai' },
-                      { value: 'Asia/Singapore', label: 'Asia/Singapore' },
-                    ]}
-                  />
-                )}
-              />
-              {profileForm.formState.errors.timezone && (
-                <p className="mt-1 text-xs text-rose-500">
-                  {profileForm.formState.errors.timezone.message}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <Button type="submit" isLoading={profileForm.formState.isSubmitting}>
-            Save changes
-          </Button>
-        </form>
-      </section>
-
-      <section className="sw-card p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
-            <KeyRound className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold text-sw-text">Change Password</h2>
-            <p className="text-xs text-sw-muted">
-              Updating your password revokes refresh tokens on all other devices
-            </p>
-          </div>
-        </div>
-
-        {passwordFeedback && (
-          <div
-            className={`mb-4 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
-              passwordFeedback.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-500'
-            }`}
-          >
-            {passwordFeedback.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-            <span>{passwordFeedback.text}</span>
-          </div>
-        )}
-
-        <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className="space-y-4" noValidate>
-          <div>
-            <label
-              htmlFor="currentPassword"
-              className="mb-1.5 block text-sm font-medium text-sw-text"
-            >
-              Current password
-            </label>
-            <input
-              id="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              className="sw-input"
-              {...passwordForm.register('currentPassword')}
-            />
-            {passwordForm.formState.errors.currentPassword && (
-              <p className="mt-1 text-xs text-rose-500">
-                {passwordForm.formState.errors.currentPassword.message}
-              </p>
+                {profileFeedback.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+                <span>{profileFeedback.text}</span>
+              </div>
             )}
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="newPassword" className="mb-1.5 block text-sm font-medium text-sw-text">
-                New password
-              </label>
-              <input
-                id="newPassword"
-                type="password"
-                autoComplete="new-password"
-                className="sw-input"
-                {...passwordForm.register('newPassword')}
-              />
-              {passwordForm.formState.errors.newPassword && (
-                <p className="mt-1 text-xs text-rose-500">
-                  {passwordForm.formState.errors.newPassword.message}
+            <form onSubmit={profileForm.handleSubmit(onSaveProfile)} className="space-y-4" noValidate>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="profile-name" className="mb-1.5 block text-sm font-medium text-sw-text">
+                    Full name
+                  </label>
+                  <input
+                    id="profile-name"
+                    type="text"
+                    className="sw-input"
+                    {...profileForm.register('name')}
+                  />
+                  {profileForm.formState.errors.name && (
+                    <p className="mt-1 text-xs text-rose-500">
+                      {profileForm.formState.errors.name.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-timezone"
+                    className="mb-1.5 block text-sm font-medium text-sw-text"
+                  >
+                    Timezone
+                  </label>
+                  <Controller
+                    control={profileForm.control}
+                    name="timezone"
+                    render={({ field }) => (
+                      <Select
+                        id="profile-timezone"
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={[
+                          { value: 'Asia/Kolkata', label: 'Asia/Kolkata (IST)' },
+                          { value: 'UTC', label: 'UTC' },
+                          { value: 'Asia/Dubai', label: 'Asia/Dubai' },
+                          { value: 'Asia/Singapore', label: 'Asia/Singapore' },
+                        ]}
+                      />
+                    )}
+                  />
+                  {profileForm.formState.errors.timezone && (
+                    <p className="mt-1 text-xs text-rose-500">
+                      {profileForm.formState.errors.timezone.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Button type="submit" isLoading={profileForm.formState.isSubmitting}>
+                Save changes
+              </Button>
+            </form>
+          </section>
+
+          <section className="space-y-4 border-t border-sw-border pt-5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
+                <KeyRound className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-sw-text">Change Password</h3>
+                <p className="text-[11px] text-sw-muted">
+                  Updating your password revokes refresh tokens on all other devices
                 </p>
-              )}
+              </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="confirmNewPassword"
-                className="mb-1.5 block text-sm font-medium text-sw-text"
+            {passwordFeedback && (
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm ${
+                  passwordFeedback.type === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-500'
+                }`}
               >
-                Confirm new password
-              </label>
-              <input
-                id="confirmNewPassword"
-                type="password"
-                autoComplete="new-password"
-                className="sw-input"
-                {...passwordForm.register('confirmNewPassword')}
-              />
-              {passwordForm.formState.errors.confirmNewPassword && (
-                <p className="mt-1 text-xs text-rose-500">
-                  {passwordForm.formState.errors.confirmNewPassword.message}
-                </p>
-              )}
+                {passwordFeedback.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
+                <span>{passwordFeedback.text}</span>
+              </div>
+            )}
+
+            <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className="space-y-4" noValidate>
+              <div>
+                <label
+                  htmlFor="currentPassword"
+                  className="mb-1.5 block text-sm font-medium text-sw-text"
+                >
+                  Current password
+                </label>
+                <input
+                  id="currentPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  className="sw-input"
+                  {...passwordForm.register('currentPassword')}
+                />
+                {passwordForm.formState.errors.currentPassword && (
+                  <p className="mt-1 text-xs text-rose-500">
+                    {passwordForm.formState.errors.currentPassword.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="newPassword" className="mb-1.5 block text-sm font-medium text-sw-text">
+                    New password
+                  </label>
+                  <input
+                    id="newPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    className="sw-input"
+                    {...passwordForm.register('newPassword')}
+                  />
+                  {passwordForm.formState.errors.newPassword && (
+                    <p className="mt-1 text-xs text-rose-500">
+                      {passwordForm.formState.errors.newPassword.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="confirmNewPassword"
+                    className="mb-1.5 block text-sm font-medium text-sw-text"
+                  >
+                    Confirm new password
+                  </label>
+                  <input
+                    id="confirmNewPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    className="sw-input"
+                    {...passwordForm.register('confirmNewPassword')}
+                  />
+                  {passwordForm.formState.errors.confirmNewPassword && (
+                    <p className="mt-1 text-xs text-rose-500">
+                      {passwordForm.formState.errors.confirmNewPassword.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <Button type="submit" isLoading={passwordForm.formState.isSubmitting}>
+                Update password
+              </Button>
+            </form>
+          </section>
+
+          <section className="space-y-3 border-t border-sw-border pt-5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
+                <ShieldAlert className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-sw-text">Session Controls</h3>
+                <p className="text-[11px] text-sw-muted">Manage active login sessions</p>
+              </div>
             </div>
-          </div>
 
-          <Button type="submit" isLoading={passwordForm.formState.isSubmitting}>
-            Update password
-          </Button>
-        </form>
-      </section>
-
-      <section className="sw-card p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sw-brandSoft text-sw-primary">
-            <ShieldAlert className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-semibold text-sw-text">Session Controls</h2>
-            <p className="text-xs text-sw-muted">Manage active login sessions</p>
-          </div>
+            <div className="flex flex-wrap gap-3">
+              <Button variant="secondary" onClick={logoutUser}>
+                <LogOut className="h-4 w-4" />
+                <span>Sign out</span>
+              </Button>
+              <Button variant="danger" isLoading={isLoggingOutAll} onClick={handleLogoutAll}>
+                Sign out all devices
+              </Button>
+            </div>
+          </section>
         </div>
-
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={logoutUser}>
-            <LogOut className="h-4 w-4" />
-            <span>Sign out</span>
-          </Button>
-          <Button variant="danger" isLoading={isLoggingOutAll} onClick={handleLogoutAll}>
-            Sign out all devices
-          </Button>
-        </div>
-      </section>
+      </BottomSheet>
     </div>
   );
 }

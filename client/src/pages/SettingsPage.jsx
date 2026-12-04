@@ -1,4 +1,4 @@
-import { Globe, Laptop, Lock, LogOut, Moon, Palette, ShieldCheck, Sun } from 'lucide-react';
+import { Globe, Laptop, Lock, LogOut, Moon, Palette, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ConfirmationModal } from '../components/intimacy/ConfirmationModal';
 import { PrivacySettingsPanel } from '../components/intimacy/PrivacySettingsPanel';
@@ -11,7 +11,6 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useIntimacyStore } from '../store/useIntimacyStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { useToastStore } from '../store/useToastStore';
-import { formatUtcToTimezone } from '../utils/dateUtils';
 
 const THEME_MODES = [
   { value: 'system', label: 'System', Icon: Laptop },
@@ -198,40 +197,6 @@ export function SettingsPage() {
               onRequestDeleteAll={() => setConfirmDeleteAll(true)}
               isUpdatingConsent={updatingConsent}
             />
-
-            <div className="space-y-3 rounded-2xl border border-sw-border bg-sw-brandSoft p-4">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-sw-primary" />
-                <h4 className="text-sm font-semibold text-sw-text">
-                  Privacy &amp; Access Log
-                </h4>
-              </div>
-              <p className="text-[11px] text-sw-muted">
-                Only action types and timestamps are logged. Notes and locations are never stored in logs.
-              </p>
-
-              {(privacySettings?.auditLogs || []).length === 0 ? (
-                <p className="text-xs text-sw-muted">
-                  No privacy activity recorded yet.
-                </p>
-              ) : (
-                <div className="divide-y divide-sw-border rounded-xl border border-sw-border bg-sw-surface">
-                  {privacySettings.auditLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
-                    >
-                      <span className="font-medium text-sw-text">
-                        {log.action.replace(/_/g, ' ')}
-                      </span>
-                      <span className="text-[11px] text-sw-muted">
-                        {formatUtcToTimezone(log.createdAt, userTimezone)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </>
         )}
       </section>
