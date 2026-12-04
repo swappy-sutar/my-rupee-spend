@@ -16,13 +16,14 @@ const tripMemberSchema = new mongoose.Schema(
     },
     invitedEmail: {
       type: String,
-      required: true,
+      required: false,
       lowercase: true,
       trim: true,
+      default: '',
     },
     role: {
       type: String,
-      enum: ['owner', 'partner'],
+      enum: ['owner', 'partner', 'OWNER', 'MEMBER'],
       default: 'partner',
     },
     status: {
@@ -34,6 +35,10 @@ const tripMemberSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
+    },
+    joinedAt: {
+      type: Date,
+      default: null,
     },
     respondedAt: {
       type: Date,

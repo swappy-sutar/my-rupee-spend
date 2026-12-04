@@ -9,6 +9,7 @@ import {
   setStoredSession,
 } from '../services/apiClient';
 import * as authService from '../services/authService';
+import { disconnectSharedTripSocket, updateSocketAuthToken } from '../services/socketClient';
 
 let initPromise = null;
 const initialSession = getStoredSession();
@@ -25,6 +26,7 @@ export const useAuthStore = create((set, get) => ({
     }
     if (accessToken && user) {
       setStoredSession({ accessToken, user });
+      updateSocketAuthToken(accessToken);
     }
     set({
       accessToken,
@@ -38,6 +40,7 @@ export const useAuthStore = create((set, get) => ({
     const accessToken = get().accessToken;
     if (accessToken && user) {
       setStoredSession({ accessToken, user });
+      updateSocketAuthToken(accessToken);
     }
     set({ user });
   },
@@ -45,6 +48,7 @@ export const useAuthStore = create((set, get) => ({
   clearAuth: () => {
     clearStoredRefreshToken();
     clearStoredSession();
+    disconnectSharedTripSocket();
     set({
       user: null,
       accessToken: null,

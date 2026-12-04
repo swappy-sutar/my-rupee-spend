@@ -12,6 +12,26 @@ export function getSharedTripDashboard(tripId) {
   return apiClient.get(`/shared-trips/${tripId}`);
 }
 
+export function createInvitationCode(tripId, payload = { codeLength: 6 }) {
+  return apiClient.post(`/shared-trips/${tripId}/invitations`, payload);
+}
+
+export function getActiveInvitation(tripId) {
+  return apiClient.get(`/shared-trips/${tripId}/invitations/active`);
+}
+
+export function revokeInvitation(tripId, invitationId) {
+  return apiClient.delete(`/shared-trips/${tripId}/invitations/${invitationId}`);
+}
+
+export function joinByCode(code) {
+  return apiClient.post('/shared-trips/join', { code });
+}
+
+export function listTripMembers(tripId) {
+  return apiClient.get(`/shared-trips/${tripId}/members`);
+}
+
 export function invitePartner(tripId, payload) {
   return apiClient.post(`/shared-trips/${tripId}/invite`, payload);
 }

@@ -1,3 +1,4 @@
+import http from 'node:http';
 import app from './app.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { env } from './config/env.js';
@@ -6,6 +7,7 @@ import {
   stopRecurringExpenseScheduler,
 } from './jobs/recurringExpenseJob.js';
 import { Expense } from './models/Expense.js';
+import { initSocketServer } from './socket/socketServer.js';
 
 let server;
 
@@ -18,7 +20,10 @@ async function startServer() {
       startRecurringExpenseScheduler();
     }
 
-    server = app.listen(env.PORT, () => {
+    server = http.createServer(app);
+    initSocketServer(server);
+
+    server.listen(env.PORT, () => {
       console.info(
         `[SERVER] my₹spend API listening on http://localhost:${env.PORT}${env.API_PREFIX} (${env.NODE_ENV})`
       );

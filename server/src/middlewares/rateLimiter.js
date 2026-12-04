@@ -34,3 +34,21 @@ export const authRateLimiter = rateLimit({
     });
   },
 });
+
+export const joinCodeRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
+      success: false,
+      error: {
+        code: ERROR_CODES.RATE_LIMIT_EXCEEDED,
+        message: 'Too many invitation code attempts. Please wait 15 minutes and try again.',
+      },
+      requestId: req.id,
+    });
+  },
+});

@@ -1,6 +1,8 @@
 import { Check, KeyRound, Plus, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { InvitePartnerModal } from '../components/shared/InvitePartnerModal';
+import { JoinTripModal } from '../components/shared/JoinTripModal';
 import { Badge } from '../components/ui/Badge';
 import { BottomSheet } from '../components/ui/BottomSheet';
 import { Button } from '../components/ui/Button';
@@ -14,6 +16,7 @@ import { formatPaiseToINR, rupeesToPaise } from '../utils/formatCurrency';
 
 export function SharedTripsPage() {
   const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
+  const currentUserId = useAuthStore((state) => state.user?.id);
   const {
     activeTrips,
     pendingInvitations,
@@ -22,22 +25,19 @@ export function SharedTripsPage() {
     fetchSharedTrips,
     createSharedTrip,
     respondInvitation,
-    joinByToken,
   } = useSharedTripStore();
 
   const [showCreate, setShowCreate] = useState(false);
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [inviteModalTrip, setInviteModalTrip] = useState(null);
+
   const [title, setTitle] = useState('');
   const [destination, setDestination] = useState('');
   const [startDate, setStartDate] = useState(toDateInputValue(null, userTimezone));
   const [endDate, setEndDate] = useState(toDateInputValue(null, userTimezone));
   const [budgetRupees, setBudgetRupees] = useState('');
-  const [partnerEmail, setPartnerEmail] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
-
-  const [tokenInput, setTokenInput] = useState('');
-  const [joinError, setJoinError] = useState('');
-  const [joining, setJoining] = useState(false);
 
   useEffect(() => {
     fetchSharedTrips();
@@ -59,19 +59,20 @@ export function SharedTripsPage() {
 
     setCreating(true);
     try {
-      await createSharedTrip({
+      const createdTrip = await createSharedTrip({
         title: title.trim(),
         destination: destination.trim(),
         startDate: dateInputToUtcIso(startDate),
         endDate: dateInputToUtcIso(endDate),
         budgetPaise: budgetPaise || 0,
-        partnerEmail: partnerEmail.trim() || undefined,
       });
       setShowCreate(false);
       setTitle('');
       setDestination('');
       setBudgetRupees('');
-      setPartnerEmail('');
+      if (createdTrip?.id) {
+        setInviteModalTrip({ id: createdTrip.id, title: createdTrip.title });
+      }
     } catch (err) {
       setCreateError(err?.message || 'Unable to create shared trip');
     } finally {
@@ -79,31 +80,70 @@ export function SharedTripsPage() {
     }
   };
 
-  const handleJoinToken = async (e) => {
-    e.preventDefault();
-    if (!tokenInput.trim()) return;
-    setJoinError('');
-    setJoining(true);
-    try {
-      await joinByToken(tokenInput.trim());
-      setTokenInput('');
-    } catch (err) {
-      setJoinError(err?.message || 'Invalid or expired invite token');
-    } finally {
-      setJoining(false);
-    }
+  const ongoingTrips = activeTrips.filter((t) => t.status === 'active');
+  const completedTrips = activeTrips.filter((t) => t.status !== 'active');
+
+  const renderTripCard = (trip) => {
+    const partners = (trip.members || []).filter((m) => String(m.userId) !== String(currentUserId));
+    return (
+      <Link key={trip.id} to={`/shared-trips/${trip.id}`} className="sw-card-hover block p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate text-base font-semibold text-sw-text first-letter:uppercase">
+              {trip.title}
+            </h3>
+            <p className="mt-0.5 text-xs text-sw-muted">
+              {trip.destination} &bull; {trip.memberCount} member
+              {trip.memberCount === 1 ? '' : 's'}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-sw-muted">
+              {partners.length > 0
+                ? `Connected with ${partners.map((p) => p.name).join(', ')}`
+                : 'Waiting for partner to join'}
+            </p>
+          </div>
+          <Badge variant={trip.status === 'active' ? 'purple' : 'success'} className="capitalize">
+            {trip.role}
+          </Badge>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between border-t border-sw-border pt-2.5 text-xs">
+          <div>
+            <span className="text-sw-muted">Total Spend: </span>
+            <span className="font-semibold text-sw-text">
+              {formatPaiseToINR(trip.totalTripExpensesPaise || 0)}
+            </span>
+          </div>
+          <span
+            className={`font-semibold ${
+              trip.remainingSettlementPaise > 0 ? 'text-amber-500' : 'text-emerald-500'
+            }`}
+          >
+            {trip.remainingSettlementPaise > 0
+              ? `To settle: ${formatPaiseToINR(trip.remainingSettlementPaise)}`
+              : 'All settled'}
+          </span>
+        </div>
+      </Link>
+    );
   };
 
   return (
     <div className="space-y-6 pb-20 sm:pb-6">
       <PageHeader
         title="Shared Trips & Couple Splits"
-        subtitle="Manage shared trip budgets, partner contributions, splits, and settlements"
+        subtitle="Collaborate in real time on shared trip budgets, splits, and settlements"
         actions={
-          <Button size="sm" onClick={() => setShowCreate(true)}>
-            <Plus className="h-4 w-4" />
-            <span>New Shared Trip</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setShowJoinModal(true)}>
+              <KeyRound className="h-4 w-4" />
+              <span>Join Shared Trip</span>
+            </Button>
+            <Button size="sm" onClick={() => setShowCreate(true)}>
+              <Plus className="h-4 w-4" />
+              <span>Create Shared Trip</span>
+            </Button>
+          </div>
         }
       />
 
@@ -120,10 +160,12 @@ export function SharedTripsPage() {
                 className="sw-card flex flex-wrap items-center justify-between gap-3 p-3.5"
               >
                 <div>
-                  <p className="text-sm font-semibold text-sw-text first-letter:uppercase">{inv.title}</p>
+                  <p className="text-sm font-semibold text-sw-text first-letter:uppercase">
+                    {inv.title}
+                  </p>
                   <p className="text-xs text-sw-muted">
-                    {inv.destination} &bull; {formatUtcToTimezone(inv.startDate, userTimezone)} &ndash;{' '}
-                    {formatUtcToTimezone(inv.endDate, userTimezone)}
+                    {inv.destination} &bull; {formatUtcToTimezone(inv.startDate, userTimezone)}{' '}
+                    &ndash; {formatUtcToTimezone(inv.endDate, userTimezone)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -150,32 +192,6 @@ export function SharedTripsPage() {
         </section>
       )}
 
-      {/* Join via Invite Token */}
-      <form
-        onSubmit={handleJoinToken}
-        className="sw-card flex flex-col gap-2 p-4 sm:flex-row sm:items-center"
-      >
-        <div className="relative flex-1">
-          <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-sw-muted" />
-          <input
-            type="text"
-            value={tokenInput}
-            onChange={(e) => setTokenInput(e.target.value)}
-            placeholder="Have an invite token? Paste it here to join a partner's trip..."
-            className="sw-input py-2 pl-10"
-          />
-        </div>
-        <Button
-          variant="secondary"
-          type="submit"
-          isLoading={joining}
-          disabled={!tokenInput.trim()}
-        >
-          Join Trip
-        </Button>
-      </form>
-      {joinError && <p className="text-xs text-rose-500">{joinError}</p>}
-
       {error && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-500">
           {error}
@@ -188,48 +204,27 @@ export function SharedTripsPage() {
         <EmptyState
           icon={Users}
           title="No shared trips yet"
-          description="Create a shared trip and invite your partner by email or secure link."
+          description="Create a shared trip to get a 6-digit invite code, or join a partner's trip with their code."
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {activeTrips.map((trip) => (
-            <Link
-              key={trip.id}
-              to={`/shared-trips/${trip.id}`}
-              className="sw-card-hover block p-4"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold text-sw-text first-letter:uppercase">{trip.title}</h3>
-                  <p className="mt-0.5 text-xs text-sw-muted">
-                    {trip.destination} &bull; {trip.memberCount} member
-                    {trip.memberCount === 1 ? '' : 's'}
-                  </p>
-                </div>
-                <Badge variant="purple" className="capitalize">
-                  {trip.role}
-                </Badge>
-              </div>
+        <div className="space-y-6">
+          {ongoingTrips.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-sw-text">
+                Active Shared Trips ({ongoingTrips.length})
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">{ongoingTrips.map(renderTripCard)}</div>
+            </section>
+          )}
 
-              <div className="mt-3 flex items-center justify-between border-t border-sw-border pt-2.5 text-xs">
-                <div>
-                  <span className="text-sw-muted">Total Spend: </span>
-                  <span className="font-semibold text-sw-text">
-                    {formatPaiseToINR(trip.totalTripExpensesPaise || 0)}
-                  </span>
-                </div>
-                <span
-                  className={`font-semibold ${
-                    trip.remainingSettlementPaise > 0 ? 'text-amber-500' : 'text-emerald-500'
-                  }`}
-                >
-                  {trip.remainingSettlementPaise > 0
-                    ? `To settle: ${formatPaiseToINR(trip.remainingSettlementPaise)}`
-                    : 'All settled'}
-                </span>
-              </div>
-            </Link>
-          ))}
+          {completedTrips.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-sw-muted">
+                Completed &amp; Settled Trips ({completedTrips.length})
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">{completedTrips.map(renderTripCard)}</div>
+            </section>
+          )}
         </div>
       )}
 
@@ -294,32 +289,18 @@ export function SharedTripsPage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-sw-text">
-                Trip Budget (₹, optional)
-              </label>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={budgetRupees}
-                onChange={(e) => setBudgetRupees(e.target.value)}
-                placeholder="10000"
-                className="sw-input py-2"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-sw-text">
-                Partner Email (optional)
-              </label>
-              <input
-                type="email"
-                value={partnerEmail}
-                onChange={(e) => setPartnerEmail(e.target.value)}
-                placeholder="partner@example.com"
-                className="sw-input py-2"
-              />
-            </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-sw-text">
+              Trip Budget (₹, optional)
+            </label>
+            <input
+              type="text"
+              inputMode="decimal"
+              value={budgetRupees}
+              onChange={(e) => setBudgetRupees(e.target.value)}
+              placeholder="10000"
+              className="sw-input py-2"
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
@@ -327,11 +308,20 @@ export function SharedTripsPage() {
               Cancel
             </Button>
             <Button type="submit" isLoading={creating}>
-              Create Trip
+              Create &amp; Generate Code
             </Button>
           </div>
         </form>
       </BottomSheet>
+
+      <JoinTripModal isOpen={showJoinModal} onClose={() => setShowJoinModal(false)} />
+
+      <InvitePartnerModal
+        isOpen={Boolean(inviteModalTrip)}
+        tripId={inviteModalTrip?.id}
+        tripTitle={inviteModalTrip?.title}
+        onClose={() => setInviteModalTrip(null)}
+      />
     </div>
   );
 }

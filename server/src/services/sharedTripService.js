@@ -1,16 +1,24 @@
 import crypto from 'node:crypto';
+import { env } from '../config/env.js';
 import { ERROR_CODES } from '../constants/httpStatus.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Settlement } from '../models/Settlement.js';
 import { SharedExpense } from '../models/SharedExpense.js';
 import { SharedTrip } from '../models/SharedTrip.js';
+import { TripInvitation } from '../models/TripInvitation.js';
 import { TripMember } from '../models/TripMember.js';
 import { User } from '../models/User.js';
+import {
+  emitTripEvent,
+  getTripPresenceSnapshot,
+  SHARED_TRIP_EVENTS,
+} from '../socket/socketServer.js';
 import {
   BadRequestError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  TooManyRequestsError,
 } from '../utils/AppError.js';
 import { runInTransaction } from '../utils/dbTransaction.js';
 import {
@@ -19,6 +27,57 @@ import {
   normalizeContributions,
 } from '../utils/splitCalculator.js';
 import { hashToken } from '../utils/token.js';
+
+const INVITE_CODE_TTL_MS = 10 * 60 * 1000;
+const MAX_JOIN_FAILED_ATTEMPTS = 5;
+const JOIN_LOCKOUT_MS = 15 * 60 * 1000;
+
+// In-memory brute-force lockout per userId: Map<userId, { count: number, lockedUntil: number }>
+const joinAttemptTracker = new Map();
+
+function hashInvitationCode(code) {
+  return crypto
+    .createHmac('sha256', env.JWT_REFRESH_SECRET)
+    .update(String(code).trim())
+    .digest('hex');
+}
+
+function generateSecureNumericCode(length = 6) {
+  const min = 10 ** (length - 1);
+  const max = 10 ** length;
+  return String(crypto.randomInt(min, max));
+}
+
+function assertJoinNotLocked(userId) {
+  const key = String(userId);
+  const entry = joinAttemptTracker.get(key);
+  if (!entry) return;
+  if (entry.lockedUntil && entry.lockedUntil > Date.now()) {
+    const minutesLeft = Math.ceil((entry.lockedUntil - Date.now()) / 60000);
+    throw new TooManyRequestsError(
+      `Too many failed invitation code attempts. Try again in ${minutesLeft} minute${minutesLeft === 1 ? '' : 's'}.`
+    );
+  }
+  if (entry.lockedUntil && entry.lockedUntil <= Date.now()) {
+    joinAttemptTracker.delete(key);
+  }
+}
+
+function recordFailedJoinAttempt(userId) {
+  const key = String(userId);
+  const prev = joinAttemptTracker.get(key) || { count: 0, lockedUntil: 0 };
+  const nextCount = prev.count + 1;
+  const lockedUntil = nextCount >= MAX_JOIN_FAILED_ATTEMPTS ? Date.now() + JOIN_LOCKOUT_MS : 0;
+  joinAttemptTracker.set(key, { count: nextCount, lockedUntil });
+}
+
+function clearJoinAttempts(userId) {
+  joinAttemptTracker.delete(String(userId));
+}
+
+export function resetJoinAttemptTracker() {
+  joinAttemptTracker.clear();
+}
 
 async function recordAuditLog(
   { sharedTripId, entityType, entityId, actorId, action, summary, metadata = {} },
@@ -59,7 +118,7 @@ async function getActiveMembersWithUsers(tripId) {
   const members = await TripMember.find({
     sharedTripId: tripId,
     status: 'active',
-  }).populate('userId', 'name email');
+  }).populate('userId', 'name email avatarUrl');
 
   return members.map((m) => {
     const obj = typeof m.toJSON === 'function' ? m.toJSON() : { ...m };
@@ -67,10 +126,12 @@ async function getActiveMembersWithUsers(tripId) {
     return {
       id: obj.id || obj._id?.toString(),
       userId: userObj ? userObj.id || userObj._id?.toString() : String(obj.userId),
-      name: userObj?.name || obj.invitedEmail,
-      email: userObj?.email || obj.invitedEmail,
+      name: userObj?.name || obj.invitedEmail || 'Partner',
+      email: userObj?.email || obj.invitedEmail || '',
+      avatarUrl: userObj?.avatarUrl || null,
       role: obj.role,
       status: obj.status,
+      joinedAt: obj.joinedAt || obj.respondedAt || obj.createdAt || null,
     };
   });
 }
@@ -122,7 +183,7 @@ export async function listUserSharedTrips(userId) {
       ? await Promise.all([
           TripMember.find({ sharedTripId: { $in: activeTripIds }, status: 'active' }).populate(
             'userId',
-            'name email'
+            'name email avatarUrl'
           ),
           SharedExpense.find({ sharedTripId: { $in: activeTripIds }, isDeleted: false }),
           Settlement.find({ sharedTripId: { $in: activeTripIds }, isDeleted: false }),
@@ -138,8 +199,9 @@ export async function listUserSharedTrips(userId) {
     list.push({
       id: obj.id || obj._id?.toString(),
       userId: userObj ? userObj.id || userObj._id?.toString() : String(obj.userId),
-      name: userObj?.name || obj.invitedEmail,
-      email: userObj?.email || obj.invitedEmail,
+      name: userObj?.name || obj.invitedEmail || 'Partner',
+      email: userObj?.email || obj.invitedEmail || '',
+      avatarUrl: userObj?.avatarUrl || null,
       role: obj.role,
       status: obj.status,
     });
@@ -222,13 +284,14 @@ export async function createSharedTrip(userId, userEmail, payload) {
           }),
         ]);
 
-    const ownerMemberPayload = {
+      const ownerMemberPayload = {
       sharedTripId: trip._id,
       userId,
       invitedEmail: userEmail,
       role: 'owner',
       status: 'active',
       invitedBy: userId,
+      joinedAt: new Date(),
       respondedAt: new Date(),
     };
     if (session) {
@@ -399,6 +462,269 @@ export async function joinByInviteToken(userId, userEmail, rawInviteToken) {
   });
 }
 
+export async function createInvitationCode(
+  userId,
+  tripId,
+  { codeLength = 6, expiresInMinutes = 10 } = {}
+) {
+  const { trip } = await getTripAndAssertMember(tripId, userId, { requireOwner: true });
+
+  const normalizedLength = Math.min(6, Math.max(4, Number(codeLength) || 6));
+  const ttlMs = Math.max(1, Number(expiresInMinutes) || 10) * 60 * 1000;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ttlMs);
+
+  let code = null;
+  let codeHash = null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate = generateSecureNumericCode(normalizedLength);
+    const candidateHash = hashInvitationCode(candidate);
+    const collision = await TripInvitation.findOne({
+      codeHash: candidateHash,
+      status: 'ACTIVE',
+      expiresAt: { $gt: now },
+    }).select('_id');
+    if (!collision) {
+      code = candidate;
+      codeHash = candidateHash;
+      break;
+    }
+  }
+
+  if (!code || !codeHash) {
+    throw new ConflictError('Unable to generate a unique invitation code. Please try again.');
+  }
+
+  // Revoke any existing active codes for this trip so only one active code exists at a time
+  await TripInvitation.updateMany(
+    { sharedTripId: trip._id, status: 'ACTIVE' },
+    { $set: { status: 'REVOKED', revokedAt: now } }
+  );
+
+  const invitation = await TripInvitation.create({
+    sharedTripId: trip._id,
+    invitedBy: userId,
+    codeHash,
+    codeLength: normalizedLength,
+    expiresAt,
+    status: 'ACTIVE',
+  });
+
+  await recordAuditLog({
+    sharedTripId: trip._id,
+    entityType: 'trip_invitation',
+    entityId: invitation._id,
+    actorId: userId,
+    action: 'INVITE_CODE_GENERATED',
+    summary: `Generated ${normalizedLength}-digit partner invitation code`,
+    metadata: { codeLength: normalizedLength, expiresAt },
+  });
+
+  return {
+    id: invitation._id.toString(),
+    sharedTripId: trip._id.toString(),
+    tripTitle: trip.title,
+    code,
+    codeLength: normalizedLength,
+    expiresAt: invitation.expiresAt,
+    status: invitation.status,
+    createdAt: invitation.createdAt,
+  };
+}
+
+export async function getActiveInvitation(userId, tripId) {
+  const { trip } = await getTripAndAssertMember(tripId, userId, { requireOwner: true });
+  const now = new Date();
+
+  await TripInvitation.updateMany(
+    { sharedTripId: trip._id, status: 'ACTIVE', expiresAt: { $lte: now } },
+    { $set: { status: 'EXPIRED' } }
+  );
+
+  const active = await TripInvitation.findOne({
+    sharedTripId: trip._id,
+    status: 'ACTIVE',
+    expiresAt: { $gt: now },
+  }).sort({ createdAt: -1 });
+
+  return active ? active.toJSON() : null;
+}
+
+export async function revokeInvitation(userId, tripId, invitationId) {
+  const { trip } = await getTripAndAssertMember(tripId, userId, { requireOwner: true });
+  const invitation = await TripInvitation.findOne({
+    _id: invitationId,
+    sharedTripId: trip._id,
+  });
+
+  if (!invitation) {
+    throw new NotFoundError('Invitation not found');
+  }
+
+  if (invitation.status === 'USED') {
+    throw new ConflictError('Cannot revoke an invitation that has already been redeemed');
+  }
+
+  if (invitation.status !== 'REVOKED') {
+    invitation.status = 'REVOKED';
+    invitation.revokedAt = new Date();
+    await invitation.save();
+
+    await recordAuditLog({
+      sharedTripId: trip._id,
+      entityType: 'trip_invitation',
+      entityId: invitation._id,
+      actorId: userId,
+      action: 'INVITE_CODE_REVOKED',
+      summary: 'Revoked partner invitation code',
+    });
+  }
+
+  return invitation.toJSON();
+}
+
+export async function joinByInvitationCode(userId, userEmail, rawCode) {
+  assertJoinNotLocked(userId);
+
+  const normalizedCode = String(rawCode || '').trim();
+  if (!/^\d{4,6}$/.test(normalizedCode)) {
+    recordFailedJoinAttempt(userId);
+    throw new BadRequestError('Invitation code must be 4 to 6 numeric digits');
+  }
+
+  const codeHash = hashInvitationCode(normalizedCode);
+
+  const result = await runInTransaction(async (session) => {
+    const now = new Date();
+    const invitationQuery = TripInvitation.findOne({ codeHash }).sort({ createdAt: -1 });
+    if (session) invitationQuery.session(session);
+    const invitation = await invitationQuery;
+
+    if (!invitation || invitation.status !== 'ACTIVE') {
+      recordFailedJoinAttempt(userId);
+      throw new BadRequestError('Invalid, expired, or revoked invitation code');
+    }
+
+    if (invitation.expiresAt.getTime() <= now.getTime()) {
+      invitation.status = 'EXPIRED';
+      await invitation.save(session ? { session } : undefined);
+      recordFailedJoinAttempt(userId);
+      throw new BadRequestError('Invalid, expired, or revoked invitation code');
+    }
+
+    const tripQuery = SharedTrip.findOne({ _id: invitation.sharedTripId, isDeleted: false });
+    if (session) tripQuery.session(session);
+    const trip = await tripQuery;
+
+    if (!trip) {
+      recordFailedJoinAttempt(userId);
+      throw new BadRequestError('Invalid, expired, or revoked invitation code');
+    }
+
+    const existingQuery = TripMember.findOne({ sharedTripId: trip._id, userId });
+    if (session) existingQuery.session(session);
+    const existing = await existingQuery;
+
+    if (existing && existing.status === 'active') {
+      throw new ConflictError('You have already joined this shared trip');
+    }
+
+    const activeCountQuery = TripMember.countDocuments({
+      sharedTripId: trip._id,
+      status: 'active',
+    });
+    if (session) activeCountQuery.session(session);
+    const activeCount = await activeCountQuery;
+
+    if (activeCount >= (trip.maxMembers || 10)) {
+      throw new BadRequestError('This shared trip has reached its member capacity');
+    }
+
+    const consumed = await TripInvitation.findOneAndUpdate(
+      {
+        _id: invitation._id,
+        status: 'ACTIVE',
+        expiresAt: { $gt: now },
+      },
+      {
+        $set: {
+          status: 'USED',
+          usedBy: userId,
+          usedAt: now,
+        },
+      },
+      { new: true, session: session || undefined }
+    );
+
+    if (!consumed) {
+      throw new ConflictError('This invitation code has already been redeemed or expired');
+    }
+
+    if (existing) {
+      existing.status = 'active';
+      existing.role = existing.role || 'partner';
+      existing.invitedEmail = userEmail || existing.invitedEmail || '';
+      existing.joinedAt = now;
+      existing.respondedAt = now;
+      await existing.save(session ? { session } : undefined);
+    } else {
+      const memberPayload = {
+        sharedTripId: trip._id,
+        userId,
+        invitedEmail: userEmail || '',
+        role: 'partner',
+        status: 'active',
+        invitedBy: invitation.invitedBy,
+        joinedAt: now,
+        respondedAt: now,
+      };
+      if (session) {
+        await TripMember.create([memberPayload], { session });
+      } else {
+        await TripMember.create(memberPayload);
+      }
+    }
+
+    await recordAuditLog(
+      {
+        sharedTripId: trip._id,
+        entityType: 'trip_member',
+        entityId: userId,
+        actorId: userId,
+        action: 'JOIN_BY_CODE',
+        summary: `${userEmail || 'Partner'} joined shared trip via invitation code`,
+      },
+      session
+    );
+
+    return trip.toJSON();
+  });
+
+  clearJoinAttempts(userId);
+
+  const members = await getActiveMembersWithUsers(result.id);
+  emitTripEvent(result.id, SHARED_TRIP_EVENTS.TRIP_MEMBER_JOINED, {
+    entityId: userId,
+    action: 'MEMBER_JOINED',
+    data: { trip: result, members },
+    actorId: userId,
+  });
+
+  return {
+    trip: result,
+    members,
+  };
+}
+
+export async function listTripMembers(userId, tripId) {
+  await getTripAndAssertMember(tripId, userId);
+  const members = await getActiveMembersWithUsers(tripId);
+  return {
+    members,
+    presence: getTripPresenceSnapshot(tripId),
+  };
+}
+
 export async function respondToInvitation(userId, userEmail, tripId, action) {
   const trip = await SharedTrip.findOne({ _id: tripId, isDeleted: false });
   if (!trip) {
@@ -456,6 +782,7 @@ export async function getSharedTripDashboard(userId, tripId) {
   return {
     trip: trip.toJSON(),
     members,
+    presence: getTripPresenceSnapshot(trip._id),
     pendingMembers: pendingMembers.map((p) => ({
       id: p._id ? p._id.toString() : p.id,
       email: p.invitedEmail,
@@ -476,6 +803,15 @@ export async function getSharedTripDashboard(userId, tripId) {
   };
 }
 
+async function recomputeSummaryForTrip(tripId, existingMembers = null) {
+  const [members, expenses, settlements] = await Promise.all([
+    existingMembers ? Promise.resolve(existingMembers) : getActiveMembersWithUsers(tripId),
+    SharedExpense.find({ sharedTripId: tripId, isDeleted: false }),
+    Settlement.find({ sharedTripId: tripId, isDeleted: false }),
+  ]);
+  return computeSharedTripBalances({ members, expenses, settlements });
+}
+
 export async function updateSharedTrip(userId, tripId, payload) {
   const { trip } = await getTripAndAssertMember(tripId, userId, { requireOwner: true });
 
@@ -484,6 +820,9 @@ export async function updateSharedTrip(userId, tripId, payload) {
   if (nextEnd < nextStart) {
     throw new BadRequestError('End date cannot be before start date');
   }
+
+  const budgetChanged =
+    payload.budgetPaise !== undefined && payload.budgetPaise !== trip.budgetPaise;
 
   if (payload.title !== undefined) trip.title = payload.title;
   if (payload.destination !== undefined) trip.destination = payload.destination;
@@ -503,7 +842,24 @@ export async function updateSharedTrip(userId, tripId, payload) {
     summary: `Updated shared trip "${trip.title}"`,
   });
 
-  return trip.toJSON();
+  const tripDto = trip.toJSON();
+  emitTripEvent(trip._id, SHARED_TRIP_EVENTS.TRIP_UPDATED, {
+    entityId: trip._id,
+    action: 'UPDATED',
+    data: { trip: tripDto },
+    actorId: userId,
+  });
+
+  if (budgetChanged) {
+    emitTripEvent(trip._id, SHARED_TRIP_EVENTS.BUDGET_UPDATED, {
+      entityId: trip._id,
+      action: 'BUDGET_UPDATED',
+      data: { budgetPaise: tripDto.budgetPaise, trip: tripDto },
+      actorId: userId,
+    });
+  }
+
+  return tripDto;
 }
 
 export async function deleteSharedTrip(userId, tripId) {
@@ -517,6 +873,12 @@ export async function deleteSharedTrip(userId, tripId) {
     actorId: userId,
     action: 'DELETE',
     summary: `Deleted shared trip "${trip.title}"`,
+  });
+  emitTripEvent(trip._id, SHARED_TRIP_EVENTS.TRIP_DELETED, {
+    entityId: trip._id,
+    action: 'DELETED',
+    data: { tripId: trip._id.toString() },
+    actorId: userId,
   });
   return { id: trip._id.toString() };
 }
@@ -551,7 +913,7 @@ export async function createSharedExpense(userId, tripId, payload) {
     splitInputs: payload.splits,
   });
 
-  return runInTransaction(async (session) => {
+  const createdExpense = await runInTransaction(async (session) => {
     const expensePayload = {
       sharedTripId: tripId,
       title: payload.title,
@@ -591,6 +953,16 @@ export async function createSharedExpense(userId, tripId, payload) {
 
     return formatSharedExpenseDto(expense, userMap);
   });
+
+  const summary = await recomputeSummaryForTrip(tripId, members);
+  emitTripEvent(tripId, SHARED_TRIP_EVENTS.EXPENSE_CREATED, {
+    entityId: createdExpense.id,
+    action: 'CREATED',
+    data: { expense: createdExpense, summary },
+    actorId: userId,
+  });
+
+  return createdExpense;
 }
 
 export async function updateSharedExpense(userId, tripId, expenseId, payload) {
@@ -670,7 +1042,16 @@ export async function updateSharedExpense(userId, tripId, expenseId, payload) {
     metadata: { totalAmountPaise: expense.totalAmountPaise, splitType: expense.splitType },
   });
 
-  return formatSharedExpenseDto(expense, userMap);
+  const updatedExpense = formatSharedExpenseDto(expense, userMap);
+  const summary = await recomputeSummaryForTrip(tripId, members);
+  emitTripEvent(tripId, SHARED_TRIP_EVENTS.EXPENSE_UPDATED, {
+    entityId: updatedExpense.id,
+    action: 'UPDATED',
+    data: { expense: updatedExpense, summary },
+    actorId: userId,
+  });
+
+  return updatedExpense;
 }
 
 export async function deleteSharedExpense(userId, tripId, expenseId) {
@@ -702,6 +1083,14 @@ export async function deleteSharedExpense(userId, tripId, expenseId) {
     action: 'DELETE',
     summary: `Deleted shared expense "${expense.title}"`,
     metadata: { totalAmountPaise: expense.totalAmountPaise },
+  });
+
+  const summary = await recomputeSummaryForTrip(tripId);
+  emitTripEvent(tripId, SHARED_TRIP_EVENTS.EXPENSE_DELETED, {
+    entityId: expense._id,
+    action: 'DELETED',
+    data: { expenseId: expense._id.toString(), summary },
+    actorId: userId,
   });
 
   return { id: expense._id.toString() };
@@ -784,7 +1173,7 @@ export async function recordSettlement(userId, tripId, payload, headerIdempotenc
     );
   }
 
-  return runInTransaction(async (session) => {
+  const createdSettlement = await runInTransaction(async (session) => {
     const settlementPayload = {
       sharedTripId: tripId,
       fromUserId: payload.fromUserId,
@@ -821,4 +1210,24 @@ export async function recordSettlement(userId, tripId, payload, headerIdempotenc
 
     return settlement.toJSON();
   });
+
+  const userMap = new Map(members.map((m) => [m.userId, m]));
+  const enrichedSettlement = {
+    ...createdSettlement,
+    fromUser: userMap.get(String(createdSettlement.fromUserId)) || {
+      userId: String(createdSettlement.fromUserId),
+    },
+    toUser: userMap.get(String(createdSettlement.toUserId)) || {
+      userId: String(createdSettlement.toUserId),
+    },
+  };
+  const summary = await recomputeSummaryForTrip(tripId, members);
+  emitTripEvent(tripId, SHARED_TRIP_EVENTS.SETTLEMENT_CREATED, {
+    entityId: createdSettlement.id,
+    action: 'CREATED',
+    data: { settlement: enrichedSettlement, summary },
+    actorId: userId,
+  });
+
+  return createdSettlement;
 }

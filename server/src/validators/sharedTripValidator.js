@@ -158,3 +158,33 @@ export const createSettlementSchema = {
       path: ['toUserId'],
     }),
 };
+
+export const createInvitationCodeSchema = {
+  params: sharedTripIdParamSchema.params,
+  body: z
+    .object({
+      codeLength: z.number().int().min(4).max(6).optional().default(6),
+      expiresInMinutes: z.number().int().min(1).max(60).optional().default(10),
+    })
+    .strict(),
+};
+
+export const revokeInvitationParamSchema = {
+  params: z
+    .object({
+      tripId: objectIdSchema,
+      invitationId: objectIdSchema,
+    })
+    .strict(),
+};
+
+export const joinByCodeSchema = {
+  body: z
+    .object({
+      code: z
+        .string()
+        .trim()
+        .regex(/^\d{4,6}$/, 'Invitation code must be 4 to 6 numeric digits'),
+    })
+    .strict(),
+};

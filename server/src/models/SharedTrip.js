@@ -39,6 +39,12 @@ const sharedTripSchema = new mongoose.Schema(
         message: 'budgetPaise must be an integer',
       },
     },
+    maxMembers: {
+      type: Number,
+      default: 10,
+      min: 2,
+      max: 50,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

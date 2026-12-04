@@ -5,45 +5,134 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Radio,
   Trash2,
   UserPlus,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { InvitePartnerModal } from '../components/shared/InvitePartnerModal';
 import { SettlementModal } from '../components/shared/SettlementModal';
 import { SharedExpenseModal } from '../components/shared/SharedExpenseModal';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Tabs } from '../components/ui/Tabs';
+import { connectSharedTripSocket } from '../services/socketClient';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSharedTripStore } from '../store/useSharedTripStore';
 import { formatUtcDateTime, formatUtcToTimezone } from '../utils/dateUtils';
 import { formatPaiseToINR } from '../utils/formatCurrency';
 
+const SOCKET_EVENTS = [
+  'trip:updated',
+  'trip:member-joined',
+  'trip:member-left',
+  'trip:deleted',
+  'expense:created',
+  'expense:updated',
+  'expense:deleted',
+  'settlement:created',
+  'settlement:updated',
+  'budget:updated',
+  'member:online',
+  'member:offline',
+  'member:presence-updated',
+];
+
 export function SharedTripDetailPage() {
   const { tripId } = useParams();
+  const navigate = useNavigate();
   const currentUser = useAuthStore((state) => state.user);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const userTimezone = currentUser?.timezone || 'Asia/Kolkata';
 
   const {
     dashboard,
+    socketConnected,
+    presenceByTrip,
     isDetailLoading,
     error,
     fetchDashboard,
     removeSharedExpense,
+    setSocketConnected,
+    setPresenceForTrip,
+    applySocketEvent,
   } = useSharedTripStore();
 
   const [activeTab, setActiveTab] = useState('expenses');
   const [showInvite, setShowInvite] = useState(false);
   const [expenseModal, setExpenseModal] = useState({ isOpen: false, expense: null });
   const [settlementTarget, setSettlementTarget] = useState(null);
+  const hasConnectedOnceRef = useRef(false);
 
   useEffect(() => {
     if (tripId) {
       fetchDashboard(tripId);
     }
   }, [tripId, fetchDashboard]);
+
+  useEffect(() => {
+    if (!tripId || !accessToken) return undefined;
+    const socket = connectSharedTripSocket(accessToken);
+    if (!socket) return undefined;
+
+    const joinRoom = () => {
+      socket.emit('trip:join-room', { sharedTripId: tripId }, (ack) => {
+        if (ack?.ok && ack.presence) {
+          setPresenceForTrip(tripId, ack.presence);
+        }
+      });
+    };
+
+    const handleConnect = () => {
+      setSocketConnected(true);
+      joinRoom();
+      if (hasConnectedOnceRef.current) {
+        fetchDashboard(tripId);
+      }
+      hasConnectedOnceRef.current = true;
+    };
+
+    const handleDisconnect = () => {
+      setSocketConnected(false);
+    };
+
+    const eventHandlers = SOCKET_EVENTS.map((eventName) => {
+      const handler = (payload) => {
+        if (eventName === 'trip:deleted' && String(payload?.sharedTripId) === String(tripId)) {
+          navigate('/shared-trips');
+          return;
+        }
+        applySocketEvent(eventName, payload);
+      };
+      socket.on(eventName, handler);
+      return [eventName, handler];
+    });
+
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+
+    if (socket.connected) {
+      handleConnect();
+    }
+
+    return () => {
+      socket.emit('trip:leave-room', { sharedTripId: tripId });
+      socket.off('connect', handleConnect);
+      socket.off('disconnect', handleDisconnect);
+      for (const [eventName, handler] of eventHandlers) {
+        socket.off(eventName, handler);
+      }
+    };
+  }, [
+    tripId,
+    accessToken,
+    fetchDashboard,
+    navigate,
+    setSocketConnected,
+    setPresenceForTrip,
+    applySocketEvent,
+  ]);
 
   if (isDetailLoading && !dashboard) {
     return (
@@ -70,16 +159,32 @@ export function SharedTripDetailPage() {
 
   const { trip, members, pendingMembers, summary, expenses, settlements, auditLogs } = dashboard;
   const isOwner = String(trip.createdBy) === String(currentUser?.id);
+  const tripPresence = presenceByTrip[String(tripId)] || {};
+  const remainingBudgetPaise =
+    trip.budgetPaise > 0 ? trip.budgetPaise - (summary.totalTripExpensesPaise || 0) : null;
 
   return (
     <div className="space-y-5 pb-20 sm:pb-6">
-      <Link
-        to="/shared-trips"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-sw-muted hover:text-sw-primary"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>Back to Shared Trips</span>
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          to="/shared-trips"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-sw-muted hover:text-sw-primary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Shared Trips</span>
+        </Link>
+
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+            socketConnected
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+              : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300'
+          }`}
+        >
+          <Radio className={`h-3 w-3 ${socketConnected ? 'animate-pulse' : ''}`} />
+          <span>{socketConnected ? 'Live' : 'Reconnecting...'}</span>
+        </span>
+      </div>
 
       {/* Header */}
       <div className="sw-card p-5">
@@ -107,6 +212,50 @@ export function SharedTripDetailPage() {
           </div>
         </div>
 
+        {/* Real-time Member Presence */}
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-sw-border/70 pt-3">
+          {members.map((member) => {
+            const p = tripPresence[String(member.userId)];
+            const isOnline = Boolean(p?.online) || (String(member.userId) === String(currentUser?.id) && socketConnected);
+            const initial = (member.name || 'P').charAt(0).toUpperCase();
+            return (
+              <div
+                key={member.userId}
+                className="flex items-center gap-2 rounded-full border border-sw-border bg-sw-elevated/80 px-3 py-1 text-xs"
+              >
+                {member.avatarUrl ? (
+                  <img
+                    src={member.avatarUrl}
+                    alt={member.name}
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-violet-600 text-[10px] font-bold text-white">
+                    {initial}
+                  </span>
+                )}
+                <span className="font-medium text-sw-text">{member.name}</span>
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                    isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-sw-muted'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      isOnline ? 'bg-emerald-500' : 'bg-sw-muted/50'
+                    }`}
+                  />
+                  {isOnline
+                    ? 'Online'
+                    : p?.lastActiveAt
+                      ? `Offline (${formatUtcDateTime(p.lastActiveAt, userTimezone)})`
+                      : 'Offline'}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
         {pendingMembers?.length > 0 && (
           <p className="mt-2 text-xs text-amber-500">
             Pending invite: {pendingMembers.map((p) => p.email).join(', ')}
@@ -121,7 +270,26 @@ export function SharedTripDetailPage() {
           <p className="mt-2 text-2xl font-bold text-sw-text">
             {formatPaiseToINR(summary.totalTripExpensesPaise)}
           </p>
-          <p className="mt-1 text-[11px] text-sw-muted">{expenses.length} recorded entries</p>
+          <p className="mt-1 text-[11px] text-sw-muted">
+            {expenses.length} recorded entries
+            {remainingBudgetPaise !== null && (
+              <>
+                {' '}
+                &bull;{' '}
+                <span
+                  className={
+                    remainingBudgetPaise < 0
+                      ? 'font-semibold text-rose-500'
+                      : 'font-semibold text-emerald-500'
+                  }
+                >
+                  {remainingBudgetPaise >= 0
+                    ? `${formatPaiseToINR(remainingBudgetPaise)} budget left`
+                    : `Over by ${formatPaiseToINR(Math.abs(remainingBudgetPaise))}`}
+                </span>
+              </>
+            )}
+          </p>
         </div>
 
         <div className="sw-card p-4">
@@ -344,6 +512,7 @@ export function SharedTripDetailPage() {
       <InvitePartnerModal
         isOpen={showInvite}
         tripId={tripId}
+        tripTitle={trip.title}
         onClose={() => setShowInvite(false)}
       />
 

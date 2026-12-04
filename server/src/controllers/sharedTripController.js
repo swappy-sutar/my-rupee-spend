@@ -141,3 +141,55 @@ export const createSettlement = asyncHandler(async (req, res) => {
     data: settlement,
   });
 });
+
+export const createInvitationCode = asyncHandler(async (req, res) => {
+  const invitation = await sharedTripService.createInvitationCode(
+    req.user.id,
+    req.params.tripId,
+    req.body
+  );
+  return sendCreated(res, {
+    message: 'Invitation code generated successfully',
+    data: invitation,
+  });
+});
+
+export const getActiveInvitation = asyncHandler(async (req, res) => {
+  const invitation = await sharedTripService.getActiveInvitation(req.user.id, req.params.tripId);
+  return sendSuccess(res, {
+    message: 'Active invitation fetched successfully',
+    data: invitation,
+  });
+});
+
+export const revokeInvitation = asyncHandler(async (req, res) => {
+  const invitation = await sharedTripService.revokeInvitation(
+    req.user.id,
+    req.params.tripId,
+    req.params.invitationId
+  );
+  return sendSuccess(res, {
+    message: 'Invitation revoked successfully',
+    data: invitation,
+  });
+});
+
+export const joinByCode = asyncHandler(async (req, res) => {
+  const result = await sharedTripService.joinByInvitationCode(
+    req.user.id,
+    req.user.email,
+    req.body.code
+  );
+  return sendSuccess(res, {
+    message: 'Joined shared trip successfully',
+    data: result,
+  });
+});
+
+export const listMembers = asyncHandler(async (req, res) => {
+  const data = await sharedTripService.listTripMembers(req.user.id, req.params.tripId);
+  return sendSuccess(res, {
+    message: 'Trip members fetched successfully',
+    data,
+  });
+});

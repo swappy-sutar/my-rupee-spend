@@ -52,3 +52,9 @@ export class ValidationError extends AppError {
     super(message, HTTP_STATUS.UNPROCESSABLE_ENTITY, ERROR_CODES.VALIDATION_ERROR, details);
   }
 }
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = 'Too many attempts. Please try again later.') {
+    super(message, 429, 'TOO_MANY_REQUESTS');
+  }
+}
