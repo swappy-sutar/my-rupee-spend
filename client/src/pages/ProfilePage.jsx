@@ -193,11 +193,14 @@ export function ProfilePage() {
         </button>
       </div>
 
-      {/* App Version & Footer Info */}
-      <div className="flex flex-col items-center gap-1 pt-2 text-center">
+      {/* App Version & Footer Info (fixed bottom center on mobile) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-10 flex flex-col items-center gap-1 text-center lg:static lg:pt-4">
         <BrandLogo size="sm" subtitle="Personal & Couple Finance" />
         <p className="text-[11px] text-sw-muted">
           App Version 1.0.0 &bull; Encrypted Private Vault
+        </p>
+        <p className="text-[11px] text-sw-muted">
+          {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
         </p>
       </div>
 

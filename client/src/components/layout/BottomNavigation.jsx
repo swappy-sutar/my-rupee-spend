@@ -16,6 +16,7 @@ export function BottomNavigation({ onQuickAdd }) {
     pathname === '/intimacy/new' || /^\/intimacy\/records\/[^/]+\/edit/.test(pathname);
   const isMenstrual = pathname.startsWith('/menstrual-tracker');
   const isMenstrualForm = pathname === '/menstrual-tracker/log-period';
+  const isProfile = pathname.startsWith('/profile');
 
   return (
     <>
@@ -45,7 +46,7 @@ export function BottomNavigation({ onQuickAdd }) {
         </Link>
       )}
 
-      {!isIntimacy && !isMenstrual && (
+      {!isIntimacy && !isMenstrual && !isProfile && (
         <button
           type="button"
           onClick={onQuickAdd}
