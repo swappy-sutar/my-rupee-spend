@@ -34,6 +34,10 @@ export function toggleIntimacySharing(id, payload) {
   return apiClient.patch(`/intimacy/records/${id}/sharing`, payload);
 }
 
+export function submitIntimacyPartnerReview(id, payload) {
+  return apiClient.patch(`/intimacy/records/${id}/review`, payload);
+}
+
 export function getIntimacyCalendar({ month, year }) {
   return apiClient.get('/intimacy/calendar', { params: { month, year } });
 }

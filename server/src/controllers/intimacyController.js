@@ -102,3 +102,15 @@ export const deleteAllPersonalRecords = asyncHandler(async (req, res) => {
     data,
   });
 });
+
+export const submitPartnerReview = asyncHandler(async (req, res) => {
+  const record = await intimacyService.submitPartnerReview(
+    req.user.id,
+    req.params.id,
+    req.body
+  );
+  return sendSuccess(res, {
+    message: 'Partner review saved',
+    data: record,
+  });
+});

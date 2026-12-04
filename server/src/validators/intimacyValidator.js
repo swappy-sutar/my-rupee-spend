@@ -123,3 +123,17 @@ export const updateIntimacyConsentSchema = {
     })
     .strict(),
 };
+
+export const submitPartnerReviewSchema = {
+  params: intimacyRecordIdParamSchema.params,
+  body: z
+    .object({
+      rating: z.number().int().min(1).max(5).nullable().optional(),
+      note: z.string().trim().max(1000).nullable().optional(),
+    })
+    .strict()
+    .refine(
+      (b) => (b.rating !== null && b.rating !== undefined) || Boolean(b.note && b.note.trim()),
+      { message: 'Provide a rating or a short review note' }
+    ),
+};

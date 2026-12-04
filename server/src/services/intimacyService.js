@@ -119,6 +119,14 @@ function serializeRecord(doc, currentUserId, partnerMap = new Map()) {
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     visibility: doc.visibility || 'private',
     sharingConsent: doc.sharingConsent || { sharedAt: null, revokedAt: null },
+    partnerReview:
+      doc.partnerReview && (doc.partnerReview.rating || doc.partnerReview.noteEncrypted)
+        ? {
+            rating: doc.partnerReview.rating ?? null,
+            note: decryptText(doc.partnerReview.noteEncrypted),
+            reviewedAt: doc.partnerReview.reviewedAt || null,
+          }
+        : null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -886,4 +894,49 @@ export async function deleteAllPersonalRecords(userId) {
   }
 
   return { deletedCount: result.deletedCount || 0 };
+}
+
+export async function submitPartnerReview(userId, recordId, { rating, note }) {
+  const doc = await IntimacyRecord.findById(recordId);
+  if (!doc) {
+    throw new NotFoundError('Intimacy record not found');
+  }
+  if (doc.visibility !== 'shared' || String(doc.partnerId) !== String(userId)) {
+    throw new ForbiddenError('Only the invited partner on a shared record can submit a review');
+  }
+
+  const pairKey = makePairKey(doc.ownerId, userId);
+  await verifyActivePartner(userId, doc.ownerId);
+  const { bothEnabled } = await getConsentPairStatus(pairKey);
+  if (!bothEnabled) {
+    throw new ForbiddenError('Mutual partner consent is required to review shared records');
+  }
+
+  doc.partnerReview = {
+    rating: rating ?? doc.partnerReview?.rating ?? null,
+    noteEncrypted:
+      note !== undefined ? encryptText(note) : doc.partnerReview?.noteEncrypted || null,
+    reviewedBy: toObjectId(userId),
+    reviewedAt: new Date(),
+  };
+
+  await doc.save();
+
+  await writeAuditLog({
+    actorId: userId,
+    pairKey,
+    recordId: doc._id,
+    action: 'PARTNER_REVIEW_ADDED',
+  });
+
+  emitIntimacyEvent(doc.ownerId, INTIMACY_EVENTS.RECORD_UPDATED, {
+    recordId: doc._id,
+    action: 'REVIEWED',
+    visibility: 'shared',
+    actorId: userId,
+  });
+
+  const plain = doc.toObject();
+  const userMap = await loadUserSummaryMap([plain]);
+  return serializeRecord(plain, userId, userMap);
 }

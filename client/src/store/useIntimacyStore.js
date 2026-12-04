@@ -135,6 +135,16 @@ export const useIntimacyStore = create((set, get) => ({
     return updated;
   },
 
+  submitPartnerReview: async (id, payload) => {
+    const res = await intimacyService.submitIntimacyPartnerReview(id, payload);
+    const updated = res.data;
+    set((state) => ({
+      records: state.records.map((r) => (r.id === id ? updated : r)),
+      currentRecord: state.currentRecord?.id === id ? updated : state.currentRecord,
+    }));
+    return updated;
+  },
+
   fetchCalendar: async ({ month, year }) => {
     set({ isLoadingCalendar: true, error: null });
     try {

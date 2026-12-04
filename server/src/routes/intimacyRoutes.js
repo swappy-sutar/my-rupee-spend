@@ -9,6 +9,7 @@ import {
   intimacyRecordIdParamSchema,
   intimacyStatisticsSchema,
   listIntimacyRecordsSchema,
+  submitPartnerReviewSchema,
   toggleIntimacySharingSchema,
   updateIntimacyConsentSchema,
   updateIntimacyRecordSchema,
@@ -28,6 +29,11 @@ router.patch(
   '/records/:id/sharing',
   validate(toggleIntimacySharingSchema),
   intimacyController.toggleSharing
+);
+router.patch(
+  '/records/:id/review',
+  validate(submitPartnerReviewSchema),
+  intimacyController.submitPartnerReview
 );
 
 router.get('/calendar', validate(intimacyCalendarSchema), intimacyController.getCalendar);

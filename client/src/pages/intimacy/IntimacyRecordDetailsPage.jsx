@@ -4,12 +4,12 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Heart,
   Lock,
   MapPin,
   Pencil,
   ShieldCheck,
   Sparkles,
-  Star,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -30,6 +30,14 @@ import { useIntimacyStore } from '../../store/useIntimacyStore';
 import { useToastStore } from '../../store/useToastStore';
 import { formatUtcTime, formatUtcToTimezone } from '../../utils/dateUtils';
 
+const MOOD_LABELS = {
+  1: 'Sweet & Quick',
+  2: 'Cozy Vibes',
+  3: 'Sparks Flying ✨',
+  4: 'Hot & Steamy 🔥',
+  5: 'Unforgettable Night 💜',
+};
+
 export function IntimacyRecordDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -46,6 +54,8 @@ export function IntimacyRecordDetailsPage() {
     fetchPrivacySettings,
     deleteRecord,
     toggleSharing,
+    submitPartnerReview,
+    subscribeRealtime,
   } = useIntimacyStore();
 
   const [revealed, setRevealed] = useState(!privacyPrefs.lockSensitiveRecords);
@@ -53,11 +63,26 @@ export function IntimacyRecordDetailsPage() {
   const [confirmShareOpen, setConfirmShareOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [togglingShare, setTogglingShare] = useState(false);
+  const [reviewRating, setReviewRating] = useState(null);
+  const [reviewNote, setReviewNote] = useState('');
+  const [savingReview, setSavingReview] = useState(false);
 
   useEffect(() => {
     fetchRecordById(id);
     fetchPrivacySettings();
-  }, [id, fetchRecordById, fetchPrivacySettings]);
+    const unsub = subscribeRealtime(() => fetchRecordById(id));
+    return () => unsub();
+  }, [id, fetchRecordById, fetchPrivacySettings, subscribeRealtime]);
+
+  useEffect(() => {
+    if (currentRecord?.partnerReview) {
+      setReviewRating(currentRecord.partnerReview.rating ?? null);
+      setReviewNote(currentRecord.partnerReview.note || '');
+    } else {
+      setReviewRating(null);
+      setReviewNote('');
+    }
+  }, [currentRecord?.id, currentRecord?.partnerReview]);
 
   if (isLoadingRecord) {
     return (
@@ -83,6 +108,26 @@ export function IntimacyRecordDetailsPage() {
 
   const isShared = currentRecord.visibility === 'shared';
   const isOwner = currentRecord.isOwner !== false;
+
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    if (!reviewRating && !reviewNote.trim()) {
+      addToast({ type: 'error', message: 'Pick a heart rating or write a short note' });
+      return;
+    }
+    setSavingReview(true);
+    try {
+      await submitPartnerReview(currentRecord.id, {
+        rating: reviewRating,
+        note: reviewNote.trim() || null,
+      });
+      addToast({ type: 'success', message: 'Your review has been shared ✨' });
+    } catch (err) {
+      addToast({ type: 'error', message: err?.message || 'Unable to save review' });
+    } finally {
+      setSavingReview(false);
+    }
+  };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -142,23 +187,29 @@ export function IntimacyRecordDetailsPage() {
       </div>
 
       {/* Main Timeline Card */}
-      <div className="sw-card space-y-5 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-sw-border/70 pb-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-base font-bold text-sw-text">
-                <Calendar className="h-4 w-4 text-sw-primary" />
-                <span>{formatUtcToTimezone(currentRecord.recordDate, userTimezone)}</span>
-              </span>
-              {currentRecord.hasTime && (
-                <span className="text-xs text-sw-muted">
-                  &bull; {formatUtcTime(currentRecord.recordDate, userTimezone)}
+      <div className="sw-card overflow-hidden p-5">
+        <div className="-mx-5 -mt-5 mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-sw-border/70 bg-gradient-to-r from-purple-600/15 via-fuchsia-500/10 to-rose-500/15 px-5 py-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sw-accentSubtle text-rose-500 shadow-sm">
+              <Heart className="h-5 w-5 fill-current" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-base font-bold text-sw-text">
+                  <Calendar className="h-4 w-4 text-sw-primary" />
+                  <span>{formatUtcToTimezone(currentRecord.recordDate, userTimezone)}</span>
                 </span>
-              )}
+                {currentRecord.hasTime && (
+                  <span className="text-xs text-sw-muted">
+                    &bull; {formatUtcTime(currentRecord.recordDate, userTimezone)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-[11px] text-sw-muted">
+                {isShared ? 'Our shared spark ✨' : 'Private little secret 🔒'} &bull; Logged{' '}
+                {formatUtcToTimezone(currentRecord.createdAt, userTimezone)}
+              </p>
             </div>
-            <p className="mt-1 text-[11px] text-sw-muted">
-              Created {formatUtcToTimezone(currentRecord.createdAt, userTimezone)}
-            </p>
           </div>
 
           <Badge variant={isShared ? 'purple' : 'default'}>
@@ -168,6 +219,8 @@ export function IntimacyRecordDetailsPage() {
             </span>
           </Badge>
         </div>
+
+        <div className="space-y-5">
 
         {/* Details Grid */}
         {!revealed ? (
@@ -185,18 +238,22 @@ export function IntimacyRecordDetailsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-sw-border bg-sw-bg/50 p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-medium text-sw-muted">
-                  <Flame className="h-3.5 w-3.5 text-sw-primary" />
+                  <Flame className="h-3.5 w-3.5 text-rose-500" />
                   <span>Rounds</span>
                 </p>
                 <p className="mt-1.5 text-sm font-semibold text-sw-text">
-                  {currentRecord.roundsCount ? `${currentRecord.roundsCount}` : 'Not recorded'}
+                  {currentRecord.roundsCount
+                    ? `${currentRecord.roundsCount} round${
+                        currentRecord.roundsCount === 1 ? '' : 's'
+                      }${currentRecord.roundsCount >= 2 ? ' 🔥' : ''}`
+                    : 'Not recorded'}
                 </p>
               </div>
 
               <div className="rounded-2xl border border-sw-border bg-sw-bg/50 p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-medium text-sw-muted">
                   <MapPin className="h-3.5 w-3.5 text-sw-primary" />
-                  <span>Location</span>
+                  <span>Secret Spot</span>
                 </p>
                 <p className="mt-1.5 truncate text-sm font-semibold text-sw-text">
                   {currentRecord.locationLabel ||
@@ -261,11 +318,16 @@ export function IntimacyRecordDetailsPage() {
             </div>
 
             {currentRecord.experienceRating && (
-              <div className="flex items-center justify-between rounded-2xl border border-sw-border bg-sw-bg/50 px-3.5 py-3">
-                <span className="text-xs font-medium text-sw-muted">Experience Rating</span>
-                <div className="flex items-center gap-1 text-sw-primary">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sw-primary/25 bg-gradient-to-r from-purple-500/10 to-rose-500/10 px-3.5 py-3">
+                <div>
+                  <span className="text-xs font-medium text-sw-muted">The Vibe</span>
+                  <p className="text-xs font-semibold text-sw-text">
+                    {MOOD_LABELS[currentRecord.experienceRating] || `${currentRecord.experienceRating}/5`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 text-rose-500">
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
+                    <Heart
                       key={n}
                       className={`h-4 w-4 ${
                         n <= currentRecord.experienceRating ? 'fill-current' : 'text-sw-border'
@@ -280,12 +342,12 @@ export function IntimacyRecordDetailsPage() {
             )}
 
             {currentRecord.notes && (
-              <div className="rounded-2xl border border-sw-border bg-sw-bg/60 p-3.5">
+              <div className="rounded-2xl border border-sw-border border-l-4 border-l-rose-400/70 bg-sw-bg/60 p-3.5">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-sw-muted">
-                  Personal Notes
+                  Whispered Note
                 </p>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-sw-text">
-                  {currentRecord.notes}
+                <p className="mt-1.5 whitespace-pre-wrap text-sm italic leading-relaxed text-sw-text">
+                  &ldquo;{currentRecord.notes}&rdquo;
                 </p>
               </div>
             )}
@@ -300,6 +362,118 @@ export function IntimacyRecordDetailsPage() {
                     #{tag}
                   </span>
                 ))}
+              </div>
+            )}
+
+            {/* Partner Review Section (Shared Records Only) */}
+            {isShared && (
+              <div className="rounded-2xl border border-sw-primary/25 bg-gradient-to-br from-purple-500/10 via-fuchsia-500/5 to-rose-500/10 p-4">
+                {!isOwner ? (
+                  <form onSubmit={handleReviewSubmit} className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-sw-text">
+                          Your Review &amp; Vibe ✨
+                        </p>
+                        <p className="text-[11px] text-sw-muted">
+                          Let your partner know how this moment felt for you
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setReviewRating(reviewRating === n ? null : n)}
+                            aria-label={`Rate ${n} out of 5`}
+                            className={`rounded-lg p-1 transition ${
+                              Number(reviewRating || 0) >= n
+                                ? 'text-rose-500'
+                                : 'text-sw-muted/40 hover:text-rose-400'
+                            }`}
+                          >
+                            <Heart
+                              className={`h-4.5 w-4.5 ${
+                                Number(reviewRating || 0) >= n ? 'fill-current' : ''
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {reviewRating && (
+                      <p className="text-[11px] font-semibold text-sw-primary">
+                        {MOOD_LABELS[reviewRating]}
+                      </p>
+                    )}
+
+                    <textarea
+                      rows={2}
+                      value={reviewNote}
+                      onChange={(e) => setReviewNote(e.target.value)}
+                      maxLength={1000}
+                      placeholder="Leave a sweet or flirty note for your partner..."
+                      className="sw-input w-full py-2 text-xs sm:text-sm"
+                    />
+
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={savingReview}
+                        className="sw-btn-primary px-4 py-1.5 text-xs disabled:opacity-60"
+                      >
+                        {savingReview
+                          ? 'Sending...'
+                          : currentRecord.partnerReview
+                          ? 'Update Review'
+                          : 'Send Review'}
+                      </button>
+                    </div>
+                  </form>
+                ) : currentRecord.partnerReview ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-sw-text">
+                          Partner&apos;s Review 💜
+                        </p>
+                        {currentRecord.partnerReview.rating && (
+                          <p className="text-[11px] font-semibold text-sw-primary">
+                            {MOOD_LABELS[currentRecord.partnerReview.rating] ||
+                              `${currentRecord.partnerReview.rating}/5`}
+                          </p>
+                        )}
+                      </div>
+                      {currentRecord.partnerReview.rating && (
+                        <div className="flex items-center gap-1 text-rose-500">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <Heart
+                              key={n}
+                              className={`h-4 w-4 ${
+                                n <= currentRecord.partnerReview.rating
+                                  ? 'fill-current'
+                                  : 'text-sw-border'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    {currentRecord.partnerReview.note && (
+                      <p className="whitespace-pre-wrap text-sm italic text-sw-text">
+                        &ldquo;{currentRecord.partnerReview.note}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 text-xs text-sw-muted">
+                    <span>Partner hasn&apos;t left a review yet ✨</span>
+                    <span className="text-[11px] text-sw-primary">
+                      They can rate &amp; react from their view
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -338,6 +512,7 @@ export function IntimacyRecordDetailsPage() {
             </button>
           </div>
         )}
+        </div>
       </div>
 
       <ConfirmationModal

@@ -101,6 +101,12 @@ const intimacyRecordSchema = new mongoose.Schema(
       sharedAt: { type: Date, default: null },
       revokedAt: { type: Date, default: null },
     },
+    partnerReview: {
+      rating: { type: Number, min: 1, max: 5, default: null },
+      noteEncrypted: { type: encryptedFieldSchema, default: null },
+      reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+      reviewedAt: { type: Date, default: null },
+    },
   },
   {
     timestamps: true,
@@ -113,6 +119,9 @@ const intimacyRecordSchema = new mongoose.Schema(
         delete ret.notesEncrypted;
         delete ret.locationLabelEncrypted;
         delete ret.customProductsEncrypted;
+        if (ret.partnerReview) {
+          delete ret.partnerReview.noteEncrypted;
+        }
         return ret;
       },
     },
