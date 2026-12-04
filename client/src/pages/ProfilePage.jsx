@@ -82,126 +82,123 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-2xl flex-col justify-between pb-24 sm:min-h-[calc(100dvh-6rem)] sm:pb-6">
-      <div className="space-y-4">
+    <div className="mx-auto max-w-2xl space-y-3 pb-20 sm:pb-6">
+      <div className="space-y-3">
         {/* Top User Profile Card */}
-      <div className="sw-card relative overflow-hidden p-5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-30 blur-2xl"
-          style={{
-            background: 'radial-gradient(circle, #8B5CF6 0%, #EC4899 65%, transparent 80%)',
-          }}
-        />
-        <div className="relative flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-fuchsia-600 text-xl font-bold text-white shadow-lg shadow-purple-600/25 ring-2 ring-purple-400/30">
-            {(user?.name || 'U').charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-xl font-bold tracking-tight text-sw-text">
-                {user?.name || 'User'}
-              </h1>
-              <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                Verified
-              </span>
+        <div className="sw-card relative overflow-hidden p-3.5 sm:p-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-30 blur-2xl"
+            style={{
+              background: 'radial-gradient(circle, #8B5CF6 0%, #EC4899 65%, transparent 80%)',
+            }}
+          />
+          <div className="relative flex items-center gap-3.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-purple-600 to-fuchsia-600 text-lg font-bold text-white shadow-lg shadow-purple-600/25 ring-2 ring-purple-400/30">
+              {(user?.name || 'U').charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-lg font-bold tracking-tight text-sw-text">
+                  {user?.name || 'User'}
+                </h1>
+                <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                  Verified
+                </span>
+              </div>
+              <p className="truncate text-xs text-sw-muted">{user?.email}</p>
+              <p className="mt-0.5 text-[11px] font-medium text-sw-muted/90">
+                {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
+              </p>
             </div>
-            <p className="mt-0.5 truncate text-xs text-sw-muted">{user?.email}</p>
-            <p className="mt-1 text-[11px] font-medium text-sw-muted/90">
-              {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
-            </p>
           </div>
         </div>
-      </div>
 
-      {/* Grouped Account & Modules Menu */}
-      <div className="sw-card divide-y divide-sw-border overflow-hidden">
+        {/* Grouped Account & Modules Menu */}
+        <div className="sw-card divide-y divide-sw-border overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setIsProfileSettingsOpen(true)}
+            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-sw-accentSubtle/50"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-400">
+                <User className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-sw-text">Profile Settings</p>
+                <p className="text-[11px] text-sw-muted">Update name, timezone, password &amp; sessions</p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+          </button>
+
+          <Link
+            to="/intimacy"
+            className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-sw-accentSubtle/50"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/15 text-fuchsia-400">
+                <Lock className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-sw-text">Intimacy Tracker</p>
+                <p className="text-[11px] text-sw-muted">Private personal journal &amp; consent settings</p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+          </Link>
+
+          <Link
+            to="/menstrual-tracker"
+            className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-sw-accentSubtle/50"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-500/15 text-pink-400">
+                <CalendarHeart className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
+                <p className="text-[11px] text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+          </Link>
+
+          <Link
+            to="/settings"
+            className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-sw-accentSubtle/50 lg:hidden"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
+                <Settings className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-sw-text">Settings</p>
+                <p className="text-[11px] text-sw-muted">Theme, App Lock, Fingerprint &amp; privacy</p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+          </Link>
+        </div>
+
+        {/* Quick Sign Out */}
         <button
           type="button"
-          onClick={() => setIsProfileSettingsOpen(true)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-sw-accentSubtle/50"
+          onClick={logoutUser}
+          className="sw-card flex w-full items-center justify-center gap-2 border-rose-500/20 py-3 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/10"
         >
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-400">
-              <User className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-sw-text">Profile Settings</p>
-              <p className="text-xs text-sw-muted">Update name, timezone, password &amp; sessions</p>
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+          <LogOut className="h-4 w-4" />
+          <span>Sign out</span>
         </button>
-
-        <Link
-          to="/intimacy"
-          className="flex items-center justify-between gap-3 p-4 transition hover:bg-sw-accentSubtle/50"
-        >
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/15 text-fuchsia-400">
-              <Lock className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-sw-text">Intimacy Tracker</p>
-              <p className="text-xs text-sw-muted">Private personal journal &amp; consent settings</p>
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
-        </Link>
-
-        <Link
-          to="/menstrual-tracker"
-          className="flex items-center justify-between gap-3 p-4 transition hover:bg-sw-accentSubtle/50"
-        >
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-500/15 text-pink-400">
-              <CalendarHeart className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
-              <p className="text-xs text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
-        </Link>
-
-        <Link
-          to="/settings"
-          className="flex items-center justify-between gap-3 p-4 transition hover:bg-sw-accentSubtle/50 lg:hidden"
-        >
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400">
-              <Settings className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-sw-text">Settings</p>
-              <p className="text-xs text-sw-muted">Theme, App Lock, Fingerprint &amp; privacy</p>
-            </div>
-          </div>
-          <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
-        </Link>
-      </div>
-
-      {/* Quick Sign Out */}
-      <button
-        type="button"
-        onClick={logoutUser}
-        className="sw-card flex w-full items-center justify-center gap-2 border-rose-500/20 py-3.5 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/10"
-      >
-        <LogOut className="h-4 w-4" />
-        <span>Sign out</span>
-      </button>
       </div>
 
       {/* App Version & Footer Info */}
-      <div className="flex flex-col items-center gap-1.5 pt-8 text-center">
+      <div className="flex flex-col items-center gap-1 pt-2 text-center">
         <BrandLogo size="sm" subtitle="Personal & Couple Finance" />
-        <div className="space-y-0.5 text-[11px] text-sw-muted">
-          <p>App Version 1.0.0 &bull; Encrypted Private Vault</p>
-          <p>
-            {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
-          </p>
-        </div>
+        <p className="text-[11px] text-sw-muted">
+          App Version 1.0.0 &bull; Encrypted Private Vault
+        </p>
       </div>
 
       <BottomSheet
