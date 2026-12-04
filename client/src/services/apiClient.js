@@ -138,7 +138,10 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${sessionData.accessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        authCallbacks.onAuthFailure();
+        const refreshStatus = refreshError.response?.status;
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          authCallbacks.onAuthFailure();
+        }
         return Promise.reject(normalizeApiError(refreshError));
       }
     }

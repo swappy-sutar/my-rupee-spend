@@ -14,6 +14,19 @@ import { disconnectSharedTripSocket, updateSocketAuthToken } from '../services/s
 let initPromise = null;
 const initialSession = getStoredSession();
 
+function isTokenExpiringSoon(token, bufferMs = 5 * 60 * 1000) {
+  if (!token) return true;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (!payload?.exp) return false;
+    return payload.exp * 1000 - Date.now() <= bufferMs;
+  } catch {
+    return true;
+  }
+}
+
 export const useAuthStore = create((set, get) => ({
   user: initialSession?.user || null,
   accessToken: initialSession?.accessToken || null,
@@ -58,18 +71,23 @@ export const useAuthStore = create((set, get) => ({
   },
 
   initializeAuth: async () => {
-    if (get().isAuthenticated) {
+    const { isAuthenticated, accessToken } = get();
+    const hasRefresh = Boolean(getStoredRefreshToken());
+
+    if (isAuthenticated && !isTokenExpiringSoon(accessToken)) {
       set({ isInitializing: false });
       return Promise.resolve();
     }
 
-    if (!getStoredRefreshToken()) {
+    if (!hasRefresh) {
       set({ isInitializing: false });
       return Promise.resolve();
     }
 
     if (initPromise) return initPromise;
-    set({ isInitializing: true });
+    if (!isAuthenticated) {
+      set({ isInitializing: true });
+    }
     initPromise = authService
       .refreshSession()
       .then((response) => {

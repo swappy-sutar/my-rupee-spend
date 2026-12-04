@@ -8,6 +8,30 @@ import {
   verifyBiometricCredential,
 } from '../utils/appLock';
 
+const SESSION_UNLOCK_PREFIX = 'myspend_app_unlocked_v1_';
+
+function isSessionUnlocked(userId) {
+  if (!userId) return false;
+  try {
+    return window.sessionStorage.getItem(`${SESSION_UNLOCK_PREFIX}${userId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setSessionUnlocked(userId, unlocked) {
+  if (!userId) return;
+  try {
+    if (unlocked) {
+      window.sessionStorage.setItem(`${SESSION_UNLOCK_PREFIX}${userId}`, '1');
+    } else {
+      window.sessionStorage.removeItem(`${SESSION_UNLOCK_PREFIX}${userId}`);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 const INITIAL_CONFIG = {
   enabled: false,
   pinHash: '',
@@ -47,7 +71,7 @@ export const useAppLockStore = create((set, get) => ({
         biometricEnabled: Boolean(saved.biometricEnabled && saved.credentialId),
         credentialId: saved.credentialId || '',
         autoLockMode: saved.autoLockMode || '1m',
-        isLocked: true,
+        isLocked: !isSessionUnlocked(userId),
         lastBackgroundAt: null,
       });
     } else {
@@ -81,6 +105,7 @@ export const useAppLockStore = create((set, get) => ({
     };
 
     saveUserAppLockConfig(userId, nextConfig);
+    setSessionUnlocked(userId, true);
     set({
       activeUserId: userId,
       ...nextConfig,
@@ -92,6 +117,7 @@ export const useAppLockStore = create((set, get) => ({
     const targetId = userId || get().activeUserId;
     if (targetId) {
       saveUserAppLockConfig(targetId, null);
+      setSessionUnlocked(targetId, false);
     }
     set({
       ...INITIAL_CONFIG,
@@ -167,7 +193,7 @@ export const useAppLockStore = create((set, get) => ({
   },
 
   unlockWithPin: async (pin) => {
-    const { enabled, pinHash, pinSalt } = get();
+    const { enabled, pinHash, pinSalt, activeUserId } = get();
     if (!enabled || !pinHash) {
       set({ isLocked: false });
       return true;
@@ -176,32 +202,37 @@ export const useAppLockStore = create((set, get) => ({
     if (candidateHash !== pinHash) {
       return false;
     }
+    setSessionUnlocked(activeUserId, true);
     set({ isLocked: false, lastBackgroundAt: null });
     return true;
   },
 
   unlockWithBiometric: async () => {
-    const { enabled, biometricEnabled, credentialId } = get();
+    const { enabled, biometricEnabled, credentialId, activeUserId } = get();
     if (!enabled || !biometricEnabled || !credentialId) {
       throw new Error('Fingerprint unlock is not enabled.');
     }
     const ok = await verifyBiometricCredential(credentialId);
     if (ok) {
+      setSessionUnlocked(activeUserId, true);
       set({ isLocked: false, lastBackgroundAt: null });
     }
     return ok;
   },
 
   lockNow: () => {
-    if (get().enabled) {
+    const { enabled, activeUserId } = get();
+    if (enabled) {
+      setSessionUnlocked(activeUserId, false);
       set({ isLocked: true });
     }
   },
 
   markBackgrounded: () => {
-    const { enabled, autoLockMode, isLocked } = get();
+    const { enabled, autoLockMode, isLocked, activeUserId } = get();
     if (!enabled || isLocked) return;
     if (autoLockMode === 'immediate') {
+      setSessionUnlocked(activeUserId, false);
       set({ isLocked: true, lastBackgroundAt: Date.now() });
     } else if (autoLockMode === '1m') {
       set({ lastBackgroundAt: Date.now() });
@@ -209,10 +240,11 @@ export const useAppLockStore = create((set, get) => ({
   },
 
   checkForegroundLock: () => {
-    const { enabled, autoLockMode, lastBackgroundAt, isLocked } = get();
+    const { enabled, autoLockMode, lastBackgroundAt, isLocked, activeUserId } = get();
     if (!enabled || isLocked) return;
     if (autoLockMode === '1m' && lastBackgroundAt) {
       if (Date.now() - lastBackgroundAt >= 60 * 1000) {
+        setSessionUnlocked(activeUserId, false);
         set({ isLocked: true, lastBackgroundAt: null });
         return;
       }
