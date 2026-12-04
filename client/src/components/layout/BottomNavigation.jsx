@@ -1,5 +1,5 @@
 import { HandCoins, Home, Plus, Receipt, User, Users } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', Icon: Home, end: true },
@@ -10,17 +10,52 @@ const NAV_ITEMS = [
 ];
 
 export function BottomNavigation({ onQuickAdd }) {
+  const { pathname } = useLocation();
+  const isIntimacy = pathname.startsWith('/intimacy');
+  const isIntimacyForm =
+    pathname === '/intimacy/new' || /^\/intimacy\/records\/[^/]+\/edit/.test(pathname);
+  const isMenstrual = pathname.startsWith('/menstrual-tracker');
+  const isMenstrualForm = pathname === '/menstrual-tracker/log-period';
+
   return (
     <>
-      <button
-        type="button"
-        onClick={onQuickAdd}
-        aria-label="Quick add expense"
-        style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #9333EA 100%)' }}
-        className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg shadow-purple-700/30 transition hover:scale-105 active:scale-95 lg:hidden"
-      >
-        <Plus className="h-6 w-6" />
-      </button>
+      {isIntimacy && !isIntimacyForm && (
+        <Link
+          to="/intimacy/new"
+          aria-label="Add a moment"
+          style={{
+            background: 'linear-gradient(135deg, #701D43 0%, #DB2777 52%, #9333EA 100%)',
+          }}
+          className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg shadow-pink-700/35 transition hover:scale-105 active:scale-95 lg:hidden"
+        >
+          <Plus className="h-6 w-6" />
+        </Link>
+      )}
+
+      {isMenstrual && !isMenstrualForm && (
+        <Link
+          to="/menstrual-tracker/log-period"
+          aria-label="Log period"
+          style={{
+            background: 'linear-gradient(135deg, #8B5CF6 0%, #EC4899 55%, #FB7185 100%)',
+          }}
+          className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg shadow-pink-600/35 transition hover:scale-105 active:scale-95 lg:hidden"
+        >
+          <Plus className="h-6 w-6" />
+        </Link>
+      )}
+
+      {!isIntimacy && !isMenstrual && (
+        <button
+          type="button"
+          onClick={onQuickAdd}
+          aria-label="Quick add expense"
+          style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #9333EA 100%)' }}
+          className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg shadow-purple-700/30 transition hover:scale-105 active:scale-95 lg:hidden"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
 
       <nav
         aria-label="Mobile navigation"

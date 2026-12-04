@@ -1,4 +1,4 @@
-import { Calendar, Flame, Heart, Lock, Plus, Sparkles, Trophy } from 'lucide-react';
+import { Calendar, Flame, Heart, Lock, Sparkles, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IntimacyStatsCard } from '../../components/intimacy/IntimacyStatsCard';
@@ -220,15 +220,6 @@ export function IntimacyDashboardPage() {
           )}
         </section>
       </div>
-
-      {/* Mobile Floating Add Moment Button */}
-      <Link
-        to="/intimacy/new"
-        aria-label="Add a moment"
-        className="rm-cta fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full lg:hidden"
-      >
-        <Plus className="h-6 w-6" />
-      </Link>
     </div>
   );
 }

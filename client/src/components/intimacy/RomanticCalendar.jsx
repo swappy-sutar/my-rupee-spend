@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Heart } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flame } from 'lucide-react';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = [
@@ -109,8 +109,8 @@ export function RomanticCalendar({
             >
               <span>{cell.day}</span>
               {hasRecords && (
-                <Heart
-                  className={`mt-0.5 h-2.5 w-2.5 fill-current ${
+                <Flame
+                  className={`mt-0.5 h-3 w-3 fill-current ${
                     isSelected ? 'text-white' : 'text-rose-400'
                   }`}
                 />
@@ -125,7 +125,7 @@ export function RomanticCalendar({
         style={{ borderColor: 'var(--rm-border)', color: 'var(--rm-muted)' }}
       >
         <span className="inline-flex items-center gap-1.5">
-          <Heart className="h-3 w-3 fill-current text-rose-400" />
+          <Flame className="h-3.5 w-3.5 fill-current text-rose-400" />
           <span>Special dates</span>
         </span>
         <span>Details stay sealed</span>
