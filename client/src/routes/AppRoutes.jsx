@@ -89,6 +89,36 @@ const IntimacyPrivacyPage = lazy(() =>
     default: m.IntimacyPrivacyPage,
   }))
 );
+const MenstrualDashboardPage = lazy(() =>
+  import('../modules/menstrual-tracker/pages/MenstrualDashboardPage').then((m) => ({
+    default: m.MenstrualDashboardPage,
+  }))
+);
+const MenstrualCalendarPage = lazy(() =>
+  import('../modules/menstrual-tracker/pages/MenstrualCalendarPage').then((m) => ({
+    default: m.MenstrualCalendarPage,
+  }))
+);
+const MenstrualLogPeriodPage = lazy(() =>
+  import('../modules/menstrual-tracker/pages/MenstrualLogPeriodPage').then((m) => ({
+    default: m.MenstrualLogPeriodPage,
+  }))
+);
+const MenstrualSymptomsPage = lazy(() =>
+  import('../modules/menstrual-tracker/pages/MenstrualSymptomsPage').then((m) => ({
+    default: m.MenstrualSymptomsPage,
+  }))
+);
+const MenstrualInsightsPage = lazy(() =>
+  import('../modules/menstrual-tracker/pages/MenstrualInsightsPage').then((m) => ({
+    default: m.MenstrualInsightsPage,
+  }))
+);
+const MenstrualHistoryPage = lazy(() =>
+  import('../modules/menstrual-tracker/pages/MenstrualHistoryPage').then((m) => ({
+    default: m.MenstrualHistoryPage,
+  }))
+);
 
 function PageFallback() {
   return (
@@ -168,6 +198,12 @@ export function AppRoutes() {
             <Route path="/intimacy/calendar" element={<IntimacyCalendarPage />} />
             <Route path="/intimacy/statistics" element={<IntimacyStatisticsPage />} />
             <Route path="/intimacy/privacy" element={<IntimacyPrivacyPage />} />
+            <Route path="/menstrual-tracker" element={<MenstrualDashboardPage />} />
+            <Route path="/menstrual-tracker/calendar" element={<MenstrualCalendarPage />} />
+            <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />
+            <Route path="/menstrual-tracker/symptoms" element={<MenstrualSymptomsPage />} />
+            <Route path="/menstrual-tracker/insights" element={<MenstrualInsightsPage />} />
+            <Route path="/menstrual-tracker/history" element={<MenstrualHistoryPage />} />
           </Route>
         </Route>
 

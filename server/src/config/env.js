@@ -18,6 +18,7 @@ const envSchema = z.object({
   DEFAULT_TIMEZONE: z.string().default(DEFAULT_TIMEZONE),
   DEFAULT_CURRENCY: z.literal('INR').default(DEFAULT_CURRENCY),
   INTIMACY_ENCRYPTION_KEY: z.string().min(32).optional(),
+  MENSTRUAL_ENCRYPTION_KEY: z.string().min(32).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

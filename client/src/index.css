@@ -490,3 +490,70 @@
 .rm-cta:active {
   transform: scale(0.98);
 }
+
+/* Menstrual Cycle Tracker Scoped Soft Lavender & Rose Theme (Light & Dark) */
+.menstrual-theme {
+  --mc-bg: #faf7ff;
+  --mc-surface: #ffffff;
+  --mc-lavender: #ede9fe;
+  --mc-primary: #8b5cf6;
+  --mc-pink: #f472b6;
+  --mc-rose: #fb7185;
+  --mc-text: #211a2b;
+  --mc-muted: #6e647d;
+  --mc-border: #e9e0f8;
+  --mc-glow: rgba(139, 92, 246, 0.14);
+}
+
+.dark .menstrual-theme {
+  --mc-bg: #15121c;
+  --mc-surface: #211b2b;
+  --mc-lavender: rgba(167, 139, 250, 0.14);
+  --mc-primary: #a78bfa;
+  --mc-pink: #f472b6;
+  --mc-rose: #fb7185;
+  --mc-text: #f9f7fc;
+  --mc-muted: #b5aabd;
+  --mc-border: #382d46;
+  --mc-glow: rgba(244, 114, 182, 0.16);
+}
+
+.mc-shell {
+  background: radial-gradient(circle at top right, rgba(244, 114, 182, 0.14), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.12), transparent 50%),
+    var(--mc-bg);
+  color: var(--mc-text);
+  animation: rm-enter 0.25s ease-out both;
+}
+
+.mc-card {
+  background-color: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 28px -16px var(--mc-glow);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.mc-card-hover:hover {
+  border-color: rgba(244, 114, 182, 0.4);
+  box-shadow: 0 14px 32px -14px rgba(139, 92, 246, 0.22);
+  transform: translateY(-1px);
+}
+
+.mc-cta {
+  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 55%, #fb7185 100%);
+  color: #ffffff;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 10px 24px -10px rgba(236, 72, 153, 0.48);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mc-cta:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 26px -10px rgba(139, 92, 246, 0.55);
+}
+
+.mc-cta:active {
+  transform: scale(0.98);
+}

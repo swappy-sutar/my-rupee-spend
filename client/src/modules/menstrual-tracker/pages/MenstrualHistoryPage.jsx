@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ConfirmationDialog } from '../../../components/ui/ConfirmationDialog';
+import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton';
+import { useToastStore } from '../../../store/useToastStore';
+import { CycleHistory } from '../components/CycleHistory';
+import { MenstrualHeader } from '../components/MenstrualHeader';
+import { PrivacyNotice } from '../components/PrivacyNotice';
+import { useMenstrualStore } from '../store/useMenstrualStore';
+import { formatYmdDisplay } from '../utils/cycleUtils';
+
+export function MenstrualHistoryPage() {
+  const { periods, periodsMeta, isLoadingPeriods, fetchPeriods, deletePeriod } =
+    useMenstrualStore();
+  const addToast = useToastStore((s) => s.addToast);
+
+  const [search, setSearch] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
+  const [page, setPage] = useState(1);
+  const [targetDelete, setTargetDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const loadHistory = useCallback(() => {
+    const params = { page, limit: 15 };
+    if (search.trim()) params.search = search.trim();
+    if (month) params.month = Number(month);
+    if (year && String(year).length === 4) params.year = Number(year);
+    fetchPeriods(params);
+  }, [fetchPeriods, page, search, month, year]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  const handleConfirmDelete = async () => {
+    if (!targetDelete) return;
+    setIsDeleting(true);
+    try {
+      await deletePeriod(targetDelete.id);
+      addToast({ type: 'success', message: 'Period record deleted.' });
+      setTargetDelete(null);
+      loadHistory();
+    } catch (err) {
+      addToast({ type: 'error', message: err?.message || 'Unable to delete period record.' });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <div className="menstrual-theme mc-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
+      <MenstrualHeader
+        title="Cycle History"
+        subtitle="Timeline of your recorded menstrual periods, durations, and cycle lengths."
+      />
+
+      {isLoadingPeriods && periods.length === 0 ? (
+        <LoadingSkeleton variant="list" count={4} />
+      ) : (
+        <CycleHistory
+          periods={periods}
+          meta={periodsMeta}
+          search={search}
+          month={month}
+          year={year}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          onMonthChange={(val) => {
+            setMonth(val);
+            setPage(1);
+          }}
+          onYearChange={(val) => {
+            setYear(val);
+            setPage(1);
+          }}
+          onPageChange={setPage}
+          onRequestDelete={setTargetDelete}
+        />
+      )}
+
+      <PrivacyNotice compact />
+
+      <ConfirmationDialog
+        isOpen={Boolean(targetDelete)}
+        title="Delete Period Record?"
+        message={
+          targetDelete
+            ? `Permanently delete the period starting ${formatYmdDisplay(targetDelete.startDate)}?`
+            : ''
+        }
+        confirmLabel="Delete Period"
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setTargetDelete(null)}
+      />
+    </div>
+  );
+}

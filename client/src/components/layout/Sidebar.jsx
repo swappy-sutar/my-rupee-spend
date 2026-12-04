@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  CalendarHeart,
   HandCoins,
   Home,
   Lock,
@@ -25,6 +26,7 @@ const SIDEBAR_LINKS = [
   { to: '/budgets', label: 'Budgets & Recurring', Icon: PiggyBank },
   { to: '/reports', label: 'Financial Reports', Icon: BarChart3 },
   { to: '/intimacy', label: 'Intimacy Tracker', Icon: Lock },
+  { to: '/menstrual-tracker', label: 'Menstrual Cycle', Icon: CalendarHeart },
   { to: '/profile', label: 'Profile', Icon: User },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];
