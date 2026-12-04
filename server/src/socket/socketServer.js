@@ -26,6 +26,44 @@ export const SHARED_TRIP_EVENTS = Object.freeze({
   MEMBER_PRESENCE_UPDATED: 'member:presence-updated',
 });
 
+export const PARTNER_MONEY_EVENTS = Object.freeze({
+  TRANSFER_CREATED: 'partner-money:transfer-created',
+  REPAYMENT_CREATED: 'partner-money:repayment-created',
+  TRANSFER_UPDATED: 'partner-money:transfer-updated',
+  TRANSFER_CANCELLED: 'partner-money:transfer-cancelled',
+  BALANCE_UPDATED: 'partner-money:balance-updated',
+  NOTIFICATION: 'partner-money:notification',
+});
+
+function getUserRoomName(userId) {
+  return `user:${String(userId)}`;
+}
+
+export function emitUserEvent(
+  userIds,
+  eventName,
+  { entityId = null, action = 'UPDATED', data = null, actorId = null } = {}
+) {
+  if (!ioInstance) return;
+  const targets = Array.from(
+    new Set((Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean).map(String))
+  );
+  if (targets.length === 0) return;
+
+  const payload = {
+    eventId: crypto.randomUUID(),
+    entityId: entityId ? String(entityId) : null,
+    action,
+    data,
+    actorId: actorId ? String(actorId) : null,
+    timestamp: new Date().toISOString(),
+  };
+
+  for (const uid of targets) {
+    ioInstance.to(getUserRoomName(uid)).emit(eventName, payload);
+  }
+}
+
 let ioInstance = null;
 
 // Map<tripId, Map<userId, { user: { id, name, avatarUrl }, socketIds: Set<string>, lastActiveAt: string }>>
@@ -177,6 +215,8 @@ export function initSocketServer(httpServer) {
   });
 
   ioInstance.on('connection', (socket) => {
+    socket.join(getUserRoomName(socket.user.id));
+
     socket.on('trip:join-room', async ({ sharedTripId } = {}, ack) => {
       try {
         if (!sharedTripId || !mongoose.Types.ObjectId.isValid(sharedTripId)) {

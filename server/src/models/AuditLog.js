@@ -10,7 +10,15 @@ const auditLogSchema = new mongoose.Schema(
     },
     entityType: {
       type: String,
-      enum: ['shared_trip', 'trip_member', 'trip_invitation', 'shared_expense', 'settlement'],
+      enum: [
+        'shared_trip',
+        'trip_member',
+        'trip_invitation',
+        'shared_expense',
+        'settlement',
+        'partner_transfer',
+        'partner_repayment',
+      ],
       required: true,
     },
     entityId: {
@@ -32,6 +40,8 @@ const auditLogSchema = new mongoose.Schema(
         'ACCEPT',
         'REJECT',
         'SETTLE',
+        'REPAY',
+        'CANCEL',
         'INVITE_CODE_GENERATED',
         'INVITE_CODE_REVOKED',
         'JOIN_BY_CODE',

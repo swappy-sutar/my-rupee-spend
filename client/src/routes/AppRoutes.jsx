@@ -43,6 +43,14 @@ const SharedTripsPage = lazy(() =>
 const SharedTripDetailPage = lazy(() =>
   import('../pages/SharedTripDetailPage').then((m) => ({ default: m.SharedTripDetailPage }))
 );
+const PartnerMoneyPage = lazy(() =>
+  import('../pages/PartnerMoneyPage').then((m) => ({ default: m.PartnerMoneyPage }))
+);
+const PartnerTransferDetailPage = lazy(() =>
+  import('../pages/PartnerTransferDetailPage').then((m) => ({
+    default: m.PartnerTransferDetailPage,
+  }))
+);
 const ProfilePage = lazy(() =>
   import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
 );
@@ -120,6 +128,8 @@ export function AppRoutes() {
             <Route path="/trips/:tripId" element={<TripDetailPage />} />
             <Route path="/shared-trips" element={<SharedTripsPage />} />
             <Route path="/shared-trips/:tripId" element={<SharedTripDetailPage />} />
+            <Route path="/partner-money" element={<PartnerMoneyPage />} />
+            <Route path="/partner-money/transfers/:id" element={<PartnerTransferDetailPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />

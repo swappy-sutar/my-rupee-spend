@@ -1,4 +1,4 @@
-import { Check, KeyRound, Plus, Users, X } from 'lucide-react';
+import { Check, HandCoins, KeyRound, Plus, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { InvitePartnerModal } from '../components/shared/InvitePartnerModal';
@@ -135,6 +135,13 @@ export function SharedTripsPage() {
         subtitle="Collaborate in real time on shared trip budgets, splits, and settlements"
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/partner-money"
+              className="sw-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+            >
+              <HandCoins className="h-4 w-4 text-sw-primary" />
+              <span>Partner Money</span>
+            </Link>
             <Button variant="secondary" size="sm" onClick={() => setShowJoinModal(true)}>
               <KeyRound className="h-4 w-4" />
               <span>Join Shared Trip</span>
