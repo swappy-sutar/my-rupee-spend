@@ -56,6 +56,35 @@ export function MenstrualCalendarPage() {
         subtitle="Inspect recorded periods, estimated windows, and daily symptoms."
       />
 
+      {calendar && !calendar.hasSufficientPredictionData && (
+        <div
+          className="mc-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
+          style={{ backgroundColor: 'var(--mc-lavender)', borderColor: 'var(--mc-border)' }}
+        >
+          <p style={{ color: 'var(--mc-text)' }}>
+            {calendar.isBaselineEstimate ? (
+              <>
+                Showing an <strong>initial ~28-day baseline estimate</strong> from your last period.
+                Log <strong>3+ period start dates</strong> to personalize to your cycle.
+              </>
+            ) : (
+              <>
+                Log your first period to see <strong>Expected Period</strong>,{' '}
+                <strong>High Fertility</strong>, <strong>Ovulation</strong>, and{' '}
+                <strong>Safer Days</strong> on the calendar.
+              </>
+            )}
+          </p>
+          <Link
+            to="/menstrual-tracker/log-period"
+            className="mc-cta inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[11px]"
+          >
+            <Droplets className="h-3.5 w-3.5" />
+            <span>{calendar.isBaselineEstimate ? 'Log Previous Period' : 'Log Period'}</span>
+          </Link>
+        </div>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
         {isLoadingCalendar && !calendar ? (
           <LoadingSkeleton count={2} />

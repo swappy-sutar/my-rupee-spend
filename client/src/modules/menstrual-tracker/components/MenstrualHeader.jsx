@@ -1,4 +1,4 @@
-import { CalendarHeart, Lock, Plus, Sparkles } from 'lucide-react';
+import { CalendarHeart, Plus } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { MENSTRUAL_NAV_ITEMS } from '../constants/menstrualConstants';
 
@@ -39,29 +39,6 @@ export function MenstrualHeader({
             <p className="text-xs sm:text-sm" style={{ color: 'var(--mc-muted)' }}>
               {subtitle}
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--mc-lavender)',
-                  color: 'var(--mc-primary)',
-                  border: '1px solid var(--mc-border)',
-                }}
-              >
-                <Lock className="h-3 w-3" />
-                <span>Private Owner-Only Space</span>
-              </span>
-              <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                style={{
-                  backgroundColor: 'rgba(244, 114, 182, 0.12)',
-                  color: 'var(--mc-pink)',
-                }}
-              >
-                <Sparkles className="h-3 w-3" />
-                <span>Asia/Kolkata Dates</span>
-              </span>
-            </div>
           </div>
 
           {showLogButton && (

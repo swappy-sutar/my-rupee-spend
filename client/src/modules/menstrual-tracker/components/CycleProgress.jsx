@@ -3,9 +3,9 @@ import { CyclePhaseIndicator } from './CyclePhaseIndicator';
 
 export function CycleProgress({ overview }) {
   const cycleDay = overview?.currentCycleDay;
-  const avgLength = overview?.averageCycleLength;
+  const avgLength = overview?.effectiveCycleLength || overview?.averageCycleLength;
   const phase = overview?.currentPhase;
-  const hasEstimates = overview?.hasSufficientPredictionData;
+  const hasEstimates = Boolean(overview?.predictedNextPeriodDate);
 
   const progressRatio =
     cycleDay && avgLength ? Math.min(1, Math.max(0.04, cycleDay / avgLength)) : 0;

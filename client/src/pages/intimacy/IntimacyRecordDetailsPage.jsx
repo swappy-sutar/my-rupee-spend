@@ -240,7 +240,7 @@ export function IntimacyRecordDetailsPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-sw-border bg-sw-bg/50 p-3.5">
                 <p className="flex items-center gap-1.5 text-[11px] font-medium text-sw-muted">
                   <Flame className="h-3.5 w-3.5 text-rose-500" />
@@ -254,15 +254,30 @@ export function IntimacyRecordDetailsPage() {
                     : 'Not recorded'}
                 </p>
                 {currentRecord.dailyRounds?.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {currentRecord.dailyRounds.map((dr) => (
-                      <span
-                        key={dr.date}
-                        className="rounded-lg border border-sw-border bg-black/15 px-2 py-0.5 text-[11px] text-sw-muted"
-                      >
-                        {dr.date.slice(5)}: <strong className="text-sw-text">{dr.rounds}</strong>
-                      </span>
-                    ))}
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {currentRecord.dailyRounds.map((dr) => {
+                      const dayLabel = new Intl.DateTimeFormat('en-IN', {
+                        timeZone: 'UTC',
+                        day: '2-digit',
+                        month: 'short',
+                      }).format(new Date(`${dr.date}T00:00:00Z`));
+                      return (
+                        <span
+                          key={dr.date}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-1 text-xs"
+                          style={{
+                            borderColor: 'var(--rm-border)',
+                            backgroundColor: 'rgba(244, 114, 182, 0.12)',
+                            color: 'var(--rm-text)',
+                          }}
+                        >
+                          <span style={{ color: 'var(--rm-muted)' }}>{dayLabel}:</span>
+                          <strong style={{ color: 'var(--rm-pink)' }}>
+                            {dr.rounds} round{dr.rounds === 1 ? '' : 's'}
+                          </strong>
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -272,7 +287,7 @@ export function IntimacyRecordDetailsPage() {
                   <MapPin className="h-3.5 w-3.5 text-sw-primary" />
                   <span>Secret Spot</span>
                 </p>
-                <p className="mt-1.5 truncate text-sm font-semibold text-sw-text">
+                <p className="mt-1.5 break-words text-sm font-semibold text-sw-text">
                   {currentRecord.locationLabel ||
                     (currentRecord.locationType
                       ? LOCATION_LABELS[currentRecord.locationType]

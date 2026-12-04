@@ -2,16 +2,17 @@ import { ChevronDown, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { PRODUCT_GROUPS } from '../../constants/intimacyConstants';
 
-const ALL_PRESET_VALUES = new Set(
-  PRODUCT_GROUPS.flatMap((g) => g.options.map((o) => o.value))
-);
-
-export function ProductSelector({ value = [], onChange }) {
+export function ProductSelector({
+  productsUsed = [],
+  customProducts = [],
+  onChangeProducts,
+  onChangeCustomProducts,
+}) {
   const [customInput, setCustomInput] = useState('');
   const [expandedGroups, setExpandedGroups] = useState(() => {
     const initial = new Set();
     for (const g of PRODUCT_GROUPS) {
-      if (g.options.some((o) => value.includes(o.value))) {
+      if ((g.items || []).some((o) => productsUsed.includes(o.value))) {
         initial.add(g.group);
       }
     }
@@ -34,30 +35,35 @@ export function ProductSelector({ value = [], onChange }) {
   };
 
   const toggleProduct = (productValue) => {
-    if (value.includes(productValue)) {
-      onChange(value.filter((v) => v !== productValue));
+    if (!onChangeProducts) return;
+    if (productsUsed.includes(productValue)) {
+      onChangeProducts(productsUsed.filter((v) => v !== productValue));
     } else {
-      onChange([...value, productValue]);
+      onChangeProducts([...productsUsed, productValue]);
     }
   };
 
   const addCustom = () => {
     const cleaned = customInput.trim();
-    if (!cleaned) return;
-    if (!value.some((v) => v.toLowerCase() === cleaned.toLowerCase())) {
-      onChange([...value, cleaned]);
+    if (!cleaned || !onChangeCustomProducts) return;
+    if (!customProducts.some((v) => v.toLowerCase() === cleaned.toLowerCase())) {
+      onChangeCustomProducts([...customProducts, cleaned]);
     }
     setCustomInput('');
   };
 
-  const customProducts = value.filter((v) => !ALL_PRESET_VALUES.has(v));
+  const removeCustom = (item) => {
+    if (!onChangeCustomProducts) return;
+    onChangeCustomProducts(customProducts.filter((v) => v !== item));
+  };
 
   return (
     <div className="space-y-2.5">
       <div className="space-y-2">
         {PRODUCT_GROUPS.map((group) => {
+          const items = group.items || [];
           const isOpen = expandedGroups.has(group.group);
-          const selectedInGroup = group.options.filter((o) => value.includes(o.value)).length;
+          const selectedInGroup = items.filter((o) => productsUsed.includes(o.value)).length;
 
           return (
             <div
@@ -107,8 +113,8 @@ export function ProductSelector({ value = [], onChange }) {
                   className="flex flex-wrap gap-1.5 border-t px-3 py-2.5"
                   style={{ borderColor: 'var(--rm-border)' }}
                 >
-                  {group.options.map((opt) => {
-                    const active = value.includes(opt.value);
+                  {items.map((opt) => {
+                    const active = productsUsed.includes(opt.value);
                     return (
                       <button
                         key={opt.value}
@@ -152,7 +158,7 @@ export function ProductSelector({ value = [], onChange }) {
               {item}
               <button
                 type="button"
-                onClick={() => toggleProduct(item)}
+                onClick={() => removeCustom(item)}
                 aria-label={`Remove ${item}`}
                 className="rounded-full p-0.5 transition hover:bg-white/10"
               >

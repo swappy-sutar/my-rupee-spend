@@ -93,7 +93,5 @@ export const PRODUCT_LABELS = Object.fromEntries(
 export const INTIMACY_NAV_ITEMS = [
   { to: '/intimacy', label: 'Dashboard', end: true },
   { to: '/intimacy/history', label: 'History' },
-  { to: '/intimacy/calendar', label: 'Calendar' },
   { to: '/intimacy/statistics', label: 'Statistics' },
-  { to: '/intimacy/privacy', label: 'Privacy' },
 ];

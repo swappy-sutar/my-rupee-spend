@@ -74,19 +74,9 @@ const IntimacyRecordDetailsPage = lazy(() =>
     default: m.IntimacyRecordDetailsPage,
   }))
 );
-const IntimacyCalendarPage = lazy(() =>
-  import('../pages/intimacy/IntimacyCalendarPage').then((m) => ({
-    default: m.IntimacyCalendarPage,
-  }))
-);
 const IntimacyStatisticsPage = lazy(() =>
   import('../pages/intimacy/IntimacyStatisticsPage').then((m) => ({
     default: m.IntimacyStatisticsPage,
-  }))
-);
-const IntimacyPrivacyPage = lazy(() =>
-  import('../pages/intimacy/IntimacyPrivacyPage').then((m) => ({
-    default: m.IntimacyPrivacyPage,
   }))
 );
 const MenstrualDashboardPage = lazy(() =>
@@ -190,9 +180,9 @@ export function AppRoutes() {
             <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
             <Route path="/intimacy/records/:id" element={<IntimacyRecordDetailsPage />} />
             <Route path="/intimacy/history" element={<IntimacyHistoryPage />} />
-            <Route path="/intimacy/calendar" element={<IntimacyCalendarPage />} />
+            <Route path="/intimacy/calendar" element={<Navigate to="/intimacy" replace />} />
             <Route path="/intimacy/statistics" element={<IntimacyStatisticsPage />} />
-            <Route path="/intimacy/privacy" element={<IntimacyPrivacyPage />} />
+            <Route path="/intimacy/privacy" element={<Navigate to="/settings" replace />} />
             <Route path="/menstrual-tracker" element={<MenstrualDashboardPage />} />
             <Route path="/menstrual-tracker/calendar" element={<MenstrualCalendarPage />} />
             <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />

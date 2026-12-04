@@ -113,20 +113,20 @@ export function CycleCalendar({
             };
           } else if (isOvulation) {
             cellStyle = {
-              backgroundColor: 'rgba(244, 114, 182, 0.22)',
-              border: '1.5px solid #F472B6',
+              backgroundColor: 'rgba(244, 114, 182, 0.28)',
+              border: '2px solid #F472B6',
               color: 'var(--mc-text)',
             };
           } else if (isFertile) {
             cellStyle = {
-              backgroundColor: 'rgba(139, 92, 246, 0.14)',
-              border: '1px solid rgba(139, 92, 246, 0.3)',
+              backgroundColor: 'rgba(139, 92, 246, 0.24)',
+              border: '1px solid rgba(167, 139, 250, 0.6)',
               color: 'var(--mc-text)',
             };
           } else if (isSafeDay) {
             cellStyle = {
-              backgroundColor: 'rgba(16, 185, 129, 0.13)',
-              border: '1px solid rgba(16, 185, 129, 0.34)',
+              backgroundColor: 'rgba(16, 185, 129, 0.22)',
+              border: '1px solid rgba(16, 185, 129, 0.55)',
               color: 'var(--mc-text)',
             };
           }

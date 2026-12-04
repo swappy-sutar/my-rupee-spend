@@ -3,12 +3,19 @@ import { formatYmdDisplay } from '../utils/cycleUtils';
 import { CyclePhaseIndicator } from './CyclePhaseIndicator';
 
 export function CycleOverviewCard({ overview }) {
+  const hasAnyProjection = Boolean(overview?.predictedNextPeriodDate);
   const daysRemaining = overview?.daysUntilPredictedPeriod;
-  let countdownText = 'Need 2+ completed cycles';
-  if (overview?.hasSufficientPredictionData && typeof daysRemaining === 'number') {
-    if (daysRemaining > 1) countdownText = `In ${daysRemaining} days (est.)`;
-    else if (daysRemaining === 1) countdownText = 'Tomorrow (est.)';
-    else if (daysRemaining === 0) countdownText = 'Expected today (est.)';
+  let countdownText = 'Log a period to estimate';
+  if (hasAnyProjection && typeof daysRemaining === 'number') {
+    const modeSuffix =
+      overview?.predictionMode === 'baseline_28'
+        ? ' • ~28d baseline'
+        : overview?.predictionMode === 'single_cycle_adjusted'
+          ? ' • 1-cycle est.'
+          : ' (est.)';
+    if (daysRemaining > 1) countdownText = `In ${daysRemaining} days${modeSuffix}`;
+    else if (daysRemaining === 1) countdownText = `Tomorrow${modeSuffix}`;
+    else if (daysRemaining === 0) countdownText = `Expected today${modeSuffix}`;
     else countdownText = `${Math.abs(daysRemaining)}d past estimate`;
   }
 
@@ -42,7 +49,9 @@ export function CycleOverviewCard({ overview }) {
     },
     {
       label: 'Avg Cycle / Period',
-      value: overview?.averageCycleLength ? `${overview.averageCycleLength}d` : '—',
+      value: overview?.effectiveCycleLength
+        ? `${overview.effectiveCycleLength}d${overview.predictionMode === 'baseline_28' ? ' (est.)' : ''}`
+        : '—',
       sub: overview?.averagePeriodDuration
         ? `Avg bleeding: ${overview.averagePeriodDuration} days`
         : 'Complete periods for average',
@@ -51,7 +60,7 @@ export function CycleOverviewCard({ overview }) {
     },
   ];
 
-  const hasEstimates = overview?.hasSufficientPredictionData;
+  const hasEstimates = hasAnyProjection;
   const safePre = overview?.estimatedSafeWindows?.preOvulation;
   const safePost = overview?.estimatedSafeWindows?.postOvulation;
   const fertile = overview?.estimatedFertileWindow;
@@ -59,7 +68,7 @@ export function CycleOverviewCard({ overview }) {
   const isFertileToday = overview?.currentPhase?.key === 'ovulation';
   const isPeriodToday = overview?.currentPhase?.key === 'menstrual';
 
-  let todayWindowLabel = 'Need 2+ completed cycles';
+  let todayWindowLabel = 'Log a period to see estimate';
   let todayWindowTone = { bg: 'var(--mc-lavender)', color: 'var(--mc-muted)' };
   if (isPeriodToday) {
     todayWindowLabel = 'Period Days';
