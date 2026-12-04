@@ -84,41 +84,6 @@ export function IntimacyDashboardPage() {
     <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
       <RomanceHeader />
 
-      {/* Romantic Monthly Summary Banner */}
-      <div
-        className="rm-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
-        style={{
-          background:
-            'linear-gradient(135deg, rgba(112, 29, 67, 0.28) 0%, rgba(40, 27, 45, 0.88) 65%, rgba(124, 58, 237, 0.2) 100%)',
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-            style={{ backgroundColor: 'rgba(244, 114, 182, 0.16)', color: 'var(--rm-pink)' }}
-          >
-            <Heart className="h-4.5 w-4.5 fill-current" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--rm-text)' }}>
-              {thisMonthCount > 0
-                ? `${thisMonthCount} special moment${thisMonthCount === 1 ? '' : 's'} logged this month`
-                : 'A quiet month so far — capture a moment whenever the mood strikes'}
-            </p>
-            <p className="text-[11px]" style={{ color: 'var(--rm-muted)' }}>
-              All entries default to Private and stay encrypted in your personal vault.
-            </p>
-          </div>
-        </div>
-        <Link
-          to="/intimacy/statistics"
-          className="text-xs font-semibold hover:underline"
-          style={{ color: 'var(--rm-pink)' }}
-        >
-          View Insights &rarr;
-        </Link>
-      </div>
-
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <IntimacyStatsCard

@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
 import { useAuthStore } from '../store/useAuthStore';
@@ -131,10 +131,21 @@ function HomeGate() {
   return isAuthenticated ? <MainLayout /> : <LandingPage />;
 }
 
+const MODAL_ROUTE_PATTERNS = [
+  /^\/intimacy\/new\/?$/,
+  /^\/intimacy\/records\/[^/]+\/edit\/?$/,
+  /^\/menstrual-tracker\/log-period\/?$/,
+];
+
+function isModalRoute(pathname) {
+  return MODAL_ROUTE_PATTERNS.some((re) => re.test(pathname));
+}
+
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (isModalRoute(pathname)) return;
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
@@ -149,10 +160,31 @@ function ScrollToTop() {
 }
 
 export function AppRoutes() {
+  const location = useLocation();
+  const lastBackgroundLocationRef = useRef(null);
+  const currentIsModal = isModalRoute(location.pathname);
+
+  useEffect(() => {
+    if (!currentIsModal) {
+      lastBackgroundLocationRef.current = location;
+    }
+  }, [currentIsModal, location]);
+
+  const backgroundLocation = currentIsModal
+    ? location.state?.backgroundLocation ||
+      lastBackgroundLocationRef.current || {
+        ...location,
+        pathname: location.pathname.startsWith('/intimacy')
+          ? '/intimacy'
+          : '/menstrual-tracker',
+        search: '',
+      }
+    : null;
+
   return (
     <Suspense fallback={<PageFallback />}>
       <ScrollToTop />
-      <Routes>
+      <Routes location={backgroundLocation || location}>
         <Route path="/" element={<HomeGate />}>
           <Route index element={<DashboardPage />} />
         </Route>
@@ -197,6 +229,15 @@ export function AppRoutes() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {currentIsModal && (
+        <Routes>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/intimacy/new" element={<IntimacyAddRecordPage />} />
+            <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
+            <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />
+          </Route>
+        </Routes>
+      )}
     </Suspense>
   );
 }

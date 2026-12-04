@@ -1,5 +1,5 @@
-import { CalendarHeart, Plus } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { ArrowLeft, Plus } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { MENSTRUAL_NAV_ITEMS } from '../constants/menstrualConstants';
 
 export function MenstrualHeader({
@@ -7,50 +7,42 @@ export function MenstrualHeader({
   subtitle = 'Calm, private cycle wellness & symptom tracking.',
   showLogButton = true,
 }) {
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-3.5">
-      <div className="mc-card relative overflow-hidden p-4 sm:p-5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full opacity-35 blur-2xl"
-          style={{
-            background: 'radial-gradient(circle, #F472B6 0%, #8B5CF6 60%, transparent 75%)',
-          }}
-        />
-        <div className="relative flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.18), rgba(244, 114, 182, 0.2))',
-                  color: 'var(--mc-pink)',
-                }}
-              >
-                <CalendarHeart className="h-4.5 w-4.5" />
-              </span>
-              <h1
-                className="text-xl font-bold tracking-tight sm:text-2xl"
-                style={{ color: 'var(--mc-text)' }}
-              >
-                {title}
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm" style={{ color: 'var(--mc-muted)' }}>
-              {subtitle}
-            </p>
-          </div>
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        className="inline-flex items-center gap-1.5 text-xs font-medium transition hover:opacity-80"
+        style={{ color: 'var(--mc-muted)' }}
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        <span>Go Back</span>
+      </button>
 
-          {showLogButton && (
-            <Link
-              to="/menstrual-tracker/log-period"
-              className="mc-cta inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Log Period</span>
-            </Link>
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1
+            className="text-2xl font-bold tracking-tight"
+            style={{ color: 'var(--mc-text)' }}
+          >
+            {title}
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--mc-muted)' }}>
+            {subtitle}
+          </p>
         </div>
+
+        {showLogButton && (
+          <Link
+            to="/menstrual-tracker/log-period"
+            className="mc-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold sm:text-sm"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Log Period</span>
+          </Link>
+        )}
       </div>
 
       <nav
