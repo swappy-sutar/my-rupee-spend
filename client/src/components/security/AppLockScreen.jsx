@@ -4,7 +4,17 @@ import { useAppLockStore } from '../../store/useAppLockStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { BrandLogo } from '../ui/BrandLogo';
 
-const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
+const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'bio', '0', 'del'];
+
+function triggerHaptic(pattern = 12) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // Ignore on browsers that block vibration
+  }
+}
 
 export function AppLockScreen() {
   const user = useAuthStore((s) => s.user);
@@ -38,6 +48,28 @@ export function AppLockScreen() {
     }
   }, [unlockWithBiometric]);
 
+  const handlePinSubmit = useCallback(
+    async (candidatePin = pin) => {
+      if (candidatePin.length < 4) {
+        setError('Enter your 4 to 6 digit PIN.');
+        return;
+      }
+      setError('');
+      setIsVerifying(true);
+      try {
+        const valid = await unlockWithPin(candidatePin);
+        if (!valid) {
+          triggerHaptic([35, 45, 35]);
+          setError('Incorrect PIN. Please try again.');
+          setPin('');
+        }
+      } finally {
+        setIsVerifying(false);
+      }
+    },
+    [pin, unlockWithPin]
+  );
+
   useEffect(() => {
     if (biometricEnabled && !attemptedAutoBioRef.current) {
       attemptedAutoBioRef.current = true;
@@ -45,35 +77,38 @@ export function AppLockScreen() {
     }
   }, [biometricEnabled, handleBiometricUnlock]);
 
-  const handlePinSubmit = async (candidatePin = pin) => {
-    if (candidatePin.length < 4) {
-      setError('Enter your 4 to 6 digit PIN.');
-      return;
-    }
-    setError('');
-    setIsVerifying(true);
-    try {
-      const valid = await unlockWithPin(candidatePin);
-      if (!valid) {
-        setError('Incorrect PIN. Please try again.');
-        setPin('');
+  // Allow typing PIN directly on physical keyboards
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (isVerifying) return;
+      if (/^[0-9]$/.test(e.key)) {
+        setError('');
+        setPin((prev) => (prev.length < 6 ? `${prev}${e.key}` : prev));
+      } else if (e.key === 'Backspace') {
+        setError('');
+        setPin((prev) => prev.slice(0, -1));
+      } else if (e.key === 'Enter' && pin.length >= 4) {
+        handlePinSubmit(pin);
       }
-    } finally {
-      setIsVerifying(false);
-    }
-  };
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isVerifying, pin, handlePinSubmit]);
 
   const handleKeyPress = (key) => {
     if (isVerifying) return;
+    triggerHaptic(12);
     setError('');
     if (key === 'del') {
       setPin((prev) => prev.slice(0, -1));
       return;
     }
-    if (!key) return;
+    if (key === 'bio') {
+      if (biometricEnabled) handleBiometricUnlock();
+      return;
+    }
     if (pin.length >= 6) return;
-    const next = `${pin}${key}`;
-    setPin(next);
+    setPin((prev) => `${prev}${key}`);
   };
 
   const handleForgotPinSignOut = async () => {
@@ -83,39 +118,52 @@ export function AppLockScreen() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-sw-bg/95 px-4 py-6 backdrop-blur-xl"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto bg-sw-bg/95 px-4 py-6 backdrop-blur-2xl"
       role="dialog"
       aria-modal="true"
       aria-label="App Locked"
     >
-      <div className="w-full max-w-sm space-y-6 rounded-3xl border border-sw-border bg-sw-surface p-6 text-center shadow-2xl">
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex items-center gap-2.5">
-            <BrandLogo size="sm" />
-            <span className="text-lg font-bold tracking-tight text-sw-text">
-              my<span className="text-sw-primary">₹</span>spend
-            </span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sw-primary/15 px-3 py-1 text-xs font-semibold text-sw-primary">
-            <Lock className="h-3.5 w-3.5" />
-            <span>App Locked</span>
-          </span>
-          {user?.name && (
+      {/* Ambient radial glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-3xl"
+        style={{
+          background: 'radial-gradient(circle, #8B5CF6 0%, #EC4899 45%, transparent 72%)',
+        }}
+      />
+
+      <div className="relative w-full max-w-[360px] space-y-6 rounded-3xl border border-sw-border/80 bg-sw-surface/95 p-6 text-center shadow-2xl">
+        {/* Brand & User Header */}
+        <div className="flex flex-col items-center gap-3">
+          <BrandLogo size="lg" showSubtitle={false} />
+
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/25 bg-purple-500/10 px-3 py-1 text-[11px] font-semibold text-sw-primary">
+              <Lock className="h-3 w-3" />
+              <span>Vault Locked</span>
+            </div>
+            {user?.name && (
+              <p className="pt-1 text-sm font-medium text-sw-text">
+                Welcome back, <span className="font-bold">{user.name}</span>
+              </p>
+            )}
             <p className="text-xs text-sw-muted">
-              Welcome back, <span className="font-semibold text-sw-text">{user.name}</span>
+              {biometricEnabled
+                ? 'Enter your PIN or use fingerprint to unlock'
+                : 'Enter your 4–6 digit PIN to continue'}
             </p>
-          )}
+          </div>
         </div>
 
-        {/* PIN Dots / Input */}
+        {/* PIN Dots */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handlePinSubmit();
           }}
-          className="space-y-4"
+          className="space-y-5"
         >
-          <div className="flex items-center justify-center gap-3 py-1" aria-label="PIN progress">
+          <div className="flex items-center justify-center gap-3.5 py-1" aria-label="PIN progress">
             {[0, 1, 2, 3, 4, 5].map((idx) => {
               const filled = idx < pin.length;
               const visibleSlot = idx < 4 || idx < pin.length;
@@ -123,38 +171,41 @@ export function AppLockScreen() {
               return (
                 <span
                   key={idx}
-                  className={`h-3.5 w-3.5 rounded-full border transition-all ${
+                  className={`h-3.5 w-3.5 rounded-full border-2 transition-all duration-150 ${
                     filled
-                      ? 'scale-110 border-sw-primary bg-sw-primary shadow-sm'
-                      : 'border-sw-border bg-transparent'
+                      ? 'scale-110 border-purple-400 bg-gradient-to-br from-violet-400 to-fuchsia-500 shadow-[0_0_12px_rgba(168,85,247,0.65)]'
+                      : 'border-sw-border bg-sw-bg/40'
                   }`}
                 />
               );
             })}
           </div>
 
-          {/* Keyboard input fallback for desktop */}
-          <input
-            type="password"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={6}
-            value={pin}
-            onChange={(e) => {
-              setError('');
-              setPin(e.target.value.replace(/\D/g, '').slice(0, 6));
-            }}
-            placeholder="Enter 4–6 digit PIN"
-            aria-label="Enter App Lock PIN"
-            className="sw-input text-center text-sm tracking-[0.35em]"
-          />
+          {error && (
+            <p className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-400">
+              {error}
+            </p>
+          )}
 
-          {error && <p className="text-xs font-medium text-rose-400">{error}</p>}
-
-          {/* Numeric Keypad */}
-          <div className="mx-auto grid max-w-[240px] grid-cols-3 gap-2.5">
-            {KEYPAD.map((key, idx) => {
-              if (!key) return <div key={`empty-${idx}`} />;
+          {/* Circular Banking-style Numeric Keypad */}
+          <div className="mx-auto grid max-w-[236px] grid-cols-3 place-items-center gap-3">
+            {KEYPAD.map((key) => {
+              if (key === 'bio') {
+                if (!biometricEnabled) return <div key="bio-empty" className="h-14 w-14" />;
+                return (
+                  <button
+                    key="bio"
+                    type="button"
+                    disabled={isVerifying}
+                    onClick={() => handleKeyPress('bio')}
+                    aria-label="Unlock with Fingerprint"
+                    title="Unlock with Fingerprint"
+                    className="flex h-14 w-14 items-center justify-center rounded-full border border-purple-500/35 bg-purple-500/15 text-purple-300 shadow-sm transition hover:bg-purple-500/25 active:scale-90 disabled:opacity-50"
+                  >
+                    <Fingerprint className="h-6 w-6" />
+                  </button>
+                );
+              }
               if (key === 'del') {
                 return (
                   <button
@@ -162,9 +213,9 @@ export function AppLockScreen() {
                     type="button"
                     onClick={() => handleKeyPress('del')}
                     aria-label="Delete digit"
-                    className="flex h-12 items-center justify-center rounded-2xl border border-sw-border bg-sw-bg/60 text-sw-muted transition hover:bg-sw-accentSubtle hover:text-sw-text"
+                    className="flex h-14 w-14 items-center justify-center rounded-full border border-sw-border/70 bg-sw-bg/50 text-sw-muted transition hover:bg-sw-accentSubtle hover:text-sw-text active:scale-90"
                   >
-                    <Delete className="h-4.5 w-4.5" />
+                    <Delete className="h-5 w-5" />
                   </button>
                 );
               }
@@ -173,7 +224,7 @@ export function AppLockScreen() {
                   key={key}
                   type="button"
                   onClick={() => handleKeyPress(key)}
-                  className="flex h-12 items-center justify-center rounded-2xl border border-sw-border bg-sw-bg/60 text-base font-semibold text-sw-text transition hover:bg-sw-accentSubtle active:scale-95"
+                  className="flex h-14 w-14 items-center justify-center rounded-full border border-sw-border/80 bg-sw-bg/60 text-lg font-semibold text-sw-text shadow-sm transition hover:border-purple-500/40 hover:bg-sw-accentSubtle active:scale-90"
                 >
                   {key}
                 </button>
@@ -184,25 +235,13 @@ export function AppLockScreen() {
           <button
             type="submit"
             disabled={isVerifying || pin.length < 4}
-            className="sw-btn-primary w-full py-2.5 text-sm font-semibold disabled:opacity-50"
+            className="w-full rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-600/25 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-45 disabled:shadow-none"
           >
             {isVerifying ? 'Unlocking...' : 'Unlock App'}
           </button>
         </form>
 
-        {biometricEnabled && (
-          <button
-            type="button"
-            disabled={isVerifying}
-            onClick={handleBiometricUnlock}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-sw-primary/35 bg-sw-primary/10 px-4 py-2.5 text-xs font-semibold text-sw-primary transition hover:bg-sw-primary/20 disabled:opacity-50"
-          >
-            <Fingerprint className="h-4.5 w-4.5" />
-            <span>Unlock with Fingerprint / Biometrics</span>
-          </button>
-        )}
-
-        <div className="border-t border-sw-border pt-3">
+        <div className="border-t border-sw-border/70 pt-3">
           <button
             type="button"
             onClick={handleForgotPinSignOut}
