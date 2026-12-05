@@ -1,4 +1,4 @@
-import { ArrowLeft, Globe, Laptop, Lock, LogOut, Moon, Palette, Sun } from 'lucide-react';
+import { ArrowLeft, Bell, Globe, Laptop, Lock, LogOut, Moon, Palette, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmationModal } from '../components/intimacy/ConfirmationModal';
@@ -11,6 +11,13 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useIntimacyStore } from '../store/useIntimacyStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { useToastStore } from '../store/useToastStore';
+import {
+  getSystemNotificationPermission,
+  isSystemNotificationEnabled,
+  requestSystemNotificationPermission,
+  setSystemNotificationEnabled,
+  showSystemNotification,
+} from '../utils/systemNotifications';
 
 const THEME_MODES = [
   { value: 'system', label: 'System', Icon: Laptop },
@@ -24,6 +31,8 @@ export function SettingsPage() {
   const { mode, setThemeMode } = useThemeStore();
   const userTimezone = user?.timezone || 'Asia/Kolkata';
   const addToast = useToastStore((s) => s.addToast);
+  const [notifPerm, setNotifPerm] = useState(() => getSystemNotificationPermission());
+  const [notifEnabled, setNotifEnabled] = useState(() => isSystemNotificationEnabled());
 
   const {
     privacySettings,
@@ -215,6 +224,73 @@ export function SettingsPage() {
       <AppLockSettingsCard />
 
       <IntimacyLockSettingsCard />
+
+      <section className="sw-card p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-sw-primary" />
+            <div>
+              <h3 className="text-sm font-semibold text-sw-text">Phone &amp; System Notifications</h3>
+              <p className="text-[11px] text-sw-muted">
+                Show partner updates, period logs &amp; transfers in your device notification tray
+              </p>
+            </div>
+          </div>
+          {notifPerm === 'granted' && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !notifEnabled;
+                setSystemNotificationEnabled(next);
+                setNotifEnabled(next);
+              }}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                notifEnabled
+                  ? 'bg-emerald-500/15 text-emerald-500'
+                  : 'border border-sw-border bg-sw-surface text-sw-muted'
+              }`}
+            >
+              {notifEnabled ? 'Enabled' : 'Paused'}
+            </button>
+          )}
+        </div>
+
+        {notifPerm === 'unsupported' ? (
+          <p className="text-xs text-sw-muted">
+            System notifications are not supported on this browser.
+          </p>
+        ) : notifPerm === 'denied' ? (
+          <p className="text-xs text-rose-500">
+            Notifications are blocked in your browser/site settings. Allow notifications for this site to receive alerts.
+          </p>
+        ) : notifPerm === 'default' ? (
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await requestSystemNotificationPermission();
+              setNotifPerm(res);
+              setNotifEnabled(res === 'granted');
+            }}
+            className="sw-btn-primary px-4 py-2 text-xs"
+          >
+            Enable System Notifications
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() =>
+              showSystemNotification({
+                title: 'my₹spend',
+                body: 'System notifications are active! Partner updates will appear here.',
+                url: '/',
+              })
+            }
+            className="sw-btn-secondary px-4 py-2 text-xs"
+          >
+            Send Test Notification
+          </button>
+        )}
+      </section>
 
       <section className="sw-card p-5 space-y-3">
         <h3 className="text-sm font-semibold text-sw-text">Sessions</h3>

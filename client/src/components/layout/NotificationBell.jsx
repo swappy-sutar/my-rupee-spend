@@ -11,6 +11,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotificationStore } from '../../store/useNotificationStore';
+import {
+  getSystemNotificationPermission,
+  requestSystemNotificationPermission,
+} from '../../utils/systemNotifications';
 import { BottomSheet } from '../ui/BottomSheet';
 
 function getNotificationIcon(type) {
@@ -48,6 +52,7 @@ export function NotificationBell() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'activity' | 'reminders'
+  const [notifPerm, setNotifPerm] = useState(() => getSystemNotificationPermission());
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : false
   );
@@ -152,6 +157,24 @@ export function NotificationBell() {
           )}
         </div>
       </div>
+
+      {notifPerm === 'default' && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-sw-primary/30 bg-sw-primary/10 px-3 py-2">
+          <p className="text-[11px] font-medium text-sw-text">
+            Get alerts in your phone notification bar
+          </p>
+          <button
+            type="button"
+            onClick={async () => {
+              const res = await requestSystemNotificationPermission();
+              setNotifPerm(res);
+            }}
+            className="shrink-0 rounded-full bg-sw-primary px-2.5 py-1 text-[11px] font-semibold text-white"
+          >
+            Enable
+          </button>
+        </div>
+      )}
 
       {visibleItems.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-sw-border py-8 text-center">

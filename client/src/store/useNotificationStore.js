@@ -4,6 +4,7 @@ import { listBudgets } from '../services/budgetService';
 import { partnerMoneyService } from '../services/partnerMoneyService';
 import { connectSharedTripSocket } from '../services/socketClient';
 import { formatPaiseToINR } from '../utils/formatCurrency';
+import { showSystemNotification } from '../utils/systemNotifications';
 import { useToastStore } from './useToastStore';
 
 const READ_REMINDERS_PREFIX = 'myspend_read_reminders_v1_';
@@ -202,6 +203,22 @@ export const useNotificationStore = create((set, get) => ({
       useToastStore.getState().addToast({
         type: 'info',
         message: `${notif.title}: ${notif.message}`,
+      });
+
+      const targetRoute =
+        notif.type === 'INTIMACY_SHARED'
+          ? '/intimacy'
+          : notif.type === 'HABIT_SHARED'
+          ? '/personal-habits'
+          : notif.type === 'MENSTRUAL_SHARED'
+          ? '/menstrual-tracker'
+          : '/partner-money';
+
+      showSystemNotification({
+        title: notif.title || 'my₹spend',
+        body: notif.message || 'New partner update',
+        tag: `notif-${notif.id}`,
+        url: targetRoute,
       });
     };
 
