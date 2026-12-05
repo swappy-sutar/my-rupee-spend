@@ -106,6 +106,21 @@ const MenstrualHistoryPage = lazy(() =>
     default: m.MenstrualHistoryPage,
   }))
 );
+const PersonalHabitsDashboardPage = lazy(() =>
+  import('../pages/personalHabits/PersonalHabitsDashboardPage').then((m) => ({
+    default: m.PersonalHabitsDashboardPage,
+  }))
+);
+const PersonalHabitsHistoryPage = lazy(() =>
+  import('../pages/personalHabits/PersonalHabitsHistoryPage').then((m) => ({
+    default: m.PersonalHabitsHistoryPage,
+  }))
+);
+const PersonalHabitsStatsPage = lazy(() =>
+  import('../pages/personalHabits/PersonalHabitsStatsPage').then((m) => ({
+    default: m.PersonalHabitsStatsPage,
+  }))
+);
 
 function PageFallback() {
   return (
@@ -233,6 +248,9 @@ export function AppRoutes() {
             <Route path="/menstrual-tracker/calendar" element={<MenstrualCalendarPage />} />
             <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />
             <Route path="/menstrual-tracker/symptoms" element={<MenstrualSymptomsPage />} />
+            <Route path="/personal-habits" element={<PersonalHabitsDashboardPage />} />
+            <Route path="/personal-habits/history" element={<PersonalHabitsHistoryPage />} />
+            <Route path="/personal-habits/statistics" element={<PersonalHabitsStatsPage />} />
             <Route
               path="/menstrual-tracker/insights"
               element={<Navigate to="/menstrual-tracker" replace />}

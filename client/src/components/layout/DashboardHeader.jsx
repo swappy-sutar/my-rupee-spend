@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, PanelLeftClose, PanelLeftOpen, RefreshCw } from 'lucide-react';
+import { Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useOfflineSyncStore } from '../../store/useOfflineSyncStore';
@@ -6,7 +6,7 @@ import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { NotificationBell } from './NotificationBell';
 
-export function DashboardHeader({ isSidebarCollapsed = false, onToggleSidebar }) {
+export function DashboardHeader({ isSidebarCollapsed = false }) {
   const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
   const isOnline = useOfflineSyncStore((state) => state.isOnline);
   const isSyncing = useOfflineSyncStore((state) => state.isSyncing);
@@ -31,21 +31,6 @@ export function DashboardHeader({ isSidebarCollapsed = false, onToggleSidebar })
         </Link>
 
         <div className="hidden items-center gap-3 lg:flex">
-          {onToggleSidebar && (
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              aria-label={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
-              title={isSidebarCollapsed ? 'Open sidebar' : 'Close sidebar'}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-sw-border bg-sw-bg text-sw-muted transition hover:border-sw-primary/50 hover:text-sw-text"
-            >
-              {isSidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
-            </button>
-          )}
           <div>
             <p className="text-sm font-semibold text-sw-text">{currentMonthYear}</p>
             <p className="text-[11px] text-sw-muted">INR &bull; {userTimezone}</p>

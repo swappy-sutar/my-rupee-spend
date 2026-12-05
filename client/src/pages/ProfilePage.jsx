@@ -7,6 +7,7 @@ import {
   LogOut,
   Settings,
   ShieldAlert,
+  Sparkles,
   User,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -142,7 +143,7 @@ export function ProfilePage() {
                 <Lock className="h-4.5 w-4.5" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-sw-text">Intimacy Tracker</p>
+                <p className="text-sm font-semibold text-sw-text">Our Little Secrets</p>
                 <p className="text-[11px] text-sw-muted">Private personal journal &amp; consent settings</p>
               </div>
             </div>
@@ -160,6 +161,22 @@ export function ProfilePage() {
               <div>
                 <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
                 <p className="text-[11px] text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
+          </Link>
+
+          <Link
+            to="/personal-habits"
+            className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-sw-accentSubtle/50"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-purple-400">
+                <Sparkles className="h-4.5 w-4.5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-sw-text">Personal Habits</p>
+                <p className="text-[11px] text-sw-muted">Solo wellness logs, stats &amp; partner sharing</p>
               </div>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
@@ -198,9 +215,6 @@ export function ProfilePage() {
         <BrandLogo size="sm" subtitle="Personal & Couple Finance" />
         <p className="text-[11px] text-sw-muted">
           App Version 1.0.0 &bull; Encrypted Private Vault
-        </p>
-        <p className="text-[11px] text-sw-muted">
-          {user?.defaultCurrency || 'INR'} &bull; {user?.timezone || 'Asia/Kolkata'}
         </p>
       </div>
 

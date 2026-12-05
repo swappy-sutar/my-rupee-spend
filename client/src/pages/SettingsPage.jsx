@@ -1,10 +1,10 @@
-import { Globe, Laptop, Lock, LogOut, Moon, Palette, Sun } from 'lucide-react';
+import { ArrowLeft, Globe, Laptop, Lock, LogOut, Moon, Palette, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ConfirmationModal } from '../components/intimacy/ConfirmationModal';
 import { PrivacySettingsPanel } from '../components/intimacy/PrivacySettingsPanel';
 import { AppLockSettingsCard } from '../components/security/AppLockSettingsCard';
 import { IntimacyLockSettingsCard } from '../components/security/IntimacyLockSettingsCard';
-import { BrandLogo } from '../components/ui/BrandLogo';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { listIntimacyRecords } from '../services/intimacyService';
 import { useAuthStore } from '../store/useAuthStore';
@@ -19,6 +19,7 @@ const THEME_MODES = [
 ];
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const { user, logoutUser, logoutAllUsers } = useAuthStore();
   const { mode, setThemeMode } = useThemeStore();
   const userTimezone = user?.timezone || 'Asia/Kolkata';
@@ -108,12 +109,22 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-20 sm:pb-8">
-      <div>
-        <h2 className="text-xl font-bold text-sw-text">Settings</h2>
-        <p className="text-xs text-sw-muted">
-          Appearance, localization, intimacy privacy, and session security
-        </p>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => navigate('/profile')}
+          aria-label="Go back"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sw-border bg-sw-surface text-sw-text transition hover:border-sw-primary/50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </button>
+        <div>
+          <h2 className="text-xl font-bold text-sw-text">Settings</h2>
+          <p className="text-xs text-sw-muted">
+            Appearance, localization, intimacy privacy, and session security
+          </p>
+        </div>
       </div>
 
       <section className="sw-card p-5 space-y-3">
@@ -224,11 +235,6 @@ export function SettingsPage() {
             <span>Sign out all devices</span>
           </button>
         </div>
-      </section>
-
-      <section className="sw-card flex items-center justify-between gap-3 p-5">
-        <BrandLogo size="sm" />
-        <span className="text-[11px] font-medium text-sw-muted">INR • Asia/Kolkata</span>
       </section>
 
       <ConfirmationModal

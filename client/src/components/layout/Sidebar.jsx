@@ -5,12 +5,14 @@ import {
   Home,
   Lock,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   PiggyBank,
   Plus,
   Receipt,
   Settings,
+  Sparkles,
   Tags,
-  User,
   Users,
 } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
@@ -25,13 +27,13 @@ const SIDEBAR_LINKS = [
   { to: '/partner-money', label: 'Partner Money', Icon: HandCoins },
   { to: '/budgets', label: 'Budgets & Recurring', Icon: PiggyBank },
   { to: '/reports', label: 'Financial Reports', Icon: BarChart3 },
-  { to: '/intimacy', label: 'Intimacy Tracker', Icon: Lock },
-  { to: '/menstrual-tracker', label: 'Menstrual Cycle', Icon: CalendarHeart },
-  { to: '/profile', label: 'Profile', Icon: User },
+  { to: '/intimacy', label: 'Our Little Secrets', Icon: Lock },
+  { to: '/menstrual-tracker', label: 'Menstrual Cycle Tracker', Icon: CalendarHeart },
+  { to: '/personal-habits', label: 'Personal Habits', Icon: Sparkles },
   { to: '/settings', label: 'Settings', Icon: Settings },
 ];
 
-export function Sidebar({ isCollapsed = false, onQuickAdd }) {
+export function Sidebar({ isCollapsed = false, onToggleCollapse, onQuickAdd }) {
   const { user, logoutUser } = useAuthStore();
 
   return (
@@ -42,26 +44,58 @@ export function Sidebar({ isCollapsed = false, onQuickAdd }) {
     >
       <div
         className={`flex h-16 shrink-0 items-center border-b border-sw-border ${
-          isCollapsed ? 'justify-center px-2' : 'px-4'
+          isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-4'
         }`}
       >
-        <Link to="/" className="block min-w-0 transition hover:opacity-90">
-          {isCollapsed ? (
-            <BrandLogo size="md" showText={false} />
-          ) : (
-            <BrandLogo size="md" subtitle="Personal & Couple Finance" />
-          )}
-        </Link>
+        {isCollapsed ? (
+          <div className="group relative flex h-10 w-10 items-center justify-center">
+            <Link
+              to="/"
+              className="flex items-center justify-center transition-opacity duration-150 group-hover:opacity-0"
+            >
+              <BrandLogo size="md" showText={false} />
+            </Link>
+            {onToggleCollapse && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Open sidebar"
+                title="Open sidebar"
+                className="absolute inset-0 flex items-center justify-center rounded-xl border border-sw-border bg-sw-bg text-sw-text opacity-0 transition-opacity duration-150 hover:border-sw-primary/50 group-hover:opacity-100 focus-visible:opacity-100"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <Link to="/" className="block min-w-0 transition hover:opacity-90">
+              <BrandLogo size="md" subtitle="Personal Finance" />
+            </Link>
+
+            {onToggleCollapse && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Close sidebar"
+                title="Close sidebar"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sw-border bg-sw-bg text-sw-muted transition hover:border-sw-primary/50 hover:text-sw-text"
+              >
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </>
+        )}
       </div>
 
-      <div className={`shrink-0 py-3 ${isCollapsed ? 'px-3' : 'px-4'}`}>
+      <div className={`shrink-0 py-3 ${isCollapsed ? 'flex justify-center px-2' : 'px-4'}`}>
         <button
           type="button"
           onClick={onQuickAdd}
           title="Add Expense"
           aria-label="Add Expense"
-          className={`sw-btn-primary flex w-full items-center justify-center gap-2 py-2.5 text-sm shadow-sm ${
-            isCollapsed ? 'px-0' : 'px-4'
+          className={`sw-btn-primary flex items-center justify-center gap-2 text-sm shadow-sm transition ${
+            isCollapsed ? 'h-10 w-10 rounded-xl px-0' : 'w-full py-2.5 px-4'
           }`}
         >
           <Plus className="h-4 w-4 shrink-0" />
@@ -69,7 +103,10 @@ export function Sidebar({ isCollapsed = false, onQuickAdd }) {
         </button>
       </div>
 
-      <nav aria-label="Sidebar navigation" className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
+      <nav
+        aria-label="Sidebar navigation"
+        className={`flex-1 overflow-y-auto pb-3 ${isCollapsed ? 'space-y-1.5 px-2' : 'space-y-0.5 px-3'}`}
+      >
         {SIDEBAR_LINKS.map(({ to, label, Icon, end }) => (
           <NavLink
             key={to}
@@ -82,8 +119,10 @@ export function Sidebar({ isCollapsed = false, onQuickAdd }) {
                 : undefined
             }
             className={({ isActive }) =>
-              `flex items-center rounded-xl py-2 text-sm font-medium transition ${
-                isCollapsed ? 'justify-center px-2' : 'gap-3 px-3.5'
+              `flex items-center rounded-xl text-sm font-medium transition ${
+                isCollapsed
+                  ? 'mx-auto h-10 w-10 justify-center px-0'
+                  : 'gap-3 px-3.5 py-2'
               } ${
                 isActive
                   ? 'bg-sw-accentSubtle font-semibold text-sw-primary'
@@ -97,24 +136,63 @@ export function Sidebar({ isCollapsed = false, onQuickAdd }) {
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-sw-border p-3.5">
-        {!isCollapsed && (
-          <div className="mb-2.5 truncate px-1">
-            <p className="truncate text-xs font-semibold text-sw-text">{user?.name}</p>
+      <div className="shrink-0 border-t border-sw-border p-3">
+        {isCollapsed ? (
+          <div className="flex flex-col items-center gap-2">
+            <NavLink
+              to="/profile"
+              title={user?.name || 'Profile'}
+              className={({ isActive }) =>
+                `flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-white transition ${
+                  isActive ? 'ring-2 ring-sw-primary ring-offset-2 ring-offset-sw-surface' : 'hover:opacity-90'
+                }`
+              }
+              style={{ background: 'linear-gradient(135deg, #7C3AED 0%, #DB2777 100%)' }}
+            >
+              {(user?.name?.[0] || 'U').toUpperCase()}
+            </NavLink>
+            <button
+              type="button"
+              onClick={logoutUser}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-400 transition hover:bg-rose-500/20"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-2xl border border-sw-border bg-sw-bg/60 p-2">
+            <NavLink
+              to="/profile"
+              className={({ isActive }) =>
+                `flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-1.5 py-1 transition ${
+                  isActive ? 'bg-sw-accentSubtle/70' : 'hover:bg-sw-accentSubtle/40'
+                }`
+              }
+            >
+              <span
+                style={{ background: 'linear-gradient(135deg, #7C3AED 0%, #DB2777 100%)' }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm"
+              >
+                {(user?.name?.[0] || 'U').toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-sw-text">{user?.name || 'Profile'}</p>
+                <p className="truncate text-[10px] text-sw-muted">View profile</p>
+              </div>
+            </NavLink>
+            <button
+              type="button"
+              onClick={logoutUser}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-400 transition hover:bg-rose-500/20"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
-        <button
-          type="button"
-          onClick={logoutUser}
-          title="Sign out"
-          aria-label="Sign out"
-          className={`flex w-full items-center rounded-xl border border-rose-500/20 bg-rose-500/10 py-2 text-xs font-semibold text-rose-500 transition hover:bg-rose-500/20 ${
-            isCollapsed ? 'justify-center px-0' : 'gap-2 px-3'
-          }`}
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          {!isCollapsed && <span>Sign out</span>}
-        </button>
       </div>
     </aside>
   );

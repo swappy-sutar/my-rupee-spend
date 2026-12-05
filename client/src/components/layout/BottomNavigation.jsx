@@ -17,6 +17,7 @@ export function BottomNavigation({ onQuickAdd }) {
   const isMenstrual = pathname.startsWith('/menstrual-tracker');
   const isMenstrualForm = pathname === '/menstrual-tracker/log-period';
   const isProfile = pathname.startsWith('/profile');
+  const isSettings = pathname.startsWith('/settings');
 
   return (
     <>
@@ -46,7 +47,7 @@ export function BottomNavigation({ onQuickAdd }) {
         </Link>
       )}
 
-      {!isIntimacy && !isMenstrual && !isProfile && (
+      {!isIntimacy && !isMenstrual && !isProfile && !isSettings && (
         <button
           type="button"
           onClick={onQuickAdd}

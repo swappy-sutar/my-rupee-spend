@@ -32,6 +32,7 @@ const partnerNotificationSchema = new mongoose.Schema(
         'TRANSFER_CANCELLED',
         'PARTNER_CONNECTED',
         'INTIMACY_SHARED',
+        'HABIT_SHARED',
       ],
       required: true,
     },

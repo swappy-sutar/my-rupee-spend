@@ -2,6 +2,7 @@ import {
   Bell,
   CalendarHeart,
   CheckCheck,
+  Flame,
   HandCoins,
   Heart,
   RefreshCw,
@@ -16,6 +17,8 @@ function getNotificationIcon(type) {
   switch (type) {
     case 'INTIMACY_SHARED':
       return { Icon: Heart, bg: 'bg-pink-500/15', color: 'text-pink-400' };
+    case 'HABIT_SHARED':
+      return { Icon: Flame, bg: 'bg-fuchsia-500/15', color: 'text-pink-400' };
     case 'REMINDER_CYCLE':
       return { Icon: CalendarHeart, bg: 'bg-rose-500/15', color: 'text-rose-400' };
     case 'REMINDER_BUDGET':
@@ -70,7 +73,12 @@ export function NotificationBell() {
     const mappedNotifs = notifications.map((n) => ({
       ...n,
       category: 'activity',
-      route: n.type === 'INTIMACY_SHARED' ? '/intimacy' : '/partner-money',
+      route:
+        n.type === 'INTIMACY_SHARED'
+          ? '/intimacy'
+          : n.type === 'HABIT_SHARED'
+          ? '/personal-habits'
+          : '/partner-money',
     }));
     return [...mappedNotifs, ...reminders].sort(
       (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()

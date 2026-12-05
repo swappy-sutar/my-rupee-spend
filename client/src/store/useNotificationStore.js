@@ -126,7 +126,12 @@ export const useNotificationStore = create((set, get) => ({
     const mappedNotifs = notifications.map((n) => ({
       ...n,
       category: 'activity',
-      route: n.type === 'INTIMACY_SHARED' ? '/intimacy' : '/partner-money',
+      route:
+        n.type === 'INTIMACY_SHARED'
+          ? '/intimacy'
+          : n.type === 'HABIT_SHARED'
+          ? '/personal-habits'
+          : '/partner-money',
     }));
     return [...mappedNotifs, ...reminders].sort(
       (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
