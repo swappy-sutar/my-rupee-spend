@@ -45,7 +45,7 @@ function safeDecryptSensitiveText(payload, fieldName = 'notes') {
   }
 }
 
-function serializePeriod(doc, computed = {}) {
+function serializePeriod(doc, computed = {}, { includeNotes = true } = {}) {
   const startDateKey = doc.startDateKey;
   const endDateKey = doc.endDateKey || null;
   const isOngoing = !endDateKey;
@@ -58,7 +58,7 @@ function serializePeriod(doc, computed = {}) {
     endDate: endDateKey,
     isOngoing,
     flow: doc.flow || null,
-    notes: safeDecryptSensitiveText(doc.notesEncrypted, 'periodNotes'),
+    notes: includeNotes ? safeDecryptSensitiveText(doc.notesEncrypted, 'periodNotes') : '',
     durationDays:
       computed.durationDays !== undefined ? computed.durationDays : computedDuration,
     cycleLengthDays:
@@ -68,7 +68,7 @@ function serializePeriod(doc, computed = {}) {
   };
 }
 
-function serializeSymptom(doc) {
+function serializeSymptom(doc, { includeNotes = true } = {}) {
   return {
     id: String(doc._id),
     date: doc.dateKey,
@@ -78,7 +78,7 @@ function serializeSymptom(doc) {
     painLevel: doc.painLevel ?? null,
     energyLevel: doc.energyLevel ?? null,
     sleepQuality: doc.sleepQuality ?? null,
-    notes: safeDecryptSensitiveText(doc.notesEncrypted, 'symptomNotes'),
+    notes: includeNotes ? safeDecryptSensitiveText(doc.notesEncrypted, 'symptomNotes') : '',
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -445,12 +445,14 @@ async function resolveCycleViewContext(userId) {
     const partnerObjId = connection?.userIds?.find((id) => String(id) !== String(userId));
     if (partnerObjId) {
       const partner = await findUserSafe(partnerObjId);
-      return {
-        targetUserId: toObjectId(partnerObjId),
-        isReadOnly: true,
-        ownerName: partner?.name || 'Partner',
-        noPartner: false,
-      };
+      if (partner && partner.gender === 'female') {
+        return {
+          targetUserId: toObjectId(partnerObjId),
+          isReadOnly: true,
+          ownerName: partner?.name || 'Partner',
+          noPartner: false,
+        };
+      }
     }
     return {
       targetUserId: uid,
@@ -524,7 +526,7 @@ export async function createPeriod(userId, payload) {
 }
 
 export async function listPeriods(userId, query = {}) {
-  const { targetUserId } = await resolveCycleViewContext(userId);
+  const { targetUserId, isReadOnly } = await resolveCycleViewContext(userId);
   const uid = targetUserId;
   const page = Number(query.page) || 1;
   const limit = Number(query.limit) || 20;
@@ -537,10 +539,14 @@ export async function listPeriods(userId, query = {}) {
 
   let items = enrichedAsc
     .map((entry) =>
-      serializePeriod(entry.doc, {
-        durationDays: entry.durationDays,
-        cycleLengthDays: entry.cycleLengthDays,
-      })
+      serializePeriod(
+        entry.doc,
+        {
+          durationDays: entry.durationDays,
+          cycleLengthDays: entry.cycleLengthDays,
+        },
+        { includeNotes: !isReadOnly }
+      )
     )
     .reverse();
 
@@ -782,7 +788,7 @@ export async function updateSymptom(userId, symptomId, payload) {
 }
 
 export async function listSymptoms(userId, query = {}) {
-  const { targetUserId } = await resolveCycleViewContext(userId);
+  const { targetUserId, isReadOnly } = await resolveCycleViewContext(userId);
   const uid = targetUserId;
   const page = Number(query.page) || 1;
   const limit = Number(query.limit) || 31;
@@ -808,7 +814,9 @@ export async function listSymptoms(userId, query = {}) {
   const total = docs.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const offset = (page - 1) * limit;
-  const items = docs.slice(offset, offset + limit).map(serializeSymptom);
+  const items = docs
+    .slice(offset, offset + limit)
+    .map((doc) => serializeSymptom(doc, { includeNotes: !isReadOnly }));
 
   return {
     items,
@@ -985,10 +993,14 @@ export async function getDashboard(userId) {
     .slice(-5)
     .reverse()
     .map((entry) =>
-      serializePeriod(entry.doc, {
-        durationDays: entry.durationDays,
-        cycleLengthDays: entry.cycleLengthDays,
-      })
+      serializePeriod(
+        entry.doc,
+        {
+          durationDays: entry.durationDays,
+          cycleLengthDays: entry.cycleLengthDays,
+        },
+        { includeNotes: !isReadOnly }
+      )
     );
 
   return {
@@ -1031,7 +1043,7 @@ export async function getDashboard(userId) {
     },
     recentActivity: {
       periods: recentPeriods,
-      symptoms: recentSymptomDocs.map(serializeSymptom),
+      symptoms: recentSymptomDocs.map((doc) => serializeSymptom(doc, { includeNotes: !isReadOnly })),
     },
     disclaimer: MENSTRUAL_DISCLAIMER,
   };

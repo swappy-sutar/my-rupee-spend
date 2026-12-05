@@ -1121,7 +1121,15 @@ export async function listSettlements(userId, tripId) {
 }
 
 export async function recordSettlement(userId, tripId, payload, headerIdempotencyKey = null) {
-  await getTripAndAssertMember(tripId, userId);
+  const { trip } = await getTripAndAssertMember(tripId, userId);
+
+  const isParticipant =
+    String(userId) === String(payload.fromUserId) ||
+    String(userId) === String(payload.toUserId);
+  const isTripOwner = String(userId) === String(trip.createdBy);
+  if (!isParticipant && !isTripOwner) {
+    throw new ForbiddenError('Only settlement participants or the trip owner can record a settlement');
+  }
 
   const idempotencyKey = payload.idempotencyKey || headerIdempotencyKey || undefined;
   if (idempotencyKey) {
