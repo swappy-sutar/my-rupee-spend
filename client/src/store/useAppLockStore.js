@@ -229,10 +229,11 @@ export const useAppLockStore = create((set, get) => ({
   },
 
   markBackgrounded: () => {
-    const { enabled, autoLockMode, isLocked, activeUserId } = get();
+    const { enabled, autoLockMode, isLocked } = get();
     if (!enabled || isLocked) return;
     if (autoLockMode === 'immediate') {
-      setSessionUnlocked(activeUserId, false);
+      // Lock in-memory for app minimize/switch without clearing sessionStorage,
+      // so a browser/PWA reload does not re-lock an already unlocked session.
       set({ isLocked: true, lastBackgroundAt: Date.now() });
     } else if (autoLockMode === '1m') {
       set({ lastBackgroundAt: Date.now() });
