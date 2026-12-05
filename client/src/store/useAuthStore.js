@@ -30,14 +30,18 @@ function isTokenExpiringSoon(token, bufferMs = 5 * 60 * 1000) {
 
 export const useAuthStore = create((set, get) => ({
   user: initialSession?.user || null,
-  accessToken: null,
-  isAuthenticated: false,
-  isInitializing: Boolean(initialSession?.user || hasStoredSessionMarker()),
+  accessToken: initialSession?.accessToken || null,
+  isAuthenticated: Boolean(initialSession?.accessToken && initialSession?.user),
+  isInitializing: !initialSession && hasStoredSessionMarker(),
 
-  setSession: ({ accessToken, user }) => {
-    if (accessToken && user) {
+  setSession: ({ accessToken, refreshToken, user }) => {
+    if (refreshToken) {
+      setStoredRefreshToken(refreshToken);
+    } else if (accessToken && user) {
       setStoredRefreshToken(true);
-      setStoredSession({ user });
+    }
+    if (accessToken && user) {
+      setStoredSession({ accessToken, user });
       updateSocketAuthToken(accessToken);
     }
     set({

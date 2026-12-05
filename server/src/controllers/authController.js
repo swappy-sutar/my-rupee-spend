@@ -23,9 +23,8 @@ function getRequestContext(req) {
   };
 }
 
-function buildAuthPayload(req, { accessToken, refreshToken, user }) {
-  const isMobileClient = String(req.get('x-client-type') || '').toLowerCase() === 'mobile';
-  return isMobileClient ? { accessToken, refreshToken, user } : { accessToken, user };
+function buildAuthPayload(_req, { accessToken, refreshToken, user }) {
+  return { accessToken, refreshToken, user };
 }
 
 export const register = asyncHandler(async (req, res) => {

@@ -199,7 +199,7 @@ describe('SpendWise Authentication API (/api/v1)', () => {
     assert.ok(res.body.data.accessToken);
     assert.equal(res.body.data.user.email, 'aarav@example.com');
     assert.equal(res.body.data.user.passwordHash, undefined);
-    assert.equal(res.body.data.refreshToken, undefined);
+    assert.ok(res.body.data.refreshToken);
 
     // Rate limiting headers present
     assert.ok(res.headers['ratelimit-limit']);

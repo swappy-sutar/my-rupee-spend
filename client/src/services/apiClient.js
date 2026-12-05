@@ -8,20 +8,29 @@ const SESSION_STORAGE_KEY = 'sw-auth-session';
 
 export function hasStoredSessionMarker() {
   try {
-    return window.localStorage.getItem(SESSION_MARKER_KEY) === '1';
+    return (
+      Boolean(window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY)) ||
+      window.localStorage.getItem(SESSION_MARKER_KEY) === '1'
+    );
   } catch {
     return false;
   }
 }
 
 export function getStoredRefreshToken() {
-  return null;
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
 }
 
 export function setStoredRefreshToken(token) {
   try {
-    window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
-    if (token) {
+    if (typeof token === 'string' && token.length > 0) {
+      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(SESSION_MARKER_KEY, '1');
+    } else if (token) {
       window.localStorage.setItem(SESSION_MARKER_KEY, '1');
     }
   } catch {
@@ -43,8 +52,8 @@ export function getStoredSession() {
     const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.user) {
-      return { user: parsed.user };
+    if (parsed?.accessToken && parsed?.user) {
+      return parsed;
     }
     return null;
   } catch {
@@ -54,10 +63,10 @@ export function getStoredSession() {
 
 export function setStoredSession(session) {
   try {
-    if (session?.user) {
+    if (session?.accessToken && session?.user) {
       window.localStorage.setItem(
         SESSION_STORAGE_KEY,
-        JSON.stringify({ user: session.user })
+        JSON.stringify({ accessToken: session.accessToken, user: session.user })
       );
     }
   } catch {
@@ -160,10 +169,11 @@ apiClient.interceptors.response.use(
 
       try {
         if (!refreshPromise) {
+          const storedRefreshToken = getStoredRefreshToken();
           refreshPromise = axios
             .post(
               `${APP_CONFIG.apiBaseUrl}/auth/refresh`,
-              undefined,
+              storedRefreshToken ? { refreshToken: storedRefreshToken } : undefined,
               { withCredentials: true, timeout: 35000 }
             )
             .then((res) => res.data.data)
