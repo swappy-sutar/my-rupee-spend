@@ -147,6 +147,24 @@ describe('SpendWise Authentication API (/api/v1)', () => {
       return [...tokensStore.values()].find((t) => matchesFilter(t, filter)) || null;
     });
 
+    mock.method(RefreshToken, 'findOneAndUpdate', async (filter, update) => {
+      const found =
+        [...tokensStore.values()].find((t) => {
+          if (filter.tokenHash !== undefined && t.tokenHash !== filter.tokenHash) return false;
+          if (filter.isRevoked !== undefined && t.isRevoked !== filter.isRevoked) return false;
+          if (filter.expiresAt?.$gt && !(t.expiresAt > filter.expiresAt.$gt)) return false;
+          return true;
+        }) || null;
+      if (!found) return null;
+      const snapshot = { ...found };
+      if (update?.$set) {
+        Object.assign(found, update.$set);
+      } else {
+        Object.assign(found, update);
+      }
+      return snapshot;
+    });
+
     mock.method(RefreshToken, 'updateMany', async (filter, update) => {
       let modifiedCount = 0;
       for (const token of tokensStore.values()) {
@@ -181,7 +199,7 @@ describe('SpendWise Authentication API (/api/v1)', () => {
     assert.ok(res.body.data.accessToken);
     assert.equal(res.body.data.user.email, 'aarav@example.com');
     assert.equal(res.body.data.user.passwordHash, undefined);
-    assert.ok(res.body.data.refreshToken);
+    assert.equal(res.body.data.refreshToken, undefined);
 
     // Rate limiting headers present
     assert.ok(res.headers['ratelimit-limit']);

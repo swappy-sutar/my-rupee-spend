@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as personalHabitController from '../controllers/personalHabitController.js';
 import { authenticate } from '../middlewares/authMiddleware.js';
+import { personalHabitRateLimiter } from '../middlewares/rateLimiter.js';
 import { validate } from '../middlewares/validate.js';
 import {
   createPersonalHabitSchema,
@@ -12,7 +13,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, personalHabitRateLimiter);
 
 router.post(
   '/records',

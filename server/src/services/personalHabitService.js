@@ -187,13 +187,19 @@ export async function listRecords(userId, query = {}) {
   if (timeOfDay) filter.timeOfDay = timeOfDay;
 
   if (month && year) {
-    const start = new Date(year, month - 1, 1);
-    const end = new Date(year, month, 0, 23, 59, 59, 999);
-    filter.recordDate = { $gte: start, $lte: end };
+    const monthStr = String(month).padStart(2, '0');
+    const lastDay = new Date(year, month, 0).getDate();
+    const startStr = `${year}-${monthStr}-01`;
+    const endStr = `${year}-${monthStr}-${String(lastDay).padStart(2, '0')}`;
+    filter.recordDate = {
+      $gte: parseDateBoundaryToUtc(startStr, 'start', 'Asia/Kolkata'),
+      $lte: parseDateBoundaryToUtc(endStr, 'end', 'Asia/Kolkata'),
+    };
   } else if (year) {
-    const start = new Date(year, 0, 1);
-    const end = new Date(year, 11, 31, 23, 59, 59, 999);
-    filter.recordDate = { $gte: start, $lte: end };
+    filter.recordDate = {
+      $gte: parseDateBoundaryToUtc(`${year}-01-01`, 'start', 'Asia/Kolkata'),
+      $lte: parseDateBoundaryToUtc(`${year}-12-31`, 'end', 'Asia/Kolkata'),
+    };
   } else if (startDate || endDate) {
     filter.recordDate = {};
     if (startDate) {

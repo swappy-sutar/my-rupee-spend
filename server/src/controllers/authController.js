@@ -23,6 +23,11 @@ function getRequestContext(req) {
   };
 }
 
+function buildAuthPayload(req, { accessToken, refreshToken, user }) {
+  const isMobileClient = String(req.get('x-client-type') || '').toLowerCase() === 'mobile';
+  return isMobileClient ? { accessToken, refreshToken, user } : { accessToken, user };
+}
+
 export const register = asyncHandler(async (req, res) => {
   const { accessToken, refreshToken, user } = await registerUser(req.body, getRequestContext(req));
 
@@ -30,7 +35,7 @@ export const register = asyncHandler(async (req, res) => {
 
   return sendCreated(res, {
     message: 'User registered successfully',
-    data: { accessToken, refreshToken, user },
+    data: buildAuthPayload(req, { accessToken, refreshToken, user }),
   });
 });
 
@@ -41,7 +46,7 @@ export const login = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Login successful',
-    data: { accessToken, refreshToken, user },
+    data: buildAuthPayload(req, { accessToken, refreshToken, user }),
   });
 });
 
@@ -56,7 +61,7 @@ export const refresh = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Session refreshed successfully',
-    data: { accessToken, refreshToken, user },
+    data: buildAuthPayload(req, { accessToken, refreshToken, user }),
   });
 });
 
@@ -112,6 +117,6 @@ export const changePassword = asyncHandler(async (req, res) => {
 
   return sendSuccess(res, {
     message: 'Password changed successfully',
-    data: { accessToken, refreshToken, user },
+    data: buildAuthPayload(req, { accessToken, refreshToken, user }),
   });
 });

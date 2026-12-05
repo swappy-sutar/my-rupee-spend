@@ -3,20 +3,26 @@ import { APP_CONFIG } from '../constants/appConfig';
 import { getCachedValue, setCachedValue } from '../utils/offlineDb';
 
 const REFRESH_TOKEN_STORAGE_KEY = 'sw-refresh-token';
+const SESSION_MARKER_KEY = 'sw-has-session';
 const SESSION_STORAGE_KEY = 'sw-auth-session';
 
-export function getStoredRefreshToken() {
+export function hasStoredSessionMarker() {
   try {
-    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY) || null;
+    return window.localStorage.getItem(SESSION_MARKER_KEY) === '1';
   } catch {
-    return null;
+    return false;
   }
+}
+
+export function getStoredRefreshToken() {
+  return null;
 }
 
 export function setStoredRefreshToken(token) {
   try {
+    window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
     if (token) {
-      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(SESSION_MARKER_KEY, '1');
     }
   } catch {
     // ignore storage errors
@@ -26,6 +32,7 @@ export function setStoredRefreshToken(token) {
 export function clearStoredRefreshToken() {
   try {
     window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(SESSION_MARKER_KEY);
   } catch {
     // ignore storage errors
   }
@@ -36,8 +43,8 @@ export function getStoredSession() {
     const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.accessToken && parsed?.user) {
-      return parsed;
+    if (parsed?.user) {
+      return { user: parsed.user };
     }
     return null;
   } catch {
@@ -47,10 +54,10 @@ export function getStoredSession() {
 
 export function setStoredSession(session) {
   try {
-    if (session?.accessToken && session?.user) {
+    if (session?.user) {
       window.localStorage.setItem(
         SESSION_STORAGE_KEY,
-        JSON.stringify({ accessToken: session.accessToken, user: session.user })
+        JSON.stringify({ user: session.user })
       );
     }
   } catch {
@@ -119,7 +126,15 @@ function isCacheableGetRequest(config) {
   const method = String(config?.method || 'get').toLowerCase();
   const url = config?.url || '';
   if (method !== 'get') return false;
-  if (url.includes('/auth/') || url.includes('/health')) return false;
+  if (
+    url.includes('/auth/') ||
+    url.includes('/health') ||
+    url.includes('/intimacy') ||
+    url.includes('/menstrual-tracker') ||
+    url.includes('/personal-habits')
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -145,11 +160,10 @@ apiClient.interceptors.response.use(
 
       try {
         if (!refreshPromise) {
-          const storedRefreshToken = getStoredRefreshToken();
           refreshPromise = axios
             .post(
               `${APP_CONFIG.apiBaseUrl}/auth/refresh`,
-              storedRefreshToken ? { refreshToken: storedRefreshToken } : undefined,
+              undefined,
               { withCredentials: true, timeout: 35000 }
             )
             .then((res) => res.data.data)

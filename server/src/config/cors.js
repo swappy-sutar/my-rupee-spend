@@ -3,13 +3,16 @@ import { ForbiddenError } from '../utils/AppError.js';
 
 const DEFAULT_ALLOWED_ORIGINS = ['https://my-rupee-spend.onrender.com'];
 
+const configuredOrigins = env.CLIENT_URL.split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 const allowedOrigins = Array.from(
-  new Set([
-    ...env.CLIENT_URL.split(',')
-      .map((origin) => origin.trim().replace(/\/+$/, ''))
-      .filter(Boolean),
-    ...DEFAULT_ALLOWED_ORIGINS,
-  ])
+  new Set(
+    env.NODE_ENV === 'production' && configuredOrigins.length > 0
+      ? configuredOrigins
+      : [...configuredOrigins, ...DEFAULT_ALLOWED_ORIGINS]
+  )
 );
 
 export const corsOptions = {

@@ -18,10 +18,6 @@ const PAYMENT_METHODS = [
   { value: 'other', label: 'Other' },
 ];
 
-function todayYmd() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export function SendMoneyModal({
   isOpen,
   onClose,

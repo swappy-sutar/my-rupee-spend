@@ -2,14 +2,15 @@ import { create } from 'zustand';
 import {
   clearStoredRefreshToken,
   clearStoredSession,
-  getStoredRefreshToken,
   getStoredSession,
+  hasStoredSessionMarker,
   registerAuthCallbacks,
   setStoredRefreshToken,
   setStoredSession,
 } from '../services/apiClient';
 import * as authService from '../services/authService';
 import { disconnectSharedTripSocket, updateSocketAuthToken } from '../services/socketClient';
+import { useOfflineSyncStore } from './useOfflineSyncStore';
 
 let initPromise = null;
 const initialSession = getStoredSession();
@@ -29,16 +30,14 @@ function isTokenExpiringSoon(token, bufferMs = 5 * 60 * 1000) {
 
 export const useAuthStore = create((set, get) => ({
   user: initialSession?.user || null,
-  accessToken: initialSession?.accessToken || null,
-  isAuthenticated: Boolean(initialSession?.accessToken && initialSession?.user),
-  isInitializing: !initialSession && Boolean(getStoredRefreshToken()),
+  accessToken: null,
+  isAuthenticated: false,
+  isInitializing: Boolean(initialSession?.user || hasStoredSessionMarker()),
 
-  setSession: ({ accessToken, refreshToken, user }) => {
-    if (refreshToken) {
-      setStoredRefreshToken(refreshToken);
-    }
+  setSession: ({ accessToken, user }) => {
     if (accessToken && user) {
-      setStoredSession({ accessToken, user });
+      setStoredRefreshToken(true);
+      setStoredSession({ user });
       updateSocketAuthToken(accessToken);
     }
     set({
@@ -62,6 +61,7 @@ export const useAuthStore = create((set, get) => ({
     clearStoredRefreshToken();
     clearStoredSession();
     disconnectSharedTripSocket();
+    useOfflineSyncStore.getState().clearOfflineData().catch(() => {});
     set({
       user: null,
       accessToken: null,
@@ -72,7 +72,7 @@ export const useAuthStore = create((set, get) => ({
 
   initializeAuth: async () => {
     const { isAuthenticated, accessToken } = get();
-    const hasRefresh = Boolean(getStoredRefreshToken());
+    const hasRefresh = Boolean(getStoredSession()?.user || hasStoredSessionMarker());
 
     if (isAuthenticated && !isTokenExpiringSoon(accessToken)) {
       set({ isInitializing: false });

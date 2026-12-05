@@ -19,6 +19,7 @@ const [
   { User },
   { MenstrualPeriod },
   { DailySymptom },
+  { PartnerConnection },
   { computeCycleAnalytics },
   { signAccessToken },
 ] = await Promise.all([
@@ -26,6 +27,7 @@ const [
   import('../src/models/User.js'),
   import('../src/models/MenstrualPeriod.js'),
   import('../src/models/DailySymptom.js'),
+  import('../src/models/PartnerConnection.js'),
   import('../src/services/menstrualCycle.service.js'),
   import('../src/utils/token.js'),
 ]);
@@ -127,6 +129,11 @@ function installMocks() {
     const item = Array.from(usersStore.values()).find((u) => matchesFilter(u, filter)) || null;
     return makeChainQuery(item, true);
   });
+  mock.method(User, 'findById', (id) => {
+    const item = usersStore.get(String(id)) || null;
+    return makeChainQuery(item, true);
+  });
+  mock.method(PartnerConnection, 'findOne', () => makeChainQuery(null, true));
 
   mock.method(MenstrualPeriod, 'create', async (payload) => {
     const now = new Date();

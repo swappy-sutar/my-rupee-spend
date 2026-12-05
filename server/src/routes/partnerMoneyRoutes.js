@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as partnerMoneyController from '../controllers/partnerMoneyController.js';
 import { authenticate } from '../middlewares/authMiddleware.js';
+import { partnerMoneyRateLimiter } from '../middlewares/rateLimiter.js';
 import { validate } from '../middlewares/validate.js';
 import {
   cancelTransferSchema,
@@ -17,7 +18,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate, partnerMoneyRateLimiter);
 
 router.get('/partners', partnerMoneyController.listPartners);
 router.post('/partners/connect', validate(connectPartnerSchema), partnerMoneyController.connectPartner);

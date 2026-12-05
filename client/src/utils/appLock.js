@@ -1,3 +1,4 @@
+// Client-side UI convenience lock only (salted SHA-256 in localStorage; does not replace backend auth).
 const STORAGE_PREFIXES = {
   app: 'myspend_app_lock_v1_',
   intimacy: 'myspend_intimacy_lock_v1_',
@@ -50,13 +51,15 @@ export async function hashPin(pin, salt) {
     const digest = await window.crypto.subtle.digest('SHA-256', encoded);
     return toBase64Url(digest);
   }
-  // Fallback deterministic hash when crypto.subtle is unavailable (e.g. non-HTTPS LAN IP)
+  // Fallback key-stretched hash when crypto.subtle is unavailable (e.g. non-HTTPS LAN IP)
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
-  for (let i = 0; i < input.length; i += 1) {
-    const c = input.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193);
-    h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+  for (let round = 0; round < 10000; round += 1) {
+    for (let i = 0; i < input.length; i += 1) {
+      const c = input.charCodeAt(i) ^ (round & 0xff);
+      h1 = Math.imul(h1 ^ c, 0x01000193);
+      h2 = Math.imul(h2 ^ (c + round), 0x85ebca6b);
+    }
   }
   return `${(h1 >>> 0).toString(16)}_${(h2 >>> 0).toString(16)}`;
 }

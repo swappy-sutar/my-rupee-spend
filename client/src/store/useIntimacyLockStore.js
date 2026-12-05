@@ -52,6 +52,9 @@ export const useIntimacyLockStore = create((set, get) => ({
   syncForUser: (userId) => {
     const prevUserId = get().activeUserId;
     if (!userId) {
+      if (prevUserId) {
+        setSessionUnlocked(prevUserId, false);
+      }
       set({
         activeUserId: null,
         ...INITIAL_CONFIG,

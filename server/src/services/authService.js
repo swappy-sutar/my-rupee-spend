@@ -101,35 +101,34 @@ export async function refreshUserSession(rawRefreshToken, context = {}) {
   }
 
   const tokenHash = hashToken(rawRefreshToken);
-  const storedToken = await RefreshToken.findOne({ tokenHash });
+  const claimedToken = await RefreshToken.findOneAndUpdate(
+    {
+      tokenHash,
+      isRevoked: false,
+      expiresAt: { $gt: new Date() },
+    },
+    { $set: { isRevoked: true } },
+    { new: false }
+  );
 
-  if (!storedToken) {
-    // Unknown token with valid signature: revoke family if present
-    if (decoded?.familyId) {
-      await RefreshToken.updateMany({ familyId: decoded.familyId }, { isRevoked: true });
+  if (!claimedToken) {
+    const existingToken = await RefreshToken.findOne({ tokenHash });
+    const familyToRevoke = existingToken?.familyId || decoded?.familyId;
+    if (familyToRevoke) {
+      await RefreshToken.updateMany({ familyId: familyToRevoke }, { isRevoked: true });
     }
-    throw new UnauthorizedError('Refresh token is invalid');
-  }
-
-  if (storedToken.isRevoked || storedToken.expiresAt.getTime() <= Date.now()) {
-    // Reuse detection: revoke entire token family
-    await RefreshToken.updateMany({ familyId: storedToken.familyId }, { isRevoked: true });
     throw new UnauthorizedError('Refresh token has been revoked');
   }
 
-  const user = await User.findById(storedToken.userId);
+  const user = await User.findById(claimedToken.userId);
   if (!user || !user.isActive) {
-    await RefreshToken.updateMany({ familyId: storedToken.familyId }, { isRevoked: true });
+    await RefreshToken.updateMany({ familyId: claimedToken.familyId }, { isRevoked: true });
     throw new UnauthorizedError('User account is inactive or missing');
   }
 
-  // Rotate: revoke current token and issue replacement in the same family
-  storedToken.isRevoked = true;
-  await storedToken.save();
-
   const tokens = await issueSessionTokens(user, {
     ...context,
-    familyId: storedToken.familyId,
+    familyId: claimedToken.familyId,
   });
 
   return {

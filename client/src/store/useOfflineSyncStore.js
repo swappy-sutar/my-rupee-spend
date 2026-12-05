@@ -1,7 +1,9 @@
 import { create } from 'zustand';
-import { apiClient } from '../services/apiClient';
+import { apiClient, getStoredSession } from '../services/apiClient';
 import {
   addOutboxItem,
+  clearCache,
+  clearOutbox,
   getOutboxItems,
   removeOutboxItem,
   updateOutboxItem,
@@ -36,14 +38,29 @@ export const useOfflineSyncStore = create((set, get) => ({
   setOnline: (isOnline) => set({ isOnline }),
 
   refreshOutbox: async () => {
-    const items = await getOutboxItems();
+    const activeUserId = getStoredSession()?.user?.id || null;
+    const allItems = await getOutboxItems();
+    const items = activeUserId
+      ? allItems.filter((item) => item.userId === activeUserId)
+      : [];
     set({ pendingItems: items, pendingCount: items.length });
     return items;
   },
 
+  clearOfflineData: async () => {
+    await Promise.all([clearOutbox(), clearCache()]);
+    set({ pendingItems: [], pendingCount: 0, lastSyncError: null, lastSyncedAt: null });
+  },
+
   enqueueMutation: async ({ method, url, payload, label, entityType, tempId = null }) => {
+    const activeUserId = getStoredSession()?.user?.id || null;
+    if (!activeUserId) {
+      return null;
+    }
     const upperMethod = String(method || 'POST').toUpperCase();
-    const existingItems = await getOutboxItems();
+    const existingItems = (await getOutboxItems()).filter(
+      (item) => item.userId === activeUserId
+    );
 
     // If modifying or deleting an item that was created offline and hasn't synced yet,
     // coalesce it directly with the queued POST item.
@@ -72,6 +89,7 @@ export const useOfflineSyncStore = create((set, get) => ({
     }
 
     const added = await addOutboxItem({
+      userId: activeUserId,
       method: upperMethod,
       url,
       payload,
@@ -95,7 +113,13 @@ export const useOfflineSyncStore = create((set, get) => ({
       return { synced: 0 };
     }
 
-    const items = await getOutboxItems();
+    const activeUserId = getStoredSession()?.user?.id || null;
+    if (!activeUserId) {
+      set({ pendingItems: [], pendingCount: 0 });
+      return { synced: 0 };
+    }
+
+    const items = (await getOutboxItems()).filter((item) => item.userId === activeUserId);
     if (items.length === 0) {
       set({ pendingItems: [], pendingCount: 0 });
       return { synced: 0 };
