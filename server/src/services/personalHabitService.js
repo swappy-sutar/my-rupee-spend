@@ -5,7 +5,18 @@ import { PersonalHabitRecord } from '../models/PersonalHabitRecord.js';
 import { User } from '../models/User.js';
 import { emitUserEvent, PARTNER_MONEY_EVENTS } from '../socket/socketServer.js';
 import { ForbiddenError, NotFoundError } from '../utils/AppError.js';
+import { parseDateBoundaryToUtc } from '../utils/dateTz.js';
 import { decryptText, encryptText } from '../utils/intimacyCrypto.js';
+
+function safeDecryptHabitNotes(payload) {
+  if (!payload) return null;
+  try {
+    return decryptText(payload) || null;
+  } catch (err) {
+    console.warn('[HABITS] Failed to decrypt notes:', err?.message || 'Decryption error');
+    return null;
+  }
+}
 
 function toObjectId(id) {
   return new mongoose.Types.ObjectId(String(id));
@@ -47,7 +58,7 @@ function serializeRecord(doc, currentUserId, userMap) {
     satisfactionRating: doc.satisfactionRating,
     durationMinutes: doc.durationMinutes ?? null,
     usedItems: Array.isArray(doc.usedItems) ? doc.usedItems : [],
-    notes: doc.notesEncrypted ? decryptText(doc.notesEncrypted) : null,
+    notes: safeDecryptHabitNotes(doc.notesEncrypted),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
@@ -75,10 +86,8 @@ function resolveDateRange(period, startDate, endDate) {
   if (period === 'all_time') return null;
 
   if (period === 'custom' && startDate && endDate) {
-    const start = new Date(startDate);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(endDate);
-    end.setHours(23, 59, 59, 999);
+    const start = parseDateBoundaryToUtc(startDate, 'start', 'Asia/Kolkata') || new Date(startDate);
+    const end = parseDateBoundaryToUtc(endDate, 'end', 'Asia/Kolkata') || new Date(endDate);
     return { start, end };
   }
 
@@ -187,11 +196,13 @@ export async function listRecords(userId, query = {}) {
     filter.recordDate = { $gte: start, $lte: end };
   } else if (startDate || endDate) {
     filter.recordDate = {};
-    if (startDate) filter.recordDate.$gte = new Date(startDate);
+    if (startDate) {
+      filter.recordDate.$gte =
+        parseDateBoundaryToUtc(startDate, 'start', 'Asia/Kolkata') || new Date(startDate);
+    }
     if (endDate) {
-      const end = new Date(endDate);
-      end.setHours(23, 59, 59, 999);
-      filter.recordDate.$lte = end;
+      filter.recordDate.$lte =
+        parseDateBoundaryToUtc(endDate, 'end', 'Asia/Kolkata') || new Date(endDate);
     }
   }
 

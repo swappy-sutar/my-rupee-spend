@@ -12,10 +12,26 @@ const objectIdSchema = z
   .trim()
   .refine((val) => mongoose.Types.ObjectId.isValid(val), { message: 'Invalid ID format' });
 
+const dateOnlyRegex = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 const dateInputSchema = z
   .string()
   .trim()
-  .refine((val) => !Number.isNaN(new Date(val).getTime()), { message: 'Invalid date format' });
+  .refine((val) => {
+    const m = dateOnlyRegex.exec(val);
+    if (m) {
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      return (
+        dt.getUTCFullYear() === y &&
+        dt.getUTCMonth() === mo - 1 &&
+        dt.getUTCDate() === d
+      );
+    }
+    return !Number.isNaN(new Date(val).getTime());
+  }, { message: 'Invalid date format' });
 
 const dailyRoundItemSchema = z
   .object({
@@ -47,7 +63,13 @@ export const intimacyRecordIdParamSchema = {
 };
 
 export const createIntimacyRecordSchema = {
-  body: z.object(recordBodyShape).strict(),
+  body: z
+    .object(recordBodyShape)
+    .strict()
+    .refine(
+      (b) => !b.endDate || new Date(b.endDate) >= new Date(b.recordDate),
+      { message: 'endDate cannot be before recordDate', path: ['endDate'] }
+    ),
 };
 
 export const updateIntimacyRecordSchema = {
@@ -70,7 +92,11 @@ export const updateIntimacyRecordSchema = {
       tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
       visibility: z.enum(VISIBILITY_MODES).optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      { message: 'startDate cannot be after endDate', path: ['startDate'] }
+    ),
 };
 
 export const listIntimacyRecordsSchema = {
@@ -87,7 +113,11 @@ export const listIntimacyRecordsSchema = {
       protectionMethod: z.enum(PROTECTION_METHODS).optional(),
       visibility: z.enum(VISIBILITY_MODES).optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      { message: 'startDate cannot be after endDate', path: ['startDate'] }
+    ),
 };
 
 export const intimacyCalendarSchema = {
@@ -111,7 +141,11 @@ export const intimacyStatisticsSchema = {
       endDate: dateInputSchema.optional(),
       year: z.coerce.number().int().min(2000).max(2100).optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      { message: 'startDate cannot be after endDate', path: ['startDate'] }
+    ),
 };
 
 export const toggleIntimacySharingSchema = {

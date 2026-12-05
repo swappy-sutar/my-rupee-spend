@@ -27,6 +27,16 @@ function toObjectId(id) {
   return new mongoose.Types.ObjectId(String(id));
 }
 
+function safeDecryptText(payload, fieldName = 'field') {
+  if (!payload) return '';
+  try {
+    return decryptText(payload);
+  } catch (err) {
+    console.warn(`[INTIMACY] Failed to decrypt ${fieldName}:`, err?.message || 'Decryption error');
+    return '';
+  }
+}
+
 async function getActivePartnerConnections(userId) {
   const uid = toObjectId(userId);
   return PartnerConnection.find({ userIds: uid, status: 'active' }).lean();
@@ -117,12 +127,12 @@ function serializeRecord(doc, currentUserId, partnerMap = new Map()) {
     hasTime: Boolean(doc.hasTime),
     dailyRounds: Array.isArray(doc.dailyRounds) ? doc.dailyRounds : [],
     locationType: doc.locationType || null,
-    locationLabel: decryptText(doc.locationLabelEncrypted),
+    locationLabel: safeDecryptText(doc.locationLabelEncrypted, 'locationLabel'),
     roundsCount: doc.roundsCount ?? null,
     protectionMethods: Array.isArray(doc.protectionMethods) ? doc.protectionMethods : [],
     productsUsed: Array.isArray(doc.productsUsed) ? doc.productsUsed : [],
     customProducts: decryptStringArray(doc.customProductsEncrypted),
-    notes: decryptText(doc.notesEncrypted),
+    notes: safeDecryptText(doc.notesEncrypted, 'notes'),
     experienceRating: doc.experienceRating ?? null,
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     visibility: doc.visibility || 'private',
@@ -131,7 +141,7 @@ function serializeRecord(doc, currentUserId, partnerMap = new Map()) {
       doc.partnerReview && (doc.partnerReview.rating || doc.partnerReview.noteEncrypted)
         ? {
             rating: doc.partnerReview.rating ?? null,
-            note: decryptText(doc.partnerReview.noteEncrypted),
+            note: safeDecryptText(doc.partnerReview.noteEncrypted, 'partnerReviewNote'),
             reviewedAt: doc.partnerReview.reviewedAt || null,
           }
         : null,

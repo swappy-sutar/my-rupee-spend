@@ -12,7 +12,7 @@ import { formatYmdDisplay } from '../utils/cycleUtils';
 export function MenstrualHistoryPage() {
   const userGender = useAuthStore((s) => s.user?.gender);
   const isReadOnly = userGender === 'male';
-  const { periods, periodsMeta, isLoadingPeriods, fetchPeriods, deletePeriod } =
+  const { periods, periodsMeta, isLoadingPeriods, error, fetchPeriods, deletePeriod } =
     useMenstrualStore();
 
   const [search, setSearch] = useState('');
@@ -55,6 +55,19 @@ export function MenstrualHistoryPage() {
         title="Cycle History"
         subtitle="Timeline of your recorded menstrual periods, durations, and cycle lengths."
       />
+
+      {error && (
+        <div className="mc-card flex flex-wrap items-center justify-between gap-2 border-rose-500/35 p-4 text-xs text-rose-500">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadHistory}
+            className="rounded-lg border border-rose-500/30 px-3 py-1 font-semibold"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {isLoadingPeriods && periods.length === 0 ? (
         <LoadingSkeleton variant="list" count={4} />

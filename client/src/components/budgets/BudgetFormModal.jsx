@@ -47,6 +47,10 @@ export function BudgetFormModal({ isOpen, initialBudget = null, onClose }) {
       setError('Enter a valid rupee limit (> 0)');
       return;
     }
+    if (limitPaise > 100_000_000_00) {
+      setError('Budget limit cannot exceed ₹100 Cr');
+      return;
+    }
 
     const thresholdNum = Number.parseInt(alertThreshold, 10);
     if (Number.isNaN(thresholdNum) || thresholdNum < 1 || thresholdNum > 100) {

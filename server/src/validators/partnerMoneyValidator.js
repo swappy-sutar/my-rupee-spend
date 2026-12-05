@@ -8,6 +8,25 @@ const objectIdSchema = z
   .trim()
   .refine((val) => mongoose.Types.ObjectId.isValid(val), { message: 'Invalid ID format' });
 
+const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidCalendarDate(ymd) {
+  if (!dateOnlyRegex.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+const calendarDateSchema = z
+  .string()
+  .trim()
+  .regex(dateOnlyRegex, 'Date must be YYYY-MM-DD')
+  .refine(isValidCalendarDate, 'Invalid calendar date');
+
 const dateInputSchema = z
   .string()
   .trim()
@@ -112,12 +131,19 @@ export const listTransfersQuerySchema = {
       transferType: z.enum(TRANSFER_TYPES).optional(),
       partnerId: objectIdSchema.optional(),
       search: z.string().trim().max(120).optional(),
-      startDate: dateInputSchema.optional(),
-      endDate: dateInputSchema.optional(),
+      startDate: calendarDateSchema.optional(),
+      endDate: calendarDateSchema.optional(),
       page: z.coerce.number().int().min(1).optional().default(1),
       limit: z.coerce.number().int().min(1).max(100).optional().default(20),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      {
+        message: 'startDate cannot be after endDate',
+        path: ['startDate'],
+      }
+    ),
 };
 
 export const monthlyReportQuerySchema = {
@@ -126,10 +152,17 @@ export const monthlyReportQuerySchema = {
       year: z.coerce.number().int().min(2000).max(2100).optional(),
       month: z.coerce.number().int().min(1).max(12).optional(),
       preset: z.enum(['current_month', 'previous_month']).optional(),
-      startDate: dateInputSchema.optional(),
-      endDate: dateInputSchema.optional(),
+      startDate: calendarDateSchema.optional(),
+      endDate: calendarDateSchema.optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      {
+        message: 'startDate cannot be after endDate',
+        path: ['startDate'],
+      }
+    ),
 };
 
 export const yearlyReportQuerySchema = {

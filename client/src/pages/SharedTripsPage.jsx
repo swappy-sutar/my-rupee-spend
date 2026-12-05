@@ -56,8 +56,8 @@ export function SharedTripsPage() {
     }
 
     const budgetPaise = budgetRupees.trim() ? rupeesToPaise(budgetRupees) : 0;
-    if (budgetRupees.trim() && budgetPaise === null) {
-      setCreateError('Enter a valid rupee budget');
+    if (budgetRupees.trim() && (budgetPaise === null || budgetPaise > 100_000_000_00)) {
+      setCreateError('Enter a valid rupee budget (up to ₹100 Cr)');
       return;
     }
 

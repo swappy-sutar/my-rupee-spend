@@ -73,7 +73,7 @@ export function MonthComparisonBanner({ comparison, timeZone = 'Asia/Kolkata' })
             {highestSpendingDays.map((day) => (
               <li key={day.dateYmd} className="flex items-center justify-between">
                 <span className="text-sw-muted">
-                  {formatUtcToTimezone(`${day.dateYmd}T06:30:00.000Z`, timeZone)} ({day.count})
+                  {formatUtcToTimezone(`${day.dateYmd}T12:00:00.000Z`, timeZone)} ({day.count})
                 </span>
                 <span className="font-semibold text-sw-text">
                   {formatPaiseToINR(day.totalAmountPaise)}

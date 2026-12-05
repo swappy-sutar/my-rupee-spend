@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as recurringService from '../services/recurringService';
+import { showSuccess } from '../utils/toast';
 
 export const useRecurringStore = create((set, get) => ({
   items: [],
@@ -22,16 +23,19 @@ export const useRecurringStore = create((set, get) => ({
   createRecurring: async (payload) => {
     await recurringService.createRecurringExpense(payload);
     await get().fetchRecurring();
+    showSuccess('Recurring expense created!');
   },
 
   updateRecurring: async (id, payload) => {
     await recurringService.updateRecurringExpense(id, payload);
     await get().fetchRecurring();
+    showSuccess('Recurring expense updated!');
   },
 
   deleteRecurring: async (id) => {
     await recurringService.deleteRecurringExpense(id);
     await get().fetchRecurring();
+    showSuccess('Recurring expense deleted!');
   },
 
   processDue: async () => {

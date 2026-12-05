@@ -1,13 +1,15 @@
 import { Eye, EyeOff, Loader2, Star, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HABIT_MOODS, HABIT_TIMES, HABIT_USED_ITEMS } from '../../constants/personalHabitConstants';
-import { toDateInputValue } from '../../utils/dateUtils';
+import { useAuthStore } from '../../store/useAuthStore';
+import { dateInputToUtcIso, toDateInputValue } from '../../utils/dateUtils';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/Button';
 
 export function HabitFormModal({ isOpen, onClose, onSubmit, initialRecord = null, partner = null }) {
+  const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
   const isEditing = Boolean(initialRecord);
-  const [recordDate, setRecordDate] = useState(toDateInputValue(new Date()));
+  const [recordDate, setRecordDate] = useState(() => toDateInputValue(null, userTimezone));
   const [timeOfDay, setTimeOfDay] = useState('night');
   const [mood, setMood] = useState('relaxed');
   const [satisfactionRating, setSatisfactionRating] = useState(4);
@@ -20,7 +22,7 @@ export function HabitFormModal({ isOpen, onClose, onSubmit, initialRecord = null
   useEffect(() => {
     if (!isOpen) return;
     if (initialRecord) {
-      setRecordDate(toDateInputValue(initialRecord.recordDate || new Date()));
+      setRecordDate(toDateInputValue(initialRecord.recordDate || new Date(), userTimezone));
       setTimeOfDay(initialRecord.timeOfDay || 'night');
       setMood(initialRecord.mood || 'relaxed');
       setSatisfactionRating(initialRecord.satisfactionRating || 4);
@@ -31,7 +33,7 @@ export function HabitFormModal({ isOpen, onClose, onSubmit, initialRecord = null
       setNotes(initialRecord.notes || '');
       setVisibility(initialRecord.visibility || 'shared');
     } else {
-      setRecordDate(toDateInputValue(new Date()));
+      setRecordDate(toDateInputValue(null, userTimezone));
       setTimeOfDay('night');
       setMood('relaxed');
       setSatisfactionRating(4);
@@ -40,7 +42,7 @@ export function HabitFormModal({ isOpen, onClose, onSubmit, initialRecord = null
       setNotes('');
       setVisibility('shared');
     }
-  }, [isOpen, initialRecord]);
+  }, [isOpen, initialRecord, userTimezone]);
 
   const toggleUsedItem = (val) => {
     setUsedItems((prev) =>
@@ -53,7 +55,7 @@ export function HabitFormModal({ isOpen, onClose, onSubmit, initialRecord = null
     setIsSubmitting(true);
     try {
       await onSubmit({
-        recordDate: new Date(recordDate).toISOString(),
+        recordDate: dateInputToUtcIso(recordDate),
         timeOfDay,
         mood,
         satisfactionRating: Number(satisfactionRating),

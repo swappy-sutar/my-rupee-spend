@@ -944,6 +944,9 @@ export async function deletePartnerTransfer(actorId, transferId) {
   if (String(transfer.senderId) !== String(actorId)) {
     throw new ForbiddenError('Only the sender can delete this transfer');
   }
+  if (transfer.totalRepaidPaise > 0) {
+    throw new BadRequestError('Cannot delete a transfer that already has repayments');
+  }
 
   transfer.isDeleted = true;
   await transfer.save();

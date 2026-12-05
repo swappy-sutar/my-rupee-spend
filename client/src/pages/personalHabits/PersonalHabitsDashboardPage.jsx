@@ -15,6 +15,7 @@ export function PersonalHabitsDashboardPage() {
     partner,
     statistics,
     isLoadingRecords,
+    error,
     fetchRecords,
     fetchStatistics,
     createRecord,
@@ -75,6 +76,22 @@ export function PersonalHabitsDashboardPage() {
           setShowModal(true);
         }}
       />
+
+      {error && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-500">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              fetchRecords({ page: 1, limit: 10, scope });
+              fetchStatistics({ period: 'this_month', scope });
+            }}
+            className="shrink-0 font-semibold underline hover:opacity-80"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

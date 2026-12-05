@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as sharedTripService from '../services/sharedTripService';
+import { showSuccess } from '../utils/toast';
 
 const seenEventIds = [];
 const seenEventSet = new Set();
@@ -203,12 +204,14 @@ export const useSharedTripStore = create((set, get) => ({
   createSharedTrip: async (payload) => {
     const res = await sharedTripService.createSharedTrip(payload);
     await get().fetchSharedTrips();
+    showSuccess('Shared trip created!');
     return res.data;
   },
 
   updateSharedTrip: async (tripId, payload) => {
     const res = await sharedTripService.updateSharedTrip(tripId, payload);
     await Promise.all([get().fetchDashboard(tripId), get().fetchSharedTrips()]);
+    showSuccess('Shared trip updated!');
     return res.data;
   },
 
@@ -218,6 +221,7 @@ export const useSharedTripStore = create((set, get) => ({
       dashboard: state.dashboard?.trip?.id === tripId ? null : state.dashboard,
       activeTrips: state.activeTrips.filter((t) => t.id !== tripId),
     }));
+    showSuccess('Shared trip deleted!');
   },
 
   createInvitationCode: async (tripId, payload) => {
@@ -261,20 +265,24 @@ export const useSharedTripStore = create((set, get) => ({
   addSharedExpense: async (tripId, payload) => {
     await sharedTripService.createSharedExpense(tripId, payload);
     await get().fetchDashboard(tripId);
+    showSuccess('Shared expense added!');
   },
 
   editSharedExpense: async (tripId, expenseId, payload) => {
     await sharedTripService.updateSharedExpense(tripId, expenseId, payload);
     await get().fetchDashboard(tripId);
+    showSuccess('Shared expense updated!');
   },
 
   removeSharedExpense: async (tripId, expenseId) => {
     await sharedTripService.deleteSharedExpense(tripId, expenseId);
     await get().fetchDashboard(tripId);
+    showSuccess('Shared expense deleted!');
   },
 
   settleBalance: async (tripId, payload) => {
     await sharedTripService.recordSettlement(tripId, payload);
     await get().fetchDashboard(tripId);
+    showSuccess('Settlement recorded!');
   },
 }));

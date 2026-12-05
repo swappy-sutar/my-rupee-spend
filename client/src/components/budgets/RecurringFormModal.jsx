@@ -30,8 +30,8 @@ export function RecurringFormModal({ isOpen, initialItem = null, onClose }) {
     if (!isOpen) return;
     setError('');
     fetchCategories().then((cats) => {
-      if (!initialItem && cats.length > 0 && !categoryId) {
-        setCategoryId(cats[0].id);
+      if (!initialItem && cats.length > 0) {
+        setCategoryId((prev) => prev || cats[0].id);
       }
     });
 
@@ -53,7 +53,7 @@ export function RecurringFormModal({ isOpen, initialItem = null, onClose }) {
       setEndDate('');
       setNotes('');
     }
-  }, [isOpen, initialItem, userTimezone, fetchCategories, categoryId]);
+  }, [isOpen, initialItem, userTimezone, fetchCategories]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -61,6 +61,14 @@ export function RecurringFormModal({ isOpen, initialItem = null, onClose }) {
     const amountPaise = rupeesToPaise(amountRupees);
     if (!title.trim() || !amountPaise || !categoryId) {
       setError('Title, valid amount, and category are required');
+      return;
+    }
+    if (amountPaise > 100_000_000_00) {
+      setError('Amount cannot exceed ₹100 Cr');
+      return;
+    }
+    if (endDate && startDate && endDate < startDate) {
+      setError('End date cannot be before start date');
       return;
     }
 

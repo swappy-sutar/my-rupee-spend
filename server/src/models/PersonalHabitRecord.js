@@ -77,7 +77,7 @@ const personalHabitRecordSchema = new mongoose.Schema(
       default: [],
     },
     notesEncrypted: {
-      type: String,
+      type: mongoose.Schema.Types.Mixed,
       default: null,
     },
   },

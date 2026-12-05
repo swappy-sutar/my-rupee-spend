@@ -38,6 +38,14 @@ export function SettlementModal({ isOpen, tripId, suggestion = null, onClose }) 
       setError('Enter a valid settlement amount (> 0)');
       return;
     }
+    if (amountPaise > 100_000_000_00) {
+      setError('Settlement amount cannot exceed ₹100 Cr');
+      return;
+    }
+    if (suggestion.amountPaise > 0 && amountPaise > suggestion.amountPaise) {
+      setError(`Amount cannot exceed remaining balance (${formatPaiseToINR(suggestion.amountPaise)})`);
+      return;
+    }
 
     setSaving(true);
     try {

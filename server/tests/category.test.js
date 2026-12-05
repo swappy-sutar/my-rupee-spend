@@ -19,6 +19,7 @@ const [
   { Category },
   { Trip },
   { Expense },
+  { Income },
 ] = await Promise.all([
   import('../src/app.js'),
   import('../src/models/User.js'),
@@ -26,6 +27,7 @@ const [
   import('../src/models/Category.js'),
   import('../src/models/Trip.js'),
   import('../src/models/Expense.js'),
+  import('../src/models/Income.js'),
 ]);
 
 const usersStore = new Map();
@@ -314,6 +316,10 @@ describe('SpendWise Categories Management API (/api/v1/categories)', () => {
       }
       return [...grouped.values()];
     });
+
+    mock.method(Income, 'countDocuments', async () => 0);
+    mock.method(Income, 'updateMany', async () => ({ modifiedCount: 0 }));
+    mock.method(Income, 'aggregate', async () => []);
   });
 
   after(() => {

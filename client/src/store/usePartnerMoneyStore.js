@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { partnerMoneyService } from '../services/partnerMoneyService';
 import { connectSharedTripSocket } from '../services/socketClient';
+import { showSuccess } from '../utils/toast';
 import { useAuthStore } from './useAuthStore';
 
 const MAX_SEEN_EVENTS = 250;
@@ -120,12 +121,14 @@ export const usePartnerMoneyStore = create((set, get) => ({
   async connectPartner(email) {
     const result = await partnerMoneyService.connectPartner(email);
     await get().fetchDashboard();
+    showSuccess(result?.alreadyConnected ? 'Partner already connected' : 'Partner connected!');
     return result;
   },
 
   async sendMoney(payload) {
     const transfer = await partnerMoneyService.createTransfer(payload);
     await get().fetchDashboard();
+    showSuccess('Transfer recorded!');
     return transfer;
   },
 
@@ -135,6 +138,7 @@ export const usePartnerMoneyStore = create((set, get) => ({
       await get().fetchTransferDetail(transferId);
     }
     await get().fetchDashboard();
+    showSuccess('Repayment recorded!');
     return result;
   },
 
@@ -144,6 +148,7 @@ export const usePartnerMoneyStore = create((set, get) => ({
       set({ selectedTransfer: transfer });
     }
     await get().fetchDashboard();
+    showSuccess('Transfer cancelled!');
     return transfer;
   },
 
@@ -153,6 +158,7 @@ export const usePartnerMoneyStore = create((set, get) => ({
       await get().fetchTransferDetail(transferId);
     }
     await get().fetchDashboard();
+    showSuccess('Transfer updated!');
     return transfer;
   },
 
@@ -163,6 +169,7 @@ export const usePartnerMoneyStore = create((set, get) => ({
       selectedTransfer: state.selectedTransfer?.id === transferId ? null : state.selectedTransfer,
     }));
     await get().fetchDashboard();
+    showSuccess('Transfer deleted!');
   },
 
   async markNotificationRead(notificationId) {

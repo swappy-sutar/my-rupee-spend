@@ -11,15 +11,33 @@ const objectIdSchema = z
   .trim()
   .refine((val) => mongoose.Types.ObjectId.isValid(val), { message: 'Invalid ID format' });
 
+const dateOnlyRegex = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 const dateInputSchema = z
   .string()
   .trim()
-  .refine((val) => !Number.isNaN(new Date(val).getTime()), { message: 'Invalid date format' });
+  .refine((val) => {
+    const m = dateOnlyRegex.exec(val);
+    if (m) {
+      const y = Number(m[1]);
+      const mo = Number(m[2]);
+      const d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      return (
+        dt.getUTCFullYear() === y &&
+        dt.getUTCMonth() === mo - 1 &&
+        dt.getUTCDate() === d
+      );
+    }
+    return !Number.isNaN(new Date(val).getTime());
+  }, { message: 'Invalid date format' });
 
 export const personalHabitIdParamSchema = {
-  params: z.object({
-    id: objectIdSchema,
-  }),
+  params: z
+    .object({
+      id: objectIdSchema,
+    })
+    .strict(),
 };
 
 const habitBodyShape = {
@@ -35,13 +53,15 @@ const habitBodyShape = {
 };
 
 export const createPersonalHabitSchema = {
-  body: z.object(habitBodyShape),
+  body: z.object(habitBodyShape).strict(),
 };
 
 export const updatePersonalHabitSchema = {
-  params: z.object({
-    id: objectIdSchema,
-  }),
+  params: z
+    .object({
+      id: objectIdSchema,
+    })
+    .strict(),
   body: z
     .object({
       recordDate: dateInputSchema.optional(),
@@ -54,34 +74,47 @@ export const updatePersonalHabitSchema = {
       notes: z.string().trim().max(1000).nullable().optional(),
       visibility: z.enum(HABIT_VISIBILITY).optional(),
     })
+    .strict()
     .refine((data) => Object.keys(data).length > 0, {
       message: 'At least one field must be provided for update',
     }),
 };
 
 export const listPersonalHabitsSchema = {
-  query: z.object({
-    page: z.coerce.number().int().min(1).optional().default(1),
-    limit: z.coerce.number().int().min(1).max(100).optional().default(20),
-    scope: z.enum(['all', 'mine', 'partner']).optional().default('all'),
-    mood: z.enum(HABIT_MOODS).optional(),
-    timeOfDay: z.enum(HABIT_TIMES_OF_DAY).optional(),
-    month: z.coerce.number().int().min(1).max(12).optional(),
-    year: z.coerce.number().int().min(2000).max(2100).optional(),
-    startDate: dateInputSchema.optional(),
-    endDate: dateInputSchema.optional(),
-    search: z.string().trim().max(100).optional(),
-  }),
+  query: z
+    .object({
+      page: z.coerce.number().int().min(1).optional().default(1),
+      limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+      scope: z.enum(['all', 'mine', 'partner']).optional().default('all'),
+      mood: z.enum(HABIT_MOODS).optional(),
+      timeOfDay: z.enum(HABIT_TIMES_OF_DAY).optional(),
+      month: z.coerce.number().int().min(1).max(12).optional(),
+      year: z.coerce.number().int().min(2000).max(2100).optional(),
+      startDate: dateInputSchema.optional(),
+      endDate: dateInputSchema.optional(),
+      search: z.string().trim().max(100).optional(),
+    })
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      { message: 'startDate cannot be after endDate', path: ['startDate'] }
+    ),
 };
 
 export const personalHabitStatsSchema = {
-  query: z.object({
-    period: z
-      .enum(['this_month', 'last_month', 'last_3_months', 'this_year', 'all_time', 'custom'])
-      .optional()
-      .default('this_month'),
-    scope: z.enum(['all', 'mine', 'partner']).optional().default('all'),
-    startDate: dateInputSchema.optional(),
-    endDate: dateInputSchema.optional(),
-  }),
+  query: z
+    .object({
+      period: z
+        .enum(['this_month', 'last_month', 'last_3_months', 'this_year', 'all_time', 'custom'])
+        .optional()
+        .default('this_month'),
+      scope: z.enum(['all', 'mine', 'partner']).optional().default('all'),
+      startDate: dateInputSchema.optional(),
+      endDate: dateInputSchema.optional(),
+    })
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      { message: 'startDate cannot be after endDate', path: ['startDate'] }
+    ),
 };

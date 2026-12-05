@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as budgetService from '../services/budgetService';
+import { showSuccess } from '../utils/toast';
 
 export const useBudgetStore = create((set, get) => ({
   overview: null,
@@ -30,15 +31,18 @@ export const useBudgetStore = create((set, get) => ({
   createBudget: async (payload) => {
     await budgetService.createBudget(payload);
     await get().fetchBudgets();
+    showSuccess('Budget created!');
   },
 
   updateBudget: async (id, payload) => {
     await budgetService.updateBudget(id, payload);
     await get().fetchBudgets();
+    showSuccess('Budget updated!');
   },
 
   deleteBudget: async (id) => {
     await budgetService.deleteBudget(id);
     await get().fetchBudgets();
+    showSuccess('Budget deleted!');
   },
 }));

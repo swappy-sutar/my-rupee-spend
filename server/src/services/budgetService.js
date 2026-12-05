@@ -48,6 +48,7 @@ export async function createBudget(userId, payload) {
     const category = await Category.findOne({
       _id: payload.categoryId,
       userId,
+      type: 'expense',
       isArchived: false,
     });
     if (!category) {
@@ -86,6 +87,24 @@ export async function updateBudget(userId, budgetId, payload) {
   const budget = await Budget.findOne({ _id: budgetId, userId });
   if (!budget) {
     throw new NotFoundError('Budget not found');
+  }
+
+  const nextPeriod = payload.period !== undefined ? payload.period : budget.period;
+  const nextIsActive = payload.isActive !== undefined ? payload.isActive : budget.isActive;
+
+  if (nextIsActive && (nextPeriod !== budget.period || !budget.isActive)) {
+    const duplicate = await Budget.findOne({
+      userId,
+      categoryId: budget.categoryId || null,
+      period: nextPeriod,
+      isActive: true,
+    });
+    if (duplicate && String(duplicate._id) !== String(budget._id)) {
+      throw new ConflictError(
+        `An active ${nextPeriod} budget already exists for this scope`,
+        ERROR_CODES.DUPLICATE_RESOURCE
+      );
+    }
   }
 
   if (payload.name !== undefined) budget.name = payload.name;

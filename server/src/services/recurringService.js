@@ -28,6 +28,7 @@ export async function createRecurringExpense(userId, payload) {
   const category = await Category.findOne({
     _id: payload.categoryId,
     userId,
+    type: 'expense',
     isArchived: false,
   });
   if (!category) {
@@ -63,12 +64,20 @@ export async function updateRecurringExpense(userId, id, payload) {
     const category = await Category.findOne({
       _id: payload.categoryId,
       userId,
+      type: 'expense',
       isArchived: false,
     });
     if (!category) {
       throw new BadRequestError('Selected category does not exist or is unavailable');
     }
     rule.categoryId = payload.categoryId;
+  }
+
+  if (payload.endDate !== undefined && payload.endDate !== null) {
+    const nextEndDate = new Date(payload.endDate);
+    if (nextEndDate < rule.startDate) {
+      throw new BadRequestError('End date cannot be before start date');
+    }
   }
 
   if (payload.title !== undefined) rule.title = payload.title;

@@ -1,6 +1,8 @@
 import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useAuthStore } from '../../store/useAuthStore';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
+import { toDateInputValue } from '../../utils/dateUtils';
 import { formatPaiseToINR, paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
 import { Select } from '../ui/Select';
 
@@ -12,10 +14,11 @@ const PAYMENT_METHODS = [
 ];
 
 export function ReceiveMoneyModal({ isOpen, onClose, transfer }) {
+  const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
   const recordRepayment = usePartnerMoneyStore((s) => s.recordRepayment);
 
   const [amount, setAmount] = useState('');
-  const [repaymentDate, setRepaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [repaymentDate, setRepaymentDate] = useState(() => toDateInputValue(null, userTimezone));
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [transactionReference, setTransactionReference] = useState('');
   const [notes, setNotes] = useState('');
@@ -26,10 +29,10 @@ export function ReceiveMoneyModal({ isOpen, onClose, transfer }) {
     if (!isOpen || !transfer) return;
     setError('');
     setAmount(paiseToRupeesInput(transfer.outstandingPaise));
-    setRepaymentDate(new Date().toISOString().slice(0, 10));
+    setRepaymentDate(toDateInputValue(null, userTimezone));
     setTransactionReference('');
     setNotes('');
-  }, [isOpen, transfer]);
+  }, [isOpen, transfer, userTimezone]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -59,6 +62,10 @@ export function ReceiveMoneyModal({ isOpen, onClose, transfer }) {
     const amountPaise = rupeesToPaise(amount);
     if (!amountPaise) {
       setError('Enter a valid repayment amount greater than ₹0');
+      return;
+    }
+    if (amountPaise > 1_000_000_000) {
+      setError('Repayment amount cannot exceed ₹1 Cr');
       return;
     }
     if (amountPaise > transfer.outstandingPaise) {

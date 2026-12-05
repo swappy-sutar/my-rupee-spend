@@ -14,6 +14,7 @@ import { BudgetFormModal } from '../components/budgets/BudgetFormModal';
 import { RecurringFormModal } from '../components/budgets/RecurringFormModal';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { ConfirmationDialog } from '../components/ui/ConfirmationDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -25,6 +26,7 @@ import { useRecurringStore } from '../store/useRecurringStore';
 import { CategoryIcon } from '../utils/categoryIcons';
 import { formatUtcToTimezone } from '../utils/dateUtils';
 import { formatPaiseToINR } from '../utils/formatCurrency';
+import { showError } from '../utils/toast';
 
 export function BudgetsPage() {
   const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
@@ -50,6 +52,8 @@ export function BudgetsPage() {
 
   const [budgetModal, setBudgetModal] = useState({ isOpen: false, budget: null });
   const [recurringModal, setRecurringModal] = useState({ isOpen: false, item: null });
+  const [confirmDelete, setConfirmDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [processingDue, setProcessingDue] = useState(false);
   const [processMsg, setProcessMsg] = useState('');
   const [processError, setProcessError] = useState('');
@@ -211,7 +215,9 @@ export function BudgetsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteBudget(b.id)}
+                        onClick={() =>
+                          setConfirmDelete({ type: 'budget', id: b.id, name: b.name })
+                        }
                         aria-label={`Delete ${b.name}`}
                         className="rounded-lg p-1.5 text-sw-muted transition hover:bg-rose-500/10 hover:text-rose-500"
                       >
@@ -347,7 +353,9 @@ export function BudgetsPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteRecurring(item.id)}
+                    onClick={() =>
+                      setConfirmDelete({ type: 'recurring', id: item.id, name: item.title })
+                    }
                     aria-label={`Delete ${item.title}`}
                     className="rounded-lg p-1.5 text-sw-muted transition hover:bg-rose-500/10 hover:text-rose-500"
                   >
@@ -370,6 +378,31 @@ export function BudgetsPage() {
         isOpen={recurringModal.isOpen}
         initialItem={recurringModal.item}
         onClose={() => setRecurringModal({ isOpen: false, item: null })}
+      />
+
+      <ConfirmationDialog
+        isOpen={Boolean(confirmDelete)}
+        title={confirmDelete?.type === 'budget' ? 'Delete Budget' : 'Delete Recurring Expense'}
+        message={`Are you sure you want to delete "${confirmDelete?.name || ''}"? Already recorded expenses will not be affected.`}
+        confirmLabel="Delete"
+        isLoading={isDeleting}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          setIsDeleting(true);
+          try {
+            if (confirmDelete.type === 'budget') {
+              await deleteBudget(confirmDelete.id);
+            } else {
+              await deleteRecurring(confirmDelete.id);
+            }
+            setConfirmDelete(null);
+          } catch (err) {
+            showError(err?.message || 'Unable to delete');
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
       />
     </div>
   );

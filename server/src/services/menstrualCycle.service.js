@@ -35,6 +35,16 @@ function toObjectId(id) {
   return new mongoose.Types.ObjectId(String(id));
 }
 
+function safeDecryptSensitiveText(payload, fieldName = 'notes') {
+  if (!payload) return '';
+  try {
+    return decryptSensitiveText(payload);
+  } catch (err) {
+    console.warn(`[MENSTRUAL] Failed to decrypt ${fieldName}:`, err?.message || 'Decryption error');
+    return '';
+  }
+}
+
 function serializePeriod(doc, computed = {}) {
   const startDateKey = doc.startDateKey;
   const endDateKey = doc.endDateKey || null;
@@ -48,7 +58,7 @@ function serializePeriod(doc, computed = {}) {
     endDate: endDateKey,
     isOngoing,
     flow: doc.flow || null,
-    notes: decryptSensitiveText(doc.notesEncrypted),
+    notes: safeDecryptSensitiveText(doc.notesEncrypted, 'periodNotes'),
     durationDays:
       computed.durationDays !== undefined ? computed.durationDays : computedDuration,
     cycleLengthDays:
@@ -68,7 +78,7 @@ function serializeSymptom(doc) {
     painLevel: doc.painLevel ?? null,
     energyLevel: doc.energyLevel ?? null,
     sleepQuality: doc.sleepQuality ?? null,
-    notes: decryptSensitiveText(doc.notesEncrypted),
+    notes: safeDecryptSensitiveText(doc.notesEncrypted, 'symptomNotes'),
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };

@@ -2,6 +2,7 @@ import { ArrowLeft, Ban, CheckCircle2, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ReceiveMoneyModal } from '../components/partnerMoney/ReceiveMoneyModal';
+import { ConfirmationDialog } from '../components/ui/ConfirmationDialog';
 import { isNonRepayableTransferType } from '../constants/partnerMoneyConstants';
 import { useAuthStore } from '../store/useAuthStore';
 import { usePartnerMoneyStore } from '../store/usePartnerMoneyStore';
@@ -20,6 +21,7 @@ export function PartnerTransferDetailPage() {
   } = usePartnerMoneyStore();
 
   const [showRepayModal, setShowRepayModal] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [actionError, setActionError] = useState('');
 
@@ -51,6 +53,7 @@ export function PartnerTransferDetailPage() {
     setIsCancelling(true);
     try {
       await cancelTransfer(transfer.id, 'Cancelled by sender');
+      setShowCancelConfirm(false);
     } catch (err) {
       setActionError(err?.message || 'Unable to cancel transfer');
     } finally {
@@ -139,7 +142,7 @@ export function PartnerTransferDetailPage() {
             <button
               type="button"
               disabled={isCancelling}
-              onClick={handleCancel}
+              onClick={() => setShowCancelConfirm(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-500 hover:bg-rose-500/20"
             >
               <Ban className="h-3.5 w-3.5" />
@@ -198,6 +201,16 @@ export function PartnerTransferDetailPage() {
         isOpen={showRepayModal}
         transfer={transfer}
         onClose={() => setShowRepayModal(false)}
+      />
+
+      <ConfirmationDialog
+        isOpen={showCancelConfirm}
+        title="Cancel Transfer"
+        message={`Are you sure you want to cancel "${transfer.purpose}"? This will zero out any outstanding balance and notify your partner.`}
+        confirmLabel="Cancel Transfer"
+        isLoading={isCancelling}
+        onCancel={() => setShowCancelConfirm(false)}
+        onConfirm={handleCancel}
       />
     </div>
   );

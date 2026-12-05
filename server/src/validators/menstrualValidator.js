@@ -125,7 +125,19 @@ export const listSymptomsSchema = {
       startDate: dateInputSchema.optional(),
       endDate: dateInputSchema.optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => {
+        if (!q.startDate || !q.endDate) return true;
+        const startYmd = normalizeDateInputToYmd(q.startDate);
+        const endYmd = normalizeDateInputToYmd(q.endDate);
+        return Boolean(startYmd && endYmd && startYmd <= endYmd);
+      },
+      {
+        message: 'startDate cannot be after endDate',
+        path: ['startDate'],
+      }
+    ),
 };
 
 export const calendarQuerySchema = {

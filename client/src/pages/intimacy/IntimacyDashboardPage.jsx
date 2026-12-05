@@ -9,7 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useIntimacyStore } from '../../store/useIntimacyStore';
-import { formatUtcToTimezone } from '../../utils/dateUtils';
+import { formatUtcToTimezone, toDateInputValue } from '../../utils/dateUtils';
 
 export function IntimacyDashboardPage() {
   const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
@@ -19,6 +19,7 @@ export function IntimacyDashboardPage() {
     statistics,
     privacyPrefs,
     isLoadingRecords,
+    error,
     fetchRecords,
     fetchCalendar,
     fetchStatistics,
@@ -77,12 +78,25 @@ export function IntimacyDashboardPage() {
 
   const recentRecords = useMemo(() => {
     if (!selectedDate) return records.slice(0, 5);
-    return records.filter((r) => new Date(r.recordDate).toISOString().slice(0, 10) === selectedDate);
-  }, [records, selectedDate]);
+    return records.filter((r) => toDateInputValue(r.recordDate, userTimezone) === selectedDate);
+  }, [records, selectedDate, userTimezone]);
 
   return (
     <div className="intimacy-romance-theme rm-shell space-y-5 rounded-3xl p-4 pb-24 sm:p-6 lg:pb-8">
       <RomanceHeader />
+
+      {error && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-500">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={loadDashboardData}
+            className="shrink-0 font-semibold underline hover:opacity-80"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

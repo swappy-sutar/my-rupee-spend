@@ -4,7 +4,9 @@ import {
   isNonRepayableTransferType,
   PARTNER_TRANSFER_TYPES,
 } from '../../constants/partnerMoneyConstants';
+import { useAuthStore } from '../../store/useAuthStore';
 import { usePartnerMoneyStore } from '../../store/usePartnerMoneyStore';
+import { toDateInputValue } from '../../utils/dateUtils';
 import { paiseToRupeesInput, rupeesToPaise } from '../../utils/formatCurrency';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Select } from '../ui/Select';
@@ -26,12 +28,13 @@ export function SendMoneyModal({
   initialPartnerId = '',
   initialTransfer = null,
 }) {
+  const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
   const { partners, sendMoney, updateTransfer, connectPartner } = usePartnerMoneyStore();
   const isEditing = Boolean(initialTransfer);
 
   const [receiverId, setReceiverId] = useState(initialPartnerId);
   const [amount, setAmount] = useState('');
-  const [transferDate, setTransferDate] = useState(todayYmd());
+  const [transferDate, setTransferDate] = useState(() => toDateInputValue(null, userTimezone));
   const [transferType, setTransferType] = useState('LOAN');
   const [purpose, setPurpose] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('upi');
@@ -54,8 +57,8 @@ export function SendMoneyModal({
       setAmount(paiseToRupeesInput(initialTransfer.amountPaise));
       setTransferDate(
         initialTransfer.transferDate
-          ? new Date(initialTransfer.transferDate).toISOString().slice(0, 10)
-          : todayYmd()
+          ? toDateInputValue(initialTransfer.transferDate, userTimezone)
+          : toDateInputValue(null, userTimezone)
       );
       setTransferType(initialTransfer.transferType || 'LOAN');
       setPurpose(initialTransfer.purpose || '');
@@ -63,7 +66,7 @@ export function SendMoneyModal({
       setTransactionReference(initialTransfer.transactionReference || '');
       setExpectedRepaymentDate(
         initialTransfer.expectedRepaymentDate
-          ? new Date(initialTransfer.expectedRepaymentDate).toISOString().slice(0, 10)
+          ? toDateInputValue(initialTransfer.expectedRepaymentDate, userTimezone)
           : ''
       );
       setDescription(initialTransfer.description || '');
@@ -72,13 +75,14 @@ export function SendMoneyModal({
       return;
     }
 
+    setTransferDate(toDateInputValue(null, userTimezone));
     if (initialPartnerId) {
       setReceiverId(initialPartnerId);
-    } else if (partners.length > 0 && !receiverId) {
-      setReceiverId(partners[0].id);
+    } else if (partners.length > 0) {
+      setReceiverId((prev) => prev || partners[0].id);
     }
     setShowConnectForm(partners.length === 0);
-  }, [isOpen, initialPartnerId, initialTransfer, partners, receiverId]);
+  }, [isOpen, initialPartnerId, initialTransfer, partners, userTimezone]);
 
   if (!isOpen) return null;
 
@@ -114,6 +118,10 @@ export function SendMoneyModal({
       setError('Enter a valid amount greater than ₹0');
       return;
     }
+    if (amountPaise > 1_000_000_000) {
+      setError('Amount cannot exceed ₹1 Cr per transfer');
+      return;
+    }
     if (!purpose.trim()) {
       setError('Please enter a purpose for this transfer');
       return;
@@ -130,7 +138,9 @@ export function SendMoneyModal({
           paymentMethod,
           transactionReference: transactionReference.trim(),
           expectedRepaymentDate:
-            transferType !== 'GIFT' && expectedRepaymentDate ? expectedRepaymentDate : null,
+            !isNonRepayableTransferType(transferType) && expectedRepaymentDate
+              ? expectedRepaymentDate
+              : null,
           description: description.trim(),
           notes: notes.trim(),
         });
@@ -144,7 +154,9 @@ export function SendMoneyModal({
           paymentMethod,
           transactionReference: transactionReference.trim(),
           expectedRepaymentDate:
-            transferType !== 'GIFT' && expectedRepaymentDate ? expectedRepaymentDate : null,
+            !isNonRepayableTransferType(transferType) && expectedRepaymentDate
+              ? expectedRepaymentDate
+              : null,
           description: description.trim(),
           notes: notes.trim(),
           idempotencyKey: crypto.randomUUID(),

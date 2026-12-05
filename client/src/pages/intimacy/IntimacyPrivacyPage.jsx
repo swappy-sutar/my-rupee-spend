@@ -8,7 +8,7 @@ import { listIntimacyRecords } from '../../services/intimacyService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useIntimacyStore } from '../../store/useIntimacyStore';
 import { useToastStore } from '../../store/useToastStore';
-import { formatUtcToTimezone } from '../../utils/dateUtils';
+import { formatUtcToTimezone, toDateInputValue } from '../../utils/dateUtils';
 
 export function IntimacyPrivacyPage() {
   const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
@@ -68,7 +68,7 @@ export function IntimacyPrivacyPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `intimacy-journal-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `intimacy-journal-export-${toDateInputValue(null, userTimezone)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       addToast({

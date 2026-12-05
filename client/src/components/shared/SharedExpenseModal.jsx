@@ -105,12 +105,25 @@ export function SharedExpenseModal({
       setError('Enter a valid title and rupee amount (> 0)');
       return;
     }
+    if (totalAmountPaise > 100_000_000_00) {
+      setError('Amount cannot exceed ₹100 Cr');
+      return;
+    }
 
     let contributions;
     if (useMultiContrib) {
+      for (const m of members) {
+        const raw = String(contribMap[m.userId] ?? '').trim();
+        if (raw && rupeesToPaise(raw) === null) {
+          setError(`Enter a valid contribution amount for ${m.name}`);
+          return;
+        }
+      }
       contributions = members.map((m) => ({
         userId: m.userId,
-        amountPaise: contribMap[m.userId] ? rupeesToPaise(contribMap[m.userId]) || 0 : 0,
+        amountPaise: String(contribMap[m.userId] ?? '').trim()
+          ? rupeesToPaise(contribMap[m.userId]) || 0
+          : 0,
       }));
       const sumContrib = contributions.reduce((s, c) => s + c.amountPaise, 0);
       if (sumContrib !== totalAmountPaise) {
@@ -125,15 +138,28 @@ export function SharedExpenseModal({
         userId: m.userId,
         percentage: Number(pctMap[m.userId] || 0),
       }));
+      if (splits.some((x) => !Number.isFinite(x.percentage) || x.percentage < 0 || x.percentage > 100)) {
+        setError('Each split percentage must be between 0% and 100%');
+        return;
+      }
       const totalPct = splits.reduce((s, x) => s + Math.round(x.percentage * 100), 0);
       if (totalPct !== 10000) {
         setError('Split percentages must total 100%');
         return;
       }
     } else if (splitType === 'fixed') {
+      for (const m of members) {
+        const raw = String(fixedMap[m.userId] ?? '').trim();
+        if (raw && rupeesToPaise(raw) === null) {
+          setError(`Enter a valid split amount for ${m.name}`);
+          return;
+        }
+      }
       splits = members.map((m) => ({
         userId: m.userId,
-        amountPaise: fixedMap[m.userId] ? rupeesToPaise(fixedMap[m.userId]) || 0 : 0,
+        amountPaise: String(fixedMap[m.userId] ?? '').trim()
+          ? rupeesToPaise(fixedMap[m.userId]) || 0
+          : 0,
       }));
       const sumFixed = splits.reduce((s, x) => s + x.amountPaise, 0);
       if (sumFixed !== totalAmountPaise) {
