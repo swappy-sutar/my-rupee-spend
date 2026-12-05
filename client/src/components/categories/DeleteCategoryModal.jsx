@@ -21,6 +21,7 @@ export function DeleteCategoryModal({ category, allCategories, onClose }) {
   }, [category, allCategories]);
 
   useEffect(() => {
+    setIsDeleting(false);
     setError('');
     setReassignToCategoryId(compatibleCategories[0]?.id || '');
   }, [category, compatibleCategories]);
@@ -41,6 +42,7 @@ export function DeleteCategoryModal({ category, allCategories, onClose }) {
       onClose();
     } catch (err) {
       setError(err?.message || 'Unable to delete category');
+    } finally {
       setIsDeleting(false);
     }
   };

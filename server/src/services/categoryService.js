@@ -3,17 +3,20 @@ import { ALL_DEFAULT_CATEGORIES } from '../constants/expenseConstants.js';
 import { ERROR_CODES } from '../constants/httpStatus.js';
 import { Category } from '../models/Category.js';
 import { Expense } from '../models/Expense.js';
+import { Income } from '../models/Income.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/AppError.js';
 import { parseDateBoundaryToUtc } from '../utils/dateTz.js';
 
 function slugifyCategoryName(name) {
-  return (
-    name
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'category'
-  );
+  const normalized = String(name || '').normalize('NFKC').toLowerCase().trim();
+  const slug = normalized
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  if (slug) return slug;
+  const codeHex = Array.from(normalized)
+    .map((ch) => ch.codePointAt(0)?.toString(16) || '')
+    .join('');
+  return codeHex ? `u-${codeHex}` : 'category';
 }
 
 export async function ensureDefaultCategories(userId) {
@@ -136,18 +139,30 @@ export async function deleteCategory(userId, categoryId, { reassignToCategoryId 
     throw new BadRequestError('Default categories cannot be deleted');
   }
 
-  const referencedCount = await Expense.countDocuments({
-    categoryId: category._id,
-    createdBy: userId,
-    isDeleted: false,
-  });
+  const [referencedExpenseCount, referencedIncomeCount] = await Promise.all([
+    category.type === 'income'
+      ? 0
+      : Expense.countDocuments({
+          categoryId: category._id,
+          createdBy: userId,
+          isDeleted: false,
+        }),
+    category.type === 'expense'
+      ? 0
+      : Income.countDocuments({
+          categoryId: category._id,
+          createdBy: userId,
+          isDeleted: false,
+        }),
+  ]);
+  const referencedCount = referencedExpenseCount + referencedIncomeCount;
 
   if (referencedCount > 0) {
     if (!reassignToCategoryId) {
       throw new ConflictError(
-        `Category is still used by ${referencedCount} expense(s). Choose a replacement category to reassign them before deleting.`,
+        `Category is still used by ${referencedCount} transaction(s). Choose a replacement category to reassign them before deleting.`,
         ERROR_CODES.CONFLICT,
-        { referencedCount }
+        { referencedCount, referencedExpenseCount, referencedIncomeCount }
       );
     }
 
@@ -174,10 +189,20 @@ export async function deleteCategory(userId, categoryId, { reassignToCategoryId 
       );
     }
 
-    await Expense.updateMany(
-      { categoryId: category._id, createdBy: userId, isDeleted: false },
-      { $set: { categoryId: replacement._id } }
-    );
+    await Promise.all([
+      referencedExpenseCount > 0
+        ? Expense.updateMany(
+            { categoryId: category._id, createdBy: userId, isDeleted: false },
+            { $set: { categoryId: replacement._id } }
+          )
+        : Promise.resolve(),
+      referencedIncomeCount > 0
+        ? Income.updateMany(
+            { categoryId: category._id, createdBy: userId, isDeleted: false },
+            { $set: { categoryId: replacement._id } }
+          )
+        : Promise.resolve(),
+    ]);
   }
 
   await Category.deleteOne({ _id: category._id, userId });
@@ -217,28 +242,58 @@ export async function getCategorySpending(
     }
   }
 
-  const aggregated = await Expense.aggregate([
-    { $match: matchFilter },
-    {
-      $group: {
-        _id: '$categoryId',
-        totalAmountPaise: { $sum: '$amountPaise' },
-        expenseCount: { $sum: 1 },
-      },
-    },
+  const hasIncomeCats = categories.some((c) => c.type === 'income' || c.type === 'both');
+  const hasExpenseCats = categories.some((c) => c.type === 'expense' || c.type === 'both');
+
+  const incomeMatchFilter = {
+    ...matchFilter,
+  };
+  if (matchFilter.expenseDate) {
+    incomeMatchFilter.incomeDate = matchFilter.expenseDate;
+    delete incomeMatchFilter.expenseDate;
+  }
+
+  const [expenseAgg, incomeAgg] = await Promise.all([
+    hasExpenseCats
+      ? Expense.aggregate([
+          { $match: matchFilter },
+          {
+            $group: {
+              _id: '$categoryId',
+              totalAmountPaise: { $sum: '$amountPaise' },
+              expenseCount: { $sum: 1 },
+            },
+          },
+        ])
+      : Promise.resolve([]),
+    hasIncomeCats
+      ? Income.aggregate([
+          { $match: incomeMatchFilter },
+          {
+            $group: {
+              _id: '$categoryId',
+              totalAmountPaise: { $sum: '$amountPaise' },
+              expenseCount: { $sum: 1 },
+            },
+          },
+        ])
+      : Promise.resolve([]),
   ]);
 
-  const spendingMap = new Map(
-    aggregated.map((row) => [
-      String(row._id),
-      {
-        totalAmountPaise: row.totalAmountPaise || 0,
-        expenseCount: row.expenseCount || 0,
-      },
-    ])
-  );
+  const spendingMap = new Map();
+  for (const row of [...expenseAgg, ...incomeAgg]) {
+    const key = String(row._id);
+    const prev = spendingMap.get(key) || { totalAmountPaise: 0, expenseCount: 0 };
+    spendingMap.set(key, {
+      totalAmountPaise: prev.totalAmountPaise + (row.totalAmountPaise || 0),
+      expenseCount: prev.expenseCount + (row.expenseCount || 0),
+    });
+  }
 
-  const grandTotalPaise = aggregated.reduce((sum, row) => sum + (row.totalAmountPaise || 0), 0);
+  const grandTotalPaise = [...spendingMap.values()].reduce(
+    (sum, row) => sum + (row.totalAmountPaise || 0),
+    0
+  );
 
   const items = categories
     .map((cat) => {

@@ -10,6 +10,7 @@ import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useAuthStore } from '../store/useAuthStore';
 import { useExpenseStore } from '../store/useExpenseStore';
+import { useToastStore } from '../store/useToastStore';
 import { CategoryIcon } from '../utils/categoryIcons';
 import { formatDayGroupLabel, formatUtcTime, toDateInputValue } from '../utils/dateUtils';
 import { formatPaiseToINR } from '../utils/formatCurrency';
@@ -17,6 +18,7 @@ import { formatPaiseToINR } from '../utils/formatCurrency';
 export function ExpensesPage() {
   const [searchParams] = useSearchParams();
   const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
+  const addToast = useToastStore((state) => state.addToast);
   const {
     expenses,
     meta,
@@ -287,13 +289,22 @@ export function ExpensesPage() {
               : 'Add Expense'
         }
         onClose={closeModal}
+        onSuccess={() => {
+          addToast({
+            type: 'success',
+            message: modalState.expense ? 'Expense updated!' : 'Expense added!',
+          });
+        }}
       />
 
       <ExpenseDetailDrawer
         expense={selectedExpense}
         onClose={() => setSelectedExpense(null)}
         onEdit={openEditModal}
-        onDelete={deleteExpense}
+        onDelete={async (id) => {
+          await deleteExpense(id);
+          addToast({ type: 'success', message: 'Expense deleted!' });
+        }}
       />
     </div>
   );

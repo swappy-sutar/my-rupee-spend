@@ -598,8 +598,12 @@ describe('SpendWise Expense Management API (/api/v1/expenses)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
     ).body.data;
 
-    const foodCat = categories.find((c) => c.slug === 'food-dining') || categories[0];
-    const transportCat = categories.find((c) => c.slug === 'transport') || categories[1];
+    const expenseCats = categories.filter((c) => c.type === 'expense');
+    const foodCat = expenseCats.find((c) => c.slug === 'food-dining') || expenseCats[0];
+    const transportCat =
+      expenseCats.find((c) => c.slug === 'travel') ||
+      expenseCats.find((c) => c.id !== foodCat?.id) ||
+      expenseCats[0];
 
     const seedPayloads = [
       {

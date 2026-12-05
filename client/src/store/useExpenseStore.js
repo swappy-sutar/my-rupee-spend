@@ -2,7 +2,15 @@ import { create } from 'zustand';
 import * as categoryService from '../services/categoryService';
 import * as expenseService from '../services/expenseService';
 import { showInfo } from '../utils/toast';
+import { useDashboardStore } from './useDashboardStore';
 import { useOfflineSyncStore } from './useOfflineSyncStore';
+
+function refreshDashboardIfLoaded() {
+  const dashState = useDashboardStore.getState();
+  if (dashState.dashboard) {
+    dashState.fetchDashboard().catch(() => {});
+  }
+}
 
 function isOfflineOrNetworkError(err) {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
@@ -92,6 +100,7 @@ export const useExpenseStore = create((set, get) => ({
     try {
       const response = await expenseService.createExpense(payload);
       await get().fetchExpenses();
+      refreshDashboardIfLoaded();
       return response.data;
     } catch (err) {
       if (!isOfflineOrNetworkError(err)) throw err;
@@ -165,6 +174,7 @@ export const useExpenseStore = create((set, get) => ({
     try {
       const response = await expenseService.updateExpense(id, payload);
       await get().fetchExpenses();
+      refreshDashboardIfLoaded();
       return response.data;
     } catch (err) {
       if (!isOfflineOrNetworkError(err)) throw err;
@@ -230,6 +240,7 @@ export const useExpenseStore = create((set, get) => ({
         }));
       }
       await get().fetchExpenses();
+      refreshDashboardIfLoaded();
     } catch (err) {
       if (!isOfflineOrNetworkError(err)) throw err;
 

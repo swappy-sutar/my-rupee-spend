@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as categoryService from '../services/categoryService';
+import { showSuccess } from '../utils/toast';
 
 export const useCategoryStore = create((set, get) => ({
   categories: [],
@@ -46,18 +47,21 @@ export const useCategoryStore = create((set, get) => ({
   createCategory: async (payload) => {
     const response = await categoryService.createCategory(payload);
     await get().fetchCategorySpending();
+    showSuccess('Category created!');
     return response.data;
   },
 
   updateCategory: async (id, payload) => {
     const response = await categoryService.updateCategory(id, payload);
     await get().fetchCategorySpending();
+    showSuccess('Category updated!');
     return response.data;
   },
 
   deleteCategory: async (id, reassignToCategoryId = null) => {
     const response = await categoryService.deleteCategory(id, reassignToCategoryId);
     await get().fetchCategorySpending();
+    showSuccess('Category deleted!');
     return response.data;
   },
 }));

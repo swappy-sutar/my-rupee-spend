@@ -7,6 +7,25 @@ const objectIdSchema = z
   .trim()
   .refine((val) => mongoose.Types.ObjectId.isValid(val), { message: 'Invalid ID format' });
 
+const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidCalendarDate(ymd) {
+  if (!dateOnlyRegex.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+const calendarDateSchema = z
+  .string()
+  .trim()
+  .regex(dateOnlyRegex, 'Date must be YYYY-MM-DD')
+  .refine(isValidCalendarDate, 'Invalid calendar date');
+
 const dateInputSchema = z
   .string()
   .trim()
@@ -82,14 +101,21 @@ export const listExpensesQuerySchema = {
       paymentMethod: z.enum(PAYMENT_METHODS).optional(),
       tripId: objectIdSchema.optional(),
       sharedTripId: objectIdSchema.optional(),
-      startDate: dateInputSchema.optional(),
-      endDate: dateInputSchema.optional(),
+      startDate: calendarDateSchema.optional(),
+      endDate: calendarDateSchema.optional(),
       minAmountPaise: z.coerce.number().int().min(0).optional(),
       maxAmountPaise: z.coerce.number().int().min(0).optional(),
       sortBy: z.enum(['expenseDate', 'amountPaise', 'createdAt']).default('expenseDate'),
       sortOrder: z.enum(['asc', 'desc']).default('desc'),
     })
     .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      {
+        message: 'startDate cannot be after endDate',
+        path: ['startDate'],
+      }
+    )
     .refine(
       (q) =>
         q.minAmountPaise === undefined ||

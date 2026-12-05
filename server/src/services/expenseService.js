@@ -23,7 +23,12 @@ function isUserActiveTripParticipant(trip, userId) {
 }
 
 async function verifyCategoryOwnership(userId, categoryId) {
-  const category = await Category.findOne({ _id: categoryId, userId, isArchived: false });
+  const category = await Category.findOne({
+    _id: categoryId,
+    userId,
+    type: 'expense',
+    isArchived: false,
+  });
   if (!category) {
     throw new BadRequestError('Selected category does not exist or is unavailable');
   }

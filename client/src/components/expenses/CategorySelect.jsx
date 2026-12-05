@@ -66,6 +66,7 @@ export function CategorySelect({ value, onChange, error }) {
           onClick={() => {
             setShowQuickCreate((prev) => !prev);
             setIsOpen(false);
+            setNewName('');
             setCreateError('');
           }}
           className="inline-flex items-center gap-1 text-xs font-medium text-sw-primary hover:underline"

@@ -12,8 +12,11 @@ export const expenseFormSchema = z
       .string()
       .trim()
       .min(1, 'Amount is required')
-      .refine((val) => rupeesToPaise(val) !== null, {
-        message: 'Enter a valid rupee amount (up to 2 decimal places, > 0)',
+      .refine((val) => {
+        const paise = rupeesToPaise(val);
+        return paise !== null && paise <= 100_000_000_00;
+      }, {
+        message: 'Enter a valid rupee amount (up to ₹100 Cr and 2 decimal places, > 0)',
       }),
     categoryId: z.string().trim().min(1, 'Select a category'),
     description: z.string().trim().max(300, 'Max 300 characters').optional().default(''),

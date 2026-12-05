@@ -7,12 +7,24 @@ const objectIdSchema = z
   .trim()
   .refine((val) => mongoose.Types.ObjectId.isValid(val), { message: 'Invalid resource ID' });
 
-const dateInputSchema = z
+const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidCalendarDate(ymd) {
+  if (!dateOnlyRegex.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+const calendarDateSchema = z
   .string()
   .trim()
-  .refine((val) => !Number.isNaN(new Date(val).getTime()), {
-    message: 'Invalid date format',
-  });
+  .regex(dateOnlyRegex, 'Date must be YYYY-MM-DD')
+  .refine(isValidCalendarDate, 'Invalid calendar date');
 
 const iconSchema = z
   .string()
@@ -74,10 +86,17 @@ export const categorySpendingQuerySchema = {
   query: z
     .object({
       type: z.enum(['income', 'expense', 'both']).optional(),
-      startDate: dateInputSchema.optional(),
-      endDate: dateInputSchema.optional(),
+      startDate: calendarDateSchema.optional(),
+      endDate: calendarDateSchema.optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      (q) => !q.startDate || !q.endDate || q.startDate <= q.endDate,
+      {
+        message: 'startDate cannot be after endDate',
+        path: ['startDate'],
+      }
+    ),
 };
 
 export const categoryIdParamSchema = {

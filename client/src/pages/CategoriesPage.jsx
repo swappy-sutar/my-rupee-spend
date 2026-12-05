@@ -85,6 +85,12 @@ export function CategoriesPage() {
         </div>
       </div>
 
+      {filters.startDate && filters.endDate && filters.startDate > filters.endDate && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-500">
+          Start date cannot be after end date.
+        </div>
+      )}
+
       {error && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-500">
           {error}

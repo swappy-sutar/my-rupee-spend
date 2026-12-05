@@ -45,7 +45,7 @@ export function ExpenseFilters() {
         <SearchBar
           value={searchText}
           onChange={setSearchText}
-          placeholder="Search merchant or category..."
+          placeholder="Search title, description, or notes..."
           className="flex-1"
         />
 
@@ -161,6 +161,12 @@ export function ExpenseFilters() {
             <RotateCcw className="h-3.5 w-3.5 shrink-0" />
             <span>Reset</span>
           </button>
+
+          {filters.startDate && filters.endDate && filters.startDate > filters.endDate && (
+            <p className="text-xs text-rose-500 sm:col-span-2 lg:col-span-5">
+              Start date cannot be after end date.
+            </p>
+          )}
         </div>
       )}
     </div>

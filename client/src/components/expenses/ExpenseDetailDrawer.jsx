@@ -1,5 +1,5 @@
 import { Calendar, CreditCard, FileText, Pencil, Tag, Trash2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PAYMENT_METHOD_LABELS } from '../../constants/expenseConstants';
 import { useAuthStore } from '../../store/useAuthStore';
 import { formatUtcDateTime, formatUtcToTimezone } from '../../utils/dateUtils';
@@ -12,6 +12,12 @@ export function ExpenseDetailDrawer({ expense, onClose, onEdit, onDelete }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  useEffect(() => {
+    setConfirmDelete(false);
+    setIsDeleting(false);
+    setDeleteError('');
+  }, [expense?.id]);
 
   if (!expense) return null;
 
@@ -29,6 +35,7 @@ export function ExpenseDetailDrawer({ expense, onClose, onEdit, onDelete }) {
 
   const footer = confirmDelete ? (
     <div className="space-y-2.5">
+      {deleteError && <p className="text-xs text-rose-500">{deleteError}</p>}
       <p className="text-xs font-medium text-rose-500">
         Delete &ldquo;{expense.title}&rdquo;? This cannot be undone from the UI.
       </p>
