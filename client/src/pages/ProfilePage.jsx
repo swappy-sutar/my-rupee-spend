@@ -33,6 +33,7 @@ export function ProfilePage() {
     resolver: zodResolver(updateProfileSchema),
     defaultValues: {
       name: user?.name || '',
+      gender: user?.gender || 'female',
       timezone: user?.timezone || 'Asia/Kolkata',
     },
   });
@@ -159,8 +160,14 @@ export function ProfilePage() {
                 <CalendarHeart className="h-4.5 w-4.5" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-sw-text">Menstrual Cycle Tracker</p>
-                <p className="text-[11px] text-sw-muted">Private cycle logs, symptoms &amp; insights</p>
+                <p className="text-sm font-semibold text-sw-text">
+                  {user?.gender === 'male' ? "Partner's Cycle" : 'Menstrual Cycle Tracker'}
+                </p>
+                <p className="text-[11px] text-sw-muted">
+                  {user?.gender === 'male'
+                    ? "View partner's cycle & predictions (read-only)"
+                    : 'Private cycle logs, symptoms & insights'}
+                </p>
               </div>
             </div>
             <ChevronRight className="h-4 w-4 shrink-0 text-sw-muted" />
@@ -257,6 +264,35 @@ export function ProfilePage() {
                       {profileForm.formState.errors.name.message}
                     </p>
                   )}
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-sw-text">Gender</label>
+                  <Controller
+                    control={profileForm.control}
+                    name="gender"
+                    render={({ field }) => (
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { value: 'female', label: 'Female' },
+                          { value: 'male', label: 'Male' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => field.onChange(opt.value)}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                              field.value === opt.value
+                                ? 'border-sw-primary bg-sw-primary/15 text-sw-primary'
+                                : 'border-sw-border bg-sw-surface text-sw-muted hover:text-sw-text'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  />
                 </div>
 
                 <div>

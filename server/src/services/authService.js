@@ -42,7 +42,7 @@ async function issueSessionTokens(user, { familyId = crypto.randomUUID(), userAg
   return { accessToken, refreshToken };
 }
 
-export async function registerUser({ name, email, password, timezone }, context = {}) {
+export async function registerUser({ name, email, password, gender, timezone }, context = {}) {
   const existingUser = await User.findOne({ email }).lean();
   if (existingUser) {
     throw new ConflictError('An account with this email already exists', ERROR_CODES.DUPLICATE_RESOURCE);
@@ -54,6 +54,7 @@ export async function registerUser({ name, email, password, timezone }, context 
     name,
     email,
     passwordHash,
+    gender: gender || null,
     timezone: timezone || env.DEFAULT_TIMEZONE,
     defaultCurrency: env.DEFAULT_CURRENCY,
   });
@@ -181,6 +182,7 @@ export async function updateUserProfile(userId, updates) {
   if (updates.name !== undefined) allowedUpdates.name = updates.name;
   if (updates.avatarUrl !== undefined) allowedUpdates.avatarUrl = updates.avatarUrl;
   if (updates.timezone !== undefined) allowedUpdates.timezone = updates.timezone;
+  if (updates.gender !== undefined) allowedUpdates.gender = updates.gender;
 
   const user = await User.findOneAndUpdate(
     { _id: userId, isActive: true },

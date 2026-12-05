@@ -33,6 +33,7 @@ const partnerNotificationSchema = new mongoose.Schema(
         'PARTNER_CONNECTED',
         'INTIMACY_SHARED',
         'HABIT_SHARED',
+        'MENSTRUAL_SHARED',
       ],
       required: true,
     },

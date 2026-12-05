@@ -107,33 +107,37 @@ export function Sidebar({ isCollapsed = false, onToggleCollapse, onQuickAdd }) {
         aria-label="Sidebar navigation"
         className={`flex-1 overflow-y-auto pb-3 ${isCollapsed ? 'space-y-1.5 px-2' : 'space-y-0.5 px-3'}`}
       >
-        {SIDEBAR_LINKS.map(({ to, label, Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            title={isCollapsed ? label : undefined}
-            style={({ isActive }) =>
-              isActive
-                ? { backgroundColor: 'var(--accent-subtle)', color: 'var(--primary)' }
-                : undefined
-            }
-            className={({ isActive }) =>
-              `flex items-center rounded-xl text-sm font-medium transition ${
-                isCollapsed
-                  ? 'mx-auto h-10 w-10 justify-center px-0'
-                  : 'gap-3 px-3.5 py-2'
-              } ${
+        {SIDEBAR_LINKS.map(({ to, label, Icon, end }) => {
+          const displayLabel =
+            to === '/menstrual-tracker' && user?.gender === 'male' ? "Partner's Cycle" : label;
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              title={isCollapsed ? displayLabel : undefined}
+              style={({ isActive }) =>
                 isActive
-                  ? 'bg-sw-accentSubtle font-semibold text-sw-primary'
-                  : 'text-sw-muted hover:bg-sw-accentSubtle/50 hover:text-sw-text'
-              }`
-            }
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {!isCollapsed && <span className="truncate">{label}</span>}
-          </NavLink>
-        ))}
+                  ? { backgroundColor: 'var(--accent-subtle)', color: 'var(--primary)' }
+                  : undefined
+              }
+              className={({ isActive }) =>
+                `flex items-center rounded-xl text-sm font-medium transition ${
+                  isCollapsed
+                    ? 'mx-auto h-10 w-10 justify-center px-0'
+                    : 'gap-3 px-3.5 py-2'
+                } ${
+                  isActive
+                    ? 'bg-sw-accentSubtle font-semibold text-sw-primary'
+                    : 'text-sw-muted hover:bg-sw-accentSubtle/50 hover:text-sw-text'
+                }`
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {!isCollapsed && <span className="truncate">{displayLabel}</span>}
+            </NavLink>
+          );
+        })}
       </nav>
 
       <div className="shrink-0 border-t border-sw-border p-3">

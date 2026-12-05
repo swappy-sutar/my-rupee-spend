@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmationDialog } from '../../../components/ui/ConfirmationDialog';
 import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton';
+import { useAuthStore } from '../../../store/useAuthStore';
 import { getSafeToastError, showError, showSuccess } from '../../../utils/toast';
 import { CycleHistory } from '../components/CycleHistory';
 import { MenstrualHeader } from '../components/MenstrualHeader';
@@ -9,6 +10,8 @@ import { useMenstrualStore } from '../store/useMenstrualStore';
 import { formatYmdDisplay } from '../utils/cycleUtils';
 
 export function MenstrualHistoryPage() {
+  const userGender = useAuthStore((s) => s.user?.gender);
+  const isReadOnly = userGender === 'male';
   const { periods, periodsMeta, isLoadingPeriods, fetchPeriods, deletePeriod } =
     useMenstrualStore();
 
@@ -76,6 +79,7 @@ export function MenstrualHistoryPage() {
           }}
           onPageChange={setPage}
           onRequestDelete={setTargetDelete}
+          isReadOnly={isReadOnly}
         />
       )}
 

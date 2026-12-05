@@ -19,6 +19,7 @@ function getNotificationIcon(type) {
       return { Icon: Heart, bg: 'bg-pink-500/15', color: 'text-pink-400' };
     case 'HABIT_SHARED':
       return { Icon: Flame, bg: 'bg-fuchsia-500/15', color: 'text-pink-400' };
+    case 'MENSTRUAL_SHARED':
     case 'REMINDER_CYCLE':
       return { Icon: CalendarHeart, bg: 'bg-rose-500/15', color: 'text-rose-400' };
     case 'REMINDER_BUDGET':
@@ -78,6 +79,8 @@ export function NotificationBell() {
           ? '/intimacy'
           : n.type === 'HABIT_SHARED'
           ? '/personal-habits'
+          : n.type === 'MENSTRUAL_SHARED'
+          ? '/menstrual-tracker'
           : '/partner-money',
     }));
     return [...mappedNotifs, ...reminders].sort(

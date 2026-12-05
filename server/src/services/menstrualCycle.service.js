@@ -6,8 +6,13 @@ import {
 } from '../constants/menstrualConstants.js';
 import { DailySymptom } from '../models/DailySymptom.js';
 import { MenstrualPeriod } from '../models/MenstrualPeriod.js';
+import { PartnerConnection } from '../models/PartnerConnection.js';
+import { PartnerNotification } from '../models/PartnerNotification.js';
+import { User } from '../models/User.js';
+import { emitUserEvent, PARTNER_MONEY_EVENTS } from '../socket/socketServer.js';
 import {
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
 } from '../utils/AppError.js';
@@ -361,7 +366,92 @@ export function computeCycleAnalytics(periodDocsAsc = [], todayYmd = getTodayYmd
   };
 }
 
+async function notifyPartnerOfPeriod(userId, { action, startYmd, endYmd, flow }) {
+  try {
+    const uid = toObjectId(userId);
+    const connection = await PartnerConnection.findOne({ userIds: uid, status: 'active' }).lean();
+    if (!connection) return;
+
+    const partnerId = connection.userIds.find((id) => String(id) !== String(userId));
+    if (!partnerId) return;
+
+    const actor = await User.findById(uid).select('name').lean();
+    const actorName = actor?.name || 'Your partner';
+    const rangeText = endYmd ? `${startYmd} to ${endYmd}` : `started ${startYmd}`;
+    const flowText = flow ? ` • ${flow} flow` : '';
+    const verb = action === 'updated' ? 'updated period details' : 'logged a period';
+
+    const notif = await PartnerNotification.create({
+      userId: partnerId,
+      actorId: uid,
+      type: 'MENSTRUAL_SHARED',
+      title: 'Period Update 🌸',
+      message: `${actorName} ${verb}: ${rangeText}${flowText}.`,
+    });
+
+    emitUserEvent(String(partnerId), PARTNER_MONEY_EVENTS.NOTIFICATION, {
+      entityId: String(notif._id),
+      action: 'CREATED',
+      actorId: String(userId),
+      data: {
+        notification: {
+          id: String(notif._id),
+          type: notif.type,
+          title: notif.title,
+          message: notif.message,
+          amountPaise: 0,
+          isRead: false,
+          createdAt: notif.createdAt,
+        },
+      },
+    });
+  } catch {
+    // Ignore notification errors so period logging always succeeds
+  }
+}
+
+async function resolveCycleViewContext(userId) {
+  const uid = toObjectId(userId);
+  const currentUser = await User.findById(uid).select('gender name').lean();
+
+  if (currentUser?.gender === 'male') {
+    const connection = await PartnerConnection.findOne({ userIds: uid, status: 'active' }).lean();
+    const partnerObjId = connection?.userIds?.find((id) => String(id) !== String(userId));
+    if (partnerObjId) {
+      const partner = await User.findById(partnerObjId).select('name gender').lean();
+      return {
+        targetUserId: toObjectId(partnerObjId),
+        isReadOnly: true,
+        ownerName: partner?.name || 'Partner',
+        noPartner: false,
+      };
+    }
+    return {
+      targetUserId: uid,
+      isReadOnly: true,
+      ownerName: null,
+      noPartner: true,
+    };
+  }
+
+  return {
+    targetUserId: uid,
+    isReadOnly: false,
+    ownerName: currentUser?.name || null,
+    noPartner: false,
+  };
+}
+
+async function assertCanWriteCycle(userId) {
+  const uid = toObjectId(userId);
+  const currentUser = await User.findById(uid).select('gender').lean();
+  if (currentUser?.gender === 'male') {
+    throw new ForbiddenError('Partner cycle records are read-only');
+  }
+}
+
 export async function createPeriod(userId, payload) {
+  await assertCanWriteCycle(userId);
   const uid = toObjectId(userId);
   const todayYmd = getTodayYmd();
   const startYmd = normalizeDateInputToYmd(payload.startDate);
@@ -397,11 +487,19 @@ export async function createPeriod(userId, payload) {
     notesEncrypted: encryptSensitiveText(payload.notes),
   });
 
+  await notifyPartnerOfPeriod(userId, {
+    action: 'created',
+    startYmd,
+    endYmd,
+    flow: payload.flow ?? null,
+  });
+
   return serializePeriod(created);
 }
 
 export async function listPeriods(userId, query = {}) {
-  const uid = toObjectId(userId);
+  const { targetUserId } = await resolveCycleViewContext(userId);
+  const uid = targetUserId;
   const page = Number(query.page) || 1;
   const limit = Number(query.limit) || 20;
 
@@ -484,6 +582,7 @@ export async function getPeriodById(userId, periodId) {
 }
 
 export async function updatePeriod(userId, periodId, payload) {
+  await assertCanWriteCycle(userId);
   const uid = toObjectId(userId);
   const existing = await MenstrualPeriod.findOne({ _id: toObjectId(periodId), userId: uid });
   if (!existing) {
@@ -533,10 +632,17 @@ export async function updatePeriod(userId, periodId, payload) {
   }
 
   await existing.save();
+  await notifyPartnerOfPeriod(userId, {
+    action: 'updated',
+    startYmd: nextStartYmd,
+    endYmd: nextEndYmd,
+    flow: existing.flow ?? null,
+  });
   return getPeriodById(userId, existing._id);
 }
 
 export async function deletePeriod(userId, periodId) {
+  await assertCanWriteCycle(userId);
   const uid = toObjectId(userId);
   const deleted = await MenstrualPeriod.findOneAndDelete({
     _id: toObjectId(periodId),
@@ -549,6 +655,7 @@ export async function deletePeriod(userId, periodId) {
 }
 
 export async function upsertSymptom(userId, payload) {
+  await assertCanWriteCycle(userId);
   const uid = toObjectId(userId);
   const todayYmd = getTodayYmd();
   const dateKey = normalizeDateInputToYmd(payload.date);
@@ -594,6 +701,7 @@ export async function upsertSymptom(userId, payload) {
 }
 
 export async function updateSymptom(userId, symptomId, payload) {
+  await assertCanWriteCycle(userId);
   const uid = toObjectId(userId);
   const existing = await DailySymptom.findOne({ _id: toObjectId(symptomId), userId: uid });
   if (!existing) {
@@ -648,7 +756,8 @@ export async function updateSymptom(userId, symptomId, payload) {
 }
 
 export async function listSymptoms(userId, query = {}) {
-  const uid = toObjectId(userId);
+  const { targetUserId } = await resolveCycleViewContext(userId);
+  const uid = targetUserId;
   const page = Number(query.page) || 1;
   const limit = Number(query.limit) || 31;
 
@@ -689,6 +798,7 @@ export async function listSymptoms(userId, query = {}) {
 }
 
 export async function deleteSymptom(userId, symptomId) {
+  await assertCanWriteCycle(userId);
   const uid = toObjectId(userId);
   const deleted = await DailySymptom.findOneAndDelete({
     _id: toObjectId(symptomId),
@@ -832,7 +942,8 @@ function buildEffectiveCycleProjection(analytics, todayYmd) {
 }
 
 export async function getDashboard(userId) {
-  const uid = toObjectId(userId);
+  const { targetUserId, isReadOnly, ownerName, noPartner } = await resolveCycleViewContext(userId);
+  const uid = targetUserId;
   const todayYmd = getTodayYmd();
 
   const [periodDocs, recentSymptomDocs] = await Promise.all([
@@ -857,6 +968,9 @@ export async function getDashboard(userId) {
   return {
     today: todayYmd,
     timezone: 'Asia/Kolkata',
+    isReadOnly,
+    ownerName,
+    noPartner,
     hasData: analytics.recordedPeriodsCount > 0 || recentSymptomDocs.length > 0,
     overview: {
       currentCycleDay: analytics.currentCycleDay,
@@ -898,7 +1012,8 @@ export async function getDashboard(userId) {
 }
 
 export async function getCalendar(userId, { month, year }) {
-  const uid = toObjectId(userId);
+  const { targetUserId, isReadOnly, ownerName, noPartner } = await resolveCycleViewContext(userId);
+  const uid = targetUserId;
   const todayYmd = getTodayYmd();
 
   const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
@@ -1035,6 +1150,9 @@ export async function getCalendar(userId, { month, year }) {
     month,
     year,
     today: todayYmd,
+    isReadOnly,
+    ownerName,
+    noPartner,
     hasSufficientPredictionData: analytics.hasSufficientPredictionData,
     isBaselineEstimate,
     days,
@@ -1043,7 +1161,8 @@ export async function getCalendar(userId, { month, year }) {
 }
 
 export async function getInsights(userId) {
-  const uid = toObjectId(userId);
+  const { targetUserId, isReadOnly, ownerName, noPartner } = await resolveCycleViewContext(userId);
+  const uid = targetUserId;
   const todayYmd = getTodayYmd();
 
   const [periodDocs, symptomDocs] = await Promise.all([

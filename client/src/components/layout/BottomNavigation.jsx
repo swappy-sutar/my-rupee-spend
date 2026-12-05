@@ -1,5 +1,6 @@
 import { HandCoins, Home, Plus, Receipt, User, Users } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useAuthStore } from '../../store/useAuthStore';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', Icon: Home, end: true },
@@ -11,11 +12,12 @@ const NAV_ITEMS = [
 
 export function BottomNavigation({ onQuickAdd }) {
   const { pathname } = useLocation();
+  const userGender = useAuthStore((s) => s.user?.gender);
   const isIntimacy = pathname.startsWith('/intimacy');
   const isIntimacyForm =
     pathname === '/intimacy/new' || /^\/intimacy\/records\/[^/]+\/edit/.test(pathname);
   const isMenstrual = pathname.startsWith('/menstrual-tracker');
-  const isMenstrualForm = pathname === '/menstrual-tracker/log-period';
+  const isMenstrualForm = pathname === '/menstrual-tracker/log-period' || userGender === 'male';
   const isProfile = pathname.startsWith('/profile');
   const isSettings = pathname.startsWith('/settings');
 

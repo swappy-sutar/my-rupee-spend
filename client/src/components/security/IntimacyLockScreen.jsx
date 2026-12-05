@@ -186,7 +186,7 @@ export function IntimacyLockScreen() {
                   className={`h-3.5 w-3.5 rounded-full border-2 transition-all duration-150 ${
                     filled
                       ? 'scale-110 border-pink-400 bg-gradient-to-br from-pink-400 to-rose-600 shadow-[0_0_12px_rgba(244,114,182,0.65)]'
-                      : 'border-pink-500/30 bg-black/20'
+                      : 'border-pink-300 bg-pink-100/60 dark:border-pink-500/30 dark:bg-white/5'
                   }`}
                 />
               );
@@ -194,7 +194,7 @@ export function IntimacyLockScreen() {
           </div>
 
           {error && (
-            <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300">
+            <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-300">
               {error}
             </p>
           )}
@@ -211,7 +211,7 @@ export function IntimacyLockScreen() {
                     onClick={() => handleKeyPress('bio')}
                     aria-label="Unlock with Fingerprint"
                     title="Unlock with Fingerprint"
-                    className="flex h-14 w-14 items-center justify-center rounded-full border border-pink-500/40 bg-pink-500/15 text-pink-300 shadow-sm transition hover:bg-pink-500/25 active:scale-90 disabled:opacity-50"
+                    className="flex h-14 w-14 items-center justify-center rounded-full border border-pink-400/50 bg-pink-100/80 text-pink-600 shadow-sm transition hover:bg-pink-200/80 active:scale-90 disabled:opacity-50 dark:border-pink-500/40 dark:bg-pink-500/15 dark:text-pink-300 dark:hover:bg-pink-500/25"
                   >
                     <Fingerprint className="h-6 w-6" />
                   </button>
@@ -224,7 +224,7 @@ export function IntimacyLockScreen() {
                     type="button"
                     onClick={() => handleKeyPress('del')}
                     aria-label="Delete digit"
-                    className="flex h-14 w-14 items-center justify-center rounded-full border border-pink-500/20 bg-black/20 text-pink-200/75 transition hover:bg-pink-500/15 hover:text-white active:scale-90"
+                    className="flex h-14 w-14 items-center justify-center rounded-full border border-pink-300/50 bg-pink-50/70 text-pink-700 transition hover:bg-pink-100 hover:text-pink-950 active:scale-90 dark:border-pink-500/20 dark:bg-white/5 dark:text-pink-200/80 dark:hover:bg-pink-500/15 dark:hover:text-white"
                   >
                     <Delete className="h-5 w-5" />
                   </button>
@@ -235,7 +235,7 @@ export function IntimacyLockScreen() {
                   key={key}
                   type="button"
                   onClick={() => handleKeyPress(key)}
-                  className="flex h-14 w-14 items-center justify-center rounded-full border border-pink-500/25 bg-black/25 text-lg font-semibold text-white shadow-sm transition hover:border-pink-400/50 hover:bg-pink-500/15 active:scale-90"
+                  className="flex h-14 w-14 items-center justify-center rounded-full border border-pink-300/60 bg-pink-50/90 text-lg font-semibold text-pink-950 shadow-sm transition hover:border-pink-400 hover:bg-pink-100 active:scale-90 dark:border-pink-500/25 dark:bg-white/5 dark:text-white dark:hover:border-pink-400/50 dark:hover:bg-pink-500/20"
                 >
                   {key}
                 </button>

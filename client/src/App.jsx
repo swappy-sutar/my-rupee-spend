@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AppLockScreen } from './components/security/AppLockScreen';
+import { GenderPromptModal } from './components/security/GenderPromptModal';
 import { AppRoutes } from './routes/AppRoutes';
 import { useAppLockStore } from './store/useAppLockStore';
 import { useAuthStore } from './store/useAuthStore';
@@ -97,6 +98,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AppRoutes />
+      <GenderPromptModal />
       {isAuthenticated && isLocked && <AppLockScreen />}
     </BrowserRouter>
   );

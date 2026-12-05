@@ -32,6 +32,7 @@ export function CycleHistory({
   onYearChange,
   onPageChange,
   onRequestDelete,
+  isReadOnly = false,
 }) {
   const [expandedId, setExpandedId] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -104,13 +105,15 @@ export function CycleHistory({
           title="No Cycle Records Found"
           description="No menstrual period logs match your current filters yet. Log a period to build your private cycle timeline."
           action={
-            <Link
-              to="/menstrual-tracker/log-period"
-              className="mc-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Log Period</span>
-            </Link>
+            !isReadOnly ? (
+              <Link
+                to="/menstrual-tracker/log-period"
+                className="mc-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Log Period</span>
+              </Link>
+            ) : null
           }
         />
       ) : (
@@ -124,6 +127,7 @@ export function CycleHistory({
                 setExpandedId((prev) => (prev === record.id ? null : record.id))
               }
               onRequestDelete={onRequestDelete}
+              isReadOnly={isReadOnly}
             />
           ))}
         </div>

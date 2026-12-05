@@ -131,6 +131,8 @@ export const useNotificationStore = create((set, get) => ({
           ? '/intimacy'
           : n.type === 'HABIT_SHARED'
           ? '/personal-habits'
+          : n.type === 'MENSTRUAL_SHARED'
+          ? '/menstrual-tracker'
           : '/partner-money',
     }));
     return [...mappedNotifs, ...reminders].sort(
@@ -152,7 +154,9 @@ export const useNotificationStore = create((set, get) => ({
     ]);
 
     const notifications =
-      notifRes.status === 'fulfilled' ? notifRes.value?.notifications || [] : get().notifications;
+      notifRes.status === 'fulfilled'
+        ? notifRes.value?.items || notifRes.value?.notifications || []
+        : get().notifications;
     const outstanding = outRes.status === 'fulfilled' ? outRes.value : null;
     const menstrualDash = mcRes.status === 'fulfilled' ? mcRes.value?.data || mcRes.value : null;
     const budgets = budgetRes.status === 'fulfilled' ? budgetRes.value?.data || budgetRes.value : [];

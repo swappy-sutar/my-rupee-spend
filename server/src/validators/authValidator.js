@@ -30,6 +30,7 @@ export const registerSchema = {
       name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
       email: z.string().trim().toLowerCase().email('Valid email is required'),
       password: passwordSchema,
+      gender: z.enum(['female', 'male']).optional(),
       timezone: timezoneSchema.optional(),
     })
     .strict(),
@@ -58,11 +59,15 @@ export const updateProfileSchema = {
         .nullable()
         .optional(),
       timezone: timezoneSchema.optional(),
+      gender: z.enum(['female', 'male']).optional(),
     })
     .strict()
     .refine(
       (data) =>
-        data.name !== undefined || data.avatarUrl !== undefined || data.timezone !== undefined,
+        data.name !== undefined ||
+        data.avatarUrl !== undefined ||
+        data.timezone !== undefined ||
+        data.gender !== undefined,
       { message: 'At least one profile field must be provided' }
     ),
 };

@@ -29,6 +29,7 @@ export function RegisterPage() {
       email: '',
       password: '',
       confirmPassword: '',
+      gender: 'female',
       timezone: 'Asia/Kolkata',
     },
   });
@@ -40,6 +41,7 @@ export function RegisterPage() {
         name: values.name,
         email: values.email,
         password: values.password,
+        gender: values.gender,
         timezone: values.timezone,
       });
       navigate('/', { replace: true });
@@ -145,6 +147,38 @@ export function RegisterPage() {
             />
             {errors.confirmPassword && (
               <p className="mt-1 text-xs text-rose-500">{errors.confirmPassword.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-sw-muted">Gender</label>
+            <Controller
+              control={control}
+              name="gender"
+              render={({ field }) => (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { value: 'female', label: 'Female' },
+                    { value: 'male', label: 'Male' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => field.onChange(opt.value)}
+                      className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                        field.value === opt.value
+                          ? 'border-sw-primary bg-sw-primary/15 text-sw-primary'
+                          : 'border-sw-border bg-sw-surface text-sw-muted hover:text-sw-text'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            {errors.gender && (
+              <p className="mt-1 text-xs text-rose-500">{errors.gender.message}</p>
             )}
           </div>
 

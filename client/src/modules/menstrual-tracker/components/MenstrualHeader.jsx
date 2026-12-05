@@ -1,5 +1,6 @@
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../../store/useAuthStore';
 import { MENSTRUAL_NAV_ITEMS } from '../constants/menstrualConstants';
 
 export function MenstrualHeader({
@@ -8,6 +9,18 @@ export function MenstrualHeader({
   showLogButton = true,
 }) {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const isReadOnly = user?.gender === 'male';
+  const effectiveSubtitle = isReadOnly
+    ? "Partner's cycle insights & calendar (Read-only)"
+    : subtitle;
+  const visibleNavItems = isReadOnly
+    ? MENSTRUAL_NAV_ITEMS.filter(
+        (item) =>
+          item.to !== '/menstrual-tracker/log-period' &&
+          item.to !== '/menstrual-tracker/symptoms'
+      )
+    : MENSTRUAL_NAV_ITEMS;
 
   return (
     <div className="space-y-3">
@@ -45,12 +58,12 @@ export function MenstrualHeader({
               {title}
             </h1>
             <p className="mt-0.5 hidden text-sm lg:block" style={{ color: 'var(--mc-muted)' }}>
-              {subtitle}
+              {effectiveSubtitle}
             </p>
           </div>
         </div>
 
-        {showLogButton && (
+        {showLogButton && !isReadOnly && (
           <Link
             to="/menstrual-tracker/log-period"
             className="mc-cta hidden shrink-0 items-center gap-1.5 px-4 py-2 text-sm font-semibold lg:inline-flex"
@@ -69,7 +82,7 @@ export function MenstrualHeader({
           border: '1px solid var(--mc-border)',
         }}
       >
-        {MENSTRUAL_NAV_ITEMS.map((item) => (
+        {visibleNavItems.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

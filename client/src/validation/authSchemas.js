@@ -19,6 +19,7 @@ export const registerSchema = z
     email: z.string().trim().toLowerCase().email('Enter a valid email address'),
     password: strongPassword,
     confirmPassword: z.string().min(1, 'Please confirm your password'),
+    gender: z.enum(['female', 'male'], { required_error: 'Please select your gender' }),
     timezone: z.string().trim().min(1).default('Asia/Kolkata'),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -28,6 +29,7 @@ export const registerSchema = z
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
+  gender: z.enum(['female', 'male']).optional(),
   timezone: z.string().trim().min(1, 'Timezone is required').max(64),
 });
 

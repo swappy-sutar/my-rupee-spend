@@ -26,6 +26,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    gender: {
+      type: String,
+      enum: ['female', 'male'],
+      default: null,
+    },
     defaultCurrency: {
       type: String,
       enum: ['INR'],
