@@ -126,9 +126,9 @@ export const createSharedExpenseSchema = {
       paymentMethod: z.enum(PAYMENT_METHODS).default('upi'),
       expenseDate: dateInputSchema.optional(),
       paidBy: objectIdSchema.optional(),
-      contributions: z.array(contributionInputSchema).optional(),
+      contributions: z.array(contributionInputSchema).max(50).optional(),
       splitType: z.enum(['equal', 'percentage', 'fixed']).default('equal'),
-      splits: z.array(splitInputSchema).optional().default([]),
+      splits: z.array(splitInputSchema).max(50).optional().default([]),
       isRefund: z.boolean().optional().default(false),
     })
     .strict(),
@@ -145,9 +145,9 @@ export const updateSharedExpenseSchema = {
       paymentMethod: z.enum(PAYMENT_METHODS).optional(),
       expenseDate: dateInputSchema.optional(),
       paidBy: objectIdSchema.optional(),
-      contributions: z.array(contributionInputSchema).optional(),
+      contributions: z.array(contributionInputSchema).max(50).optional(),
       splitType: z.enum(['equal', 'percentage', 'fixed']).optional(),
-      splits: z.array(splitInputSchema).optional(),
+      splits: z.array(splitInputSchema).max(50).optional(),
       isRefund: z.boolean().optional(),
     })
     .strict()
