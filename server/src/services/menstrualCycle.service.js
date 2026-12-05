@@ -366,20 +366,36 @@ export function computeCycleAnalytics(periodDocsAsc = [], todayYmd = getTodayYmd
   };
 }
 
+async function findUserSafe(uid) {
+  if (typeof User?.findById !== 'function') return null;
+  const q = User.findById(uid);
+  if (!q) return null;
+  return typeof q.select === 'function' ? q.select('gender name').lean() : q;
+}
+
+async function findActivePartnerConnectionSafe(uid) {
+  if (typeof PartnerConnection?.findOne !== 'function') return null;
+  const q = PartnerConnection.findOne({ userIds: uid, status: 'active' });
+  if (!q) return null;
+  return typeof q.lean === 'function' ? q.lean() : q;
+}
+
 async function notifyPartnerOfPeriod(userId, { action, startYmd, endYmd, flow }) {
   try {
     const uid = toObjectId(userId);
-    const connection = await PartnerConnection.findOne({ userIds: uid, status: 'active' }).lean();
+    const connection = await findActivePartnerConnectionSafe(uid);
     if (!connection) return;
 
     const partnerId = connection.userIds.find((id) => String(id) !== String(userId));
     if (!partnerId) return;
 
-    const actor = await User.findById(uid).select('name').lean();
+    const actor = await findUserSafe(uid);
     const actorName = actor?.name || 'Your partner';
     const rangeText = endYmd ? `${startYmd} to ${endYmd}` : `started ${startYmd}`;
     const flowText = flow ? ` • ${flow} flow` : '';
     const verb = action === 'updated' ? 'updated period details' : 'logged a period';
+
+    if (mongoose.connection.readyState !== 1) return;
 
     const notif = await PartnerNotification.create({
       userId: partnerId,
@@ -412,13 +428,13 @@ async function notifyPartnerOfPeriod(userId, { action, startYmd, endYmd, flow })
 
 async function resolveCycleViewContext(userId) {
   const uid = toObjectId(userId);
-  const currentUser = await User.findById(uid).select('gender name').lean();
+  const currentUser = await findUserSafe(uid);
 
   if (currentUser?.gender === 'male') {
-    const connection = await PartnerConnection.findOne({ userIds: uid, status: 'active' }).lean();
+    const connection = await findActivePartnerConnectionSafe(uid);
     const partnerObjId = connection?.userIds?.find((id) => String(id) !== String(userId));
     if (partnerObjId) {
-      const partner = await User.findById(partnerObjId).select('name gender').lean();
+      const partner = await findUserSafe(partnerObjId);
       return {
         targetUserId: toObjectId(partnerObjId),
         isReadOnly: true,
@@ -444,7 +460,7 @@ async function resolveCycleViewContext(userId) {
 
 async function assertCanWriteCycle(userId) {
   const uid = toObjectId(userId);
-  const currentUser = await User.findById(uid).select('gender').lean();
+  const currentUser = await findUserSafe(uid);
   if (currentUser?.gender === 'male') {
     throw new ForbiddenError('Partner cycle records are read-only');
   }
