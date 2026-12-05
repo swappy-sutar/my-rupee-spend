@@ -19,23 +19,37 @@ export function QuickIncomeModal({ isOpen, onClose }) {
   const [categoryId, setCategoryId] = useState('');
   const [incomeDate, setIncomeDate] = useState(toDateInputValue(null, userTimezone));
   const [paymentMethod, setPaymentMethod] = useState('bank_transfer');
+  const [catError, setCatError] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setError('');
-    setIncomeDate(toDateInputValue(null, userTimezone));
+  const loadIncomeCategories = () => {
+    setCatError('');
     listCategories({ type: 'income' })
       .then((res) => {
         const list = res.data || [];
         setIncomeCategories(list);
-        if (list.length > 0 && !categoryId) {
-          setCategoryId(list[0].id);
+        if (list.length > 0) {
+          setCategoryId((prev) => prev || list[0].id);
         }
       })
-      .catch(() => {});
-  }, [isOpen, userTimezone, categoryId]);
+      .catch((err) => {
+        setCatError(err?.message || 'Unable to load income categories');
+      });
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      setTitle('');
+      setAmountRupees('');
+      setError('');
+      setCatError('');
+      return;
+    }
+    setError('');
+    setIncomeDate(toDateInputValue(null, userTimezone));
+    loadIncomeCategories();
+  }, [isOpen, userTimezone]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -81,6 +95,19 @@ export function QuickIncomeModal({ isOpen, onClose }) {
         </div>
       )}
 
+      {catError && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+          <span>{catError}</span>
+          <button
+            type="button"
+            onClick={loadIncomeCategories}
+            className="shrink-0 font-semibold underline hover:opacity-80"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
           <label htmlFor="inc-title" className="mb-1 block text-sm font-medium text-sw-text">
@@ -89,6 +116,7 @@ export function QuickIncomeModal({ isOpen, onClose }) {
           <input
             id="inc-title"
             type="text"
+            maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., Monthly Salary"

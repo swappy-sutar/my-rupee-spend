@@ -172,3 +172,48 @@ export function saveUserAppLockConfig(userId, config, scope = 'app') {
     // Ignore storage quota errors
   }
 }
+
+const ATTEMPTS_PREFIX = 'myspend_lock_attempts_v1_';
+const MAX_FREE_ATTEMPTS = 5;
+const BASE_COOLDOWN_MS = 30 * 1000;
+
+export function getPinCooldownRemainingMs(userId, scope = 'app') {
+  if (!userId) return 0;
+  try {
+    const raw = localStorage.getItem(`${ATTEMPTS_PREFIX}${scope}_${userId}`);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    const lockedUntil = Number(parsed?.lockedUntil || 0);
+    return Math.max(0, lockedUntil - Date.now());
+  } catch {
+    return 0;
+  }
+}
+
+export function recordPinFailure(userId, scope = 'app') {
+  if (!userId) return 0;
+  const key = `${ATTEMPTS_PREFIX}${scope}_${userId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const prev = raw ? JSON.parse(raw) : {};
+    const attempts = Number(prev?.attempts || 0) + 1;
+    let lockedUntil = 0;
+    if (attempts >= MAX_FREE_ATTEMPTS) {
+      const multiplier = Math.min(4, attempts - MAX_FREE_ATTEMPTS + 1);
+      lockedUntil = Date.now() + BASE_COOLDOWN_MS * multiplier;
+    }
+    localStorage.setItem(key, JSON.stringify({ attempts, lockedUntil }));
+    return lockedUntil ? Math.max(0, lockedUntil - Date.now()) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function clearPinFailures(userId, scope = 'app') {
+  if (!userId) return;
+  try {
+    localStorage.removeItem(`${ATTEMPTS_PREFIX}${scope}_${userId}`);
+  } catch {
+    // Ignore storage errors
+  }
+}

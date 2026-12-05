@@ -2,14 +2,31 @@ import { z } from 'zod';
 
 const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/;
 
+function isValidCalendarDate(ymd) {
+  if (!dateOnlyRegex.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+const calendarDateSchema = z
+  .string()
+  .trim()
+  .regex(dateOnlyRegex, 'Date must be YYYY-MM-DD')
+  .refine(isValidCalendarDate, 'Invalid calendar date');
+
 export const dashboardQuerySchema = {
   query: z
     .object({
       period: z
         .enum(['today', 'this_week', 'this_month', 'last_month', 'this_year', 'custom'])
         .default('this_month'),
-      startDate: z.string().trim().regex(dateOnlyRegex, 'startDate must be YYYY-MM-DD').optional(),
-      endDate: z.string().trim().regex(dateOnlyRegex, 'endDate must be YYYY-MM-DD').optional(),
+      startDate: calendarDateSchema.optional(),
+      endDate: calendarDateSchema.optional(),
     })
     .strict()
     .refine(

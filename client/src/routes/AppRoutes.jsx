@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { IntimacyLockScreen } from '../components/security/IntimacyLockScreen';
 import { MainLayout } from '../layouts/MainLayout';
 import { useAuthStore } from '../store/useAuthStore';
@@ -130,6 +130,14 @@ function PageFallback() {
   );
 }
 
+function IntimacyVaultGate({ children }) {
+  const isIntimacyLocked = useIntimacyLockStore((s) => s.isLocked);
+  if (isIntimacyLocked) {
+    return <IntimacyLockScreen />;
+  }
+  return children || <Outlet />;
+}
+
 function HomeGate() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isInitializing = useAuthStore((state) => state.isInitializing);
@@ -182,8 +190,6 @@ export function AppRoutes() {
   const wasInIntimacyRef = useRef(false);
   const currentIsModal = isModalRoute(location.pathname);
   const isIntimacyRoute = location.pathname.startsWith('/intimacy');
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const isIntimacyLocked = useIntimacyLockStore((s) => s.isLocked);
   const lockIntimacyNow = useIntimacyLockStore((s) => s.lockNow);
 
   useEffect(() => {
@@ -236,14 +242,16 @@ export function AppRoutes() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/intimacy" element={<IntimacyDashboardPage />} />
-            <Route path="/intimacy/new" element={<IntimacyAddRecordPage />} />
-            <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
-            <Route path="/intimacy/records/:id" element={<IntimacyRecordDetailsPage />} />
-            <Route path="/intimacy/history" element={<IntimacyHistoryPage />} />
-            <Route path="/intimacy/calendar" element={<Navigate to="/intimacy" replace />} />
-            <Route path="/intimacy/statistics" element={<IntimacyStatisticsPage />} />
-            <Route path="/intimacy/privacy" element={<Navigate to="/settings" replace />} />
+            <Route element={<IntimacyVaultGate />}>
+              <Route path="/intimacy" element={<IntimacyDashboardPage />} />
+              <Route path="/intimacy/new" element={<IntimacyAddRecordPage />} />
+              <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
+              <Route path="/intimacy/records/:id" element={<IntimacyRecordDetailsPage />} />
+              <Route path="/intimacy/history" element={<IntimacyHistoryPage />} />
+              <Route path="/intimacy/calendar" element={<Navigate to="/intimacy" replace />} />
+              <Route path="/intimacy/statistics" element={<IntimacyStatisticsPage />} />
+              <Route path="/intimacy/privacy" element={<Navigate to="/settings" replace />} />
+            </Route>
             <Route path="/menstrual-tracker" element={<MenstrualDashboardPage />} />
             <Route path="/menstrual-tracker/calendar" element={<MenstrualCalendarPage />} />
             <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />
@@ -264,13 +272,14 @@ export function AppRoutes() {
       {currentIsModal && (
         <Routes>
           <Route element={<ProtectedRoute />}>
-            <Route path="/intimacy/new" element={<IntimacyAddRecordPage />} />
-            <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
+            <Route element={<IntimacyVaultGate />}>
+              <Route path="/intimacy/new" element={<IntimacyAddRecordPage />} />
+              <Route path="/intimacy/records/:id/edit" element={<IntimacyAddRecordPage />} />
+            </Route>
             <Route path="/menstrual-tracker/log-period" element={<MenstrualLogPeriodPage />} />
           </Route>
         </Routes>
       )}
-      {isAuthenticated && isIntimacyRoute && isIntimacyLocked && <IntimacyLockScreen />}
     </Suspense>
   );
 }

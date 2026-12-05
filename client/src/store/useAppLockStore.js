@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 import {
+  clearPinFailures,
   generateSalt,
+  getPinCooldownRemainingMs,
   hashPin,
   loadUserAppLockConfig,
+  recordPinFailure,
   registerBiometricCredential,
   saveUserAppLockConfig,
   verifyBiometricCredential,
@@ -198,10 +201,19 @@ export const useAppLockStore = create((set, get) => ({
       set({ isLocked: false });
       return true;
     }
+    const remainingMs = getPinCooldownRemainingMs(activeUserId, 'app');
+    if (remainingMs > 0) {
+      throw new Error(`Too many failed attempts. Try again in ${Math.ceil(remainingMs / 1000)}s.`);
+    }
     const candidateHash = await hashPin(String(pin || '').trim(), pinSalt);
     if (candidateHash !== pinHash) {
+      const cooldownMs = recordPinFailure(activeUserId, 'app');
+      if (cooldownMs > 0) {
+        throw new Error(`Too many failed attempts. Try again in ${Math.ceil(cooldownMs / 1000)}s.`);
+      }
       return false;
     }
+    clearPinFailures(activeUserId, 'app');
     setSessionUnlocked(activeUserId, true);
     set({ isLocked: false, lastBackgroundAt: null });
     return true;

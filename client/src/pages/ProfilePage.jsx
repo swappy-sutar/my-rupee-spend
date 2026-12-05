@@ -10,7 +10,7 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { BottomSheet } from '../components/ui/BottomSheet';
@@ -37,6 +37,16 @@ export function ProfilePage() {
       timezone: user?.timezone || 'Asia/Kolkata',
     },
   });
+
+  useEffect(() => {
+    if (user) {
+      profileForm.reset({
+        name: user.name || '',
+        gender: user.gender || 'female',
+        timezone: user.timezone || 'Asia/Kolkata',
+      });
+    }
+  }, [user, profileForm]);
 
   const passwordForm = useForm({
     resolver: zodResolver(changePasswordSchema),

@@ -65,6 +65,23 @@ export const useDashboardStore = create((set, get) => ({
         label: payload?.title || 'Add income',
         entityType: 'income',
       });
+      const addedPaise = Number(payload?.amountPaise) || 0;
+      if (addedPaise > 0) {
+        set((state) => {
+          if (!state.dashboard?.metrics) return state;
+          const m = state.dashboard.metrics;
+          return {
+            dashboard: {
+              ...state.dashboard,
+              metrics: {
+                ...m,
+                totalIncomePaise: (m.totalIncomePaise || 0) + addedPaise,
+                netSavingsPaise: (m.netSavingsPaise || 0) + addedPaise,
+              },
+            },
+          };
+        });
+      }
       showInfo('Income saved offline. Will sync when online.');
     }
   },
@@ -82,6 +99,24 @@ export const useDashboardStore = create((set, get) => ({
         label: 'Save monthly budget',
         entityType: 'budget',
       });
+      const limitPaise = Number(payload?.limitPaise) || 0;
+      if (limitPaise > 0) {
+        set((state) => {
+          if (!state.dashboard?.metrics) return state;
+          const m = state.dashboard.metrics;
+          const currentSpend = state.dashboard?.comparison?.currentMonthExpensePaise || 0;
+          return {
+            dashboard: {
+              ...state.dashboard,
+              metrics: {
+                ...m,
+                monthlyBudgetPaise: limitPaise,
+                remainingBudgetPaise: limitPaise - currentSpend,
+              },
+            },
+          };
+        });
+      }
       showInfo('Budget saved offline. Will sync when online.');
     }
   },

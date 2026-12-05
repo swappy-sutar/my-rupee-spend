@@ -62,7 +62,7 @@ export const refresh = asyncHandler(async (req, res) => {
 
 export const logout = asyncHandler(async (req, res) => {
   const rawRefreshToken = req.body?.refreshToken || req.cookies?.[REFRESH_COOKIE_NAME];
-  await logoutUser(rawRefreshToken, req.user?.id || null);
+  await logoutUser(rawRefreshToken);
 
   res.clearCookie(REFRESH_COOKIE_NAME, getClearRefreshCookieOptions());
 

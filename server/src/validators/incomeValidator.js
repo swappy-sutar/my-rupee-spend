@@ -25,6 +25,31 @@ export const createIncomeSchema = {
     .strict(),
 };
 
+export const updateIncomeSchema = {
+  params: z.object({
+    id: objectIdSchema,
+  }),
+  body: z
+    .object({
+      title: z.string().trim().min(1, 'Title is required').max(120).optional(),
+      amountPaise: z.number().int('Amount must be integer paise').min(1).max(100_000_000_00).optional(),
+      categoryId: objectIdSchema.optional(),
+      incomeDate: dateInputSchema.optional(),
+      paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+      notes: z.string().trim().max(500).optional(),
+    })
+    .strict()
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'At least one field must be provided for update',
+    }),
+};
+
+export const incomeIdParamSchema = {
+  params: z.object({
+    id: objectIdSchema,
+  }),
+};
+
 export const upsertMonthlyBudgetSchema = {
   body: z
     .object({

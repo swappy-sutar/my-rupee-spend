@@ -4,6 +4,7 @@ import { formatPaiseToINR } from '../../utils/formatCurrency';
 export function BudgetCard({
   limitPaise = 0,
   spentPaise = 0,
+  periodNote = '',
   onConfigure,
 }) {
   const remainingPaise = limitPaise - spentPaise;
@@ -19,7 +20,14 @@ export function BudgetCard({
             <Target className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-sm font-semibold text-sw-text">Monthly Budget</h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-sw-text">Monthly Budget</h3>
+              {periodNote && (
+                <span className="rounded-full bg-sw-accentSubtle px-2 py-0.5 text-[10px] font-medium text-sw-primary">
+                  {periodNote}
+                </span>
+              )}
+            </div>
             <p className="text-[11px] text-sw-muted">
               {limitPaise > 0
                 ? `${formatPaiseToINR(spentPaise)} spent of ${formatPaiseToINR(limitPaise)}`

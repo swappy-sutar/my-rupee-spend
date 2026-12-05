@@ -56,6 +56,14 @@ export function parseDateBoundaryToUtc(dateInput, boundary = 'start', timeZone =
   const day = Number(dateOnlyMatch[3]);
 
   const utcMidnight = Date.UTC(year, month, day, 0, 0, 0, 0);
+  const check = new Date(utcMidnight);
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
   const offsetMinutes = getTimeZoneOffsetMinutes(timeZone, new Date(utcMidnight));
   const offsetMs = offsetMinutes * 60 * 1000;
 

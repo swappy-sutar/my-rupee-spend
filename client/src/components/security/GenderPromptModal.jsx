@@ -1,4 +1,4 @@
-import { Loader2, UserCheck } from 'lucide-react';
+import { Loader2, LogOut, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { showError, showSuccess } from '../../utils/toast';
@@ -7,6 +7,7 @@ export function GenderPromptModal() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const updateProfile = useAuthStore((s) => s.updateProfile);
+  const logoutUser = useAuthStore((s) => s.logoutUser);
 
   const [selected, setSelected] = useState('female');
   const [isSaving, setIsSaving] = useState(false);
@@ -77,6 +78,15 @@ export function GenderPromptModal() {
         >
           {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
           <span>{isSaving ? 'Saving...' : 'Continue'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={logoutUser}
+          className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-medium text-sw-muted transition hover:text-rose-400"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>Sign out</span>
         </button>
       </div>
     </div>

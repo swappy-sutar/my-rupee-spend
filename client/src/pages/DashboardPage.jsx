@@ -72,7 +72,7 @@ export function DashboardPage() {
   const user = useAuthStore((state) => state.user);
   const userTimezone = user?.timezone || 'Asia/Kolkata';
 
-  const { dashboard, isLoading, error, setPeriod, setCustomRange, fetchDashboard } =
+  const { dashboard, period, isLoading, error, setPeriod, setCustomRange, fetchDashboard } =
     useDashboardStore();
   const { expenses, fetchExpenses, fetchCategories } = useExpenseStore();
   const {
@@ -143,11 +143,27 @@ export function DashboardPage() {
     setSelectedMonth(d.getMonth() + 1);
   };
 
-  const selectedMonthLabel = `${MONTH_OPTIONS[selectedMonth - 1]?.label || ''} ${selectedYear}`;
+  const handleSelectThisYear = async () => {
+    setPeriod('this_year');
+    const yearStart = `${currentPeriod.year}-01-01`;
+    const yearEnd = `${currentPeriod.year}-12-31`;
+    await Promise.all([
+      fetchDashboard(),
+      listExpenses({ startDate: yearStart, endDate: yearEnd, limit: 5, page: 1 })
+        .then((res) => setMonthTransactions(res.data || []))
+        .catch(() => setMonthTransactions([])),
+    ]);
+  };
+
+  const selectedMonthLabel =
+    period === 'this_year'
+      ? `${currentPeriod.year}`
+      : `${MONTH_OPTIONS[selectedMonth - 1]?.label || ''} ${selectedYear}`;
   const metrics = dashboard?.metrics;
   const comparison = dashboard?.comparison;
   const charts = dashboard?.charts;
-  const recentTransactions = isCurrentMonth ? expenses.slice(0, 5) : monthTransactions || [];
+  const recentTransactions =
+    isCurrentMonth && period !== 'this_year' ? expenses.slice(0, 5) : monthTransactions || [];
   const recentPartnerTransfers = partnerTransfers.slice(0, 3);
   const topCategories = (charts?.categoryBreakdown || []).slice(0, 6);
 
@@ -222,58 +238,88 @@ export function DashboardPage() {
 
       {/* Month & Year Record Selector */}
       {showPeriodPicker && (
-        <div className="sw-card flex flex-wrap items-center justify-between gap-2 p-2.5 sm:px-3.5">
-          <span className="hidden text-xs font-medium text-sw-muted sm:inline">Records for</span>
+        <div className="sw-card space-y-2.5 p-2.5 sm:px-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="hidden text-xs font-medium text-sw-muted sm:inline">Records for</span>
 
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-initial">
-            <button
-              type="button"
-              onClick={() => handleStepMonth(-1)}
-              aria-label="Previous month"
-              className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-sw-border bg-sw-bg text-sw-muted transition hover:border-sw-primary/50 hover:text-sw-text"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-
-            <Select
-              ariaLabel="Select month"
-              value={selectedMonth}
-              onChange={(val) => setSelectedMonth(Number(val))}
-              options={MONTH_OPTIONS}
-              className="min-w-0 flex-1 sm:w-36 sm:flex-initial"
-              buttonClassName="h-9 px-2.5 py-0 text-xs"
-            />
-
-            <Select
-              ariaLabel="Select year"
-              value={selectedYear}
-              onChange={(val) => setSelectedYear(Number(val))}
-              options={yearOptions}
-              className="w-[5.25rem] shrink-0 sm:w-24"
-              buttonClassName="h-9 px-2.5 py-0 text-xs tabular-nums"
-            />
-
-            <button
-              type="button"
-              onClick={() => handleStepMonth(1)}
-              aria-label="Next month"
-              className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-sw-border bg-sw-bg text-sw-muted transition hover:border-sw-primary/50 hover:text-sw-text"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-
-            {!isCurrentMonth && (
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:flex-initial">
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedYear(currentPeriod.year);
-                  setSelectedMonth(currentPeriod.month);
-                }}
-                className="h-9 shrink-0 rounded-xl bg-sw-accentSubtle px-2.5 text-[11px] font-semibold text-sw-primary transition hover:opacity-90"
+                onClick={() => handleStepMonth(-1)}
+                aria-label="Previous month"
+                className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-sw-border bg-sw-bg text-sw-muted transition hover:border-sw-primary/50 hover:text-sw-text"
               >
-                Current
+                <ChevronLeft className="h-4 w-4" />
               </button>
-            )}
+
+              <Select
+                ariaLabel="Select month"
+                value={selectedMonth}
+                onChange={(val) => setSelectedMonth(Number(val))}
+                options={MONTH_OPTIONS}
+                className="min-w-0 flex-1 sm:w-36 sm:flex-initial"
+                buttonClassName="h-9 px-2.5 py-0 text-xs"
+              />
+
+              <Select
+                ariaLabel="Select year"
+                value={selectedYear}
+                onChange={(val) => setSelectedYear(Number(val))}
+                options={yearOptions}
+                className="w-[5.25rem] shrink-0 sm:w-24"
+                buttonClassName="h-9 px-2.5 py-0 text-xs tabular-nums"
+              />
+
+              <button
+                type="button"
+                onClick={() => handleStepMonth(1)}
+                aria-label="Next month"
+                className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-sw-border bg-sw-bg text-sw-muted transition hover:border-sw-primary/50 hover:text-sw-text"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (isCurrentMonth && period === 'this_month') return;
+                setSelectedYear(currentPeriod.year);
+                setSelectedMonth(currentPeriod.month);
+                if (isCurrentMonth) loadSelectedPeriod(currentPeriod.year, currentPeriod.month);
+              }}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                isCurrentMonth && period === 'this_month'
+                  ? 'bg-sw-primary text-white'
+                  : 'bg-sw-accentSubtle text-sw-primary hover:opacity-90'
+              }`}
+            >
+              This Month
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const d = new Date(currentPeriod.year, currentPeriod.month - 2, 1);
+                setSelectedYear(d.getFullYear());
+                setSelectedMonth(d.getMonth() + 1);
+              }}
+              className="rounded-lg bg-sw-accentSubtle px-2.5 py-1 text-[11px] font-semibold text-sw-primary transition hover:opacity-90"
+            >
+              Last Month
+            </button>
+            <button
+              type="button"
+              onClick={handleSelectThisYear}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                period === 'this_year'
+                  ? 'bg-sw-primary text-white'
+                  : 'bg-sw-accentSubtle text-sw-primary hover:opacity-90'
+              }`}
+            >
+              This Year ({currentPeriod.year})
+            </button>
           </div>
         </div>
       )}
@@ -301,15 +347,27 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 gap-3">
         <SummaryCard
           type="income"
-          label="Monthly Income"
+          label={period === 'this_year' ? 'Yearly Income' : 'Monthly Income'}
           amountPaise={metrics?.totalIncomePaise || 0}
-          subtitle={isCurrentMonth ? 'This month inflow' : `${selectedMonthLabel} inflow`}
+          subtitle={
+            period === 'this_year'
+              ? `${currentPeriod.year} inflow`
+              : isCurrentMonth
+              ? 'This month inflow'
+              : `${selectedMonthLabel} inflow`
+          }
         />
         <SummaryCard
           type="expense"
-          label="Monthly Expenses"
+          label={period === 'this_year' ? 'Yearly Expenses' : 'Monthly Expenses'}
           amountPaise={metrics?.totalExpensePaise || 0}
-          subtitle={isCurrentMonth ? 'This month outflow' : `${selectedMonthLabel} outflow`}
+          subtitle={
+            period === 'this_year'
+              ? `${currentPeriod.year} outflow`
+              : isCurrentMonth
+              ? 'This month outflow'
+              : `${selectedMonthLabel} outflow`
+          }
         />
       </div>
 
@@ -318,6 +376,7 @@ export function DashboardPage() {
         <BudgetCard
           limitPaise={metrics?.monthlyBudgetPaise || 0}
           spentPaise={comparison?.currentMonthExpensePaise || 0}
+          periodNote={!isCurrentMonth || period === 'this_year' ? 'Current month' : ''}
           onConfigure={() => setShowBudgetModal(true)}
         />
 

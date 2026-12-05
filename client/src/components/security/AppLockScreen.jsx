@@ -63,6 +63,10 @@ export function AppLockScreen() {
           setError('Incorrect PIN. Please try again.');
           setPin('');
         }
+      } catch (err) {
+        triggerHaptic([35, 45, 35]);
+        setError(err?.message || 'Incorrect PIN. Please try again.');
+        setPin('');
       } finally {
         setIsVerifying(false);
       }
