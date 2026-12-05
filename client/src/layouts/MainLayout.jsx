@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { ExpenseFormModal } from '../components/expenses/ExpenseFormModal';
 import { BottomNavigation } from '../components/layout/BottomNavigation';
 import { DashboardHeader } from '../components/layout/DashboardHeader';
@@ -9,6 +9,9 @@ import { useDashboardStore } from '../store/useDashboardStore';
 import { useToastStore } from '../store/useToastStore';
 
 export function MainLayout() {
+  const { pathname } = useLocation();
+  const isIntimacy = pathname.startsWith('/intimacy');
+  const isMenstrual = pathname.startsWith('/menstrual-tracker');
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -33,7 +36,15 @@ export function MainLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-sw-bg text-sw-text">
+    <div
+      className={`flex min-h-screen text-sw-text ${
+        isIntimacy
+          ? 'intimacy-romance-theme rm-shell'
+          : isMenstrual
+          ? 'menstrual-theme mc-shell'
+          : 'bg-sw-bg'
+      }`}
+    >
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={toggleSidebar}

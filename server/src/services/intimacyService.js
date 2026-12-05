@@ -3,8 +3,14 @@ import { IntimacyAuditLog } from '../models/IntimacyAuditLog.js';
 import { IntimacyConsent } from '../models/IntimacyConsent.js';
 import { IntimacyRecord } from '../models/IntimacyRecord.js';
 import { PartnerConnection } from '../models/PartnerConnection.js';
+import { PartnerNotification } from '../models/PartnerNotification.js';
 import { User } from '../models/User.js';
-import { emitIntimacyEvent, INTIMACY_EVENTS } from '../socket/socketServer.js';
+import {
+  emitIntimacyEvent,
+  emitUserEvent,
+  INTIMACY_EVENTS,
+  PARTNER_MONEY_EVENTS,
+} from '../socket/socketServer.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
 import {
   decryptStringArray,
@@ -311,6 +317,28 @@ export async function createRecord(userId, payload) {
       visibility: 'shared',
       actorId: userId,
     });
+
+    if (PartnerNotification.db?.readyState === 1) {
+      try {
+        const actor = await User.findById(userId).select('name').lean();
+        const actorName = actor?.name || 'Your partner';
+        const notif = await PartnerNotification.create({
+          userId: partnerId,
+          actorId: userId,
+          type: 'INTIMACY_SHARED',
+          title: 'New Shared Moment',
+          message: `${actorName} shared a special moment with you.`,
+          amountPaise: 0,
+        });
+        emitUserEvent(partnerId, PARTNER_MONEY_EVENTS.NOTIFICATION, {
+          entityId: notif._id,
+          action: 'NOTIFICATION',
+          data: { notification: notif.toJSON() },
+        });
+      } catch {
+        // Non-fatal: real-time intimacy event was already emitted
+      }
+    }
   }
 
   const plain = doc.toObject();

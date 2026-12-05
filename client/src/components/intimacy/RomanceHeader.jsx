@@ -10,45 +10,64 @@ export function RomanceHeader({
   const navigate = useNavigate();
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-        className="inline-flex items-center gap-1.5 text-xs font-medium transition hover:opacity-80"
+        className="hidden items-center gap-1.5 text-xs font-medium transition hover:opacity-80 lg:inline-flex"
         style={{ color: 'var(--rm-muted)' }}
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>Go Back</span>
       </button>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--rm-text)' }}>
-              {title}
-            </h1>
-            <span
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{
-                backgroundColor: 'rgba(244, 114, 182, 0.12)',
-                color: 'var(--rm-pink)',
-                border: '1px solid rgba(244, 114, 182, 0.25)',
-              }}
-            >
-              <ShieldCheck className="h-3 w-3" />
-              <span>Your Memories, Your Privacy</span>
-              <Lock className="h-2.5 w-2.5" />
-            </span>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            aria-label="Go Back"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition hover:opacity-80 lg:hidden"
+            style={{
+              backgroundColor: 'var(--rm-card)',
+              borderColor: 'var(--rm-border)',
+              color: 'var(--rm-text)',
+            }}
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1
+                className="truncate text-xl font-bold tracking-tight sm:text-2xl"
+                style={{ color: 'var(--rm-text)' }}
+              >
+                {title}
+              </h1>
+              <span
+                className="hidden items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold lg:inline-flex"
+                style={{
+                  backgroundColor: 'rgba(244, 114, 182, 0.12)',
+                  color: 'var(--rm-pink)',
+                  border: '1px solid rgba(244, 114, 182, 0.25)',
+                }}
+              >
+                <ShieldCheck className="h-3 w-3" />
+                <span>Your Memories, Your Privacy</span>
+                <Lock className="h-2.5 w-2.5" />
+              </span>
+            </div>
+            <p className="mt-0.5 hidden text-sm lg:block" style={{ color: 'var(--rm-muted)' }}>
+              {subtitle}
+            </p>
           </div>
-          <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--rm-muted)' }}>
-            {subtitle}
-          </p>
         </div>
 
         {showAddButton && (
           <Link
             to="/intimacy/new"
-            className="rm-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold sm:text-sm"
+            className="rm-cta hidden shrink-0 items-center gap-1.5 px-4 py-2 text-sm font-semibold lg:inline-flex"
           >
             <Plus className="h-4 w-4" />
             <span>Add a Moment</span>

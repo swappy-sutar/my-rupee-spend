@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus, ReceiptText } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, ReceiptText } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ExpenseDetailDrawer } from '../components/expenses/ExpenseDetailDrawer';
@@ -52,28 +52,57 @@ export function ExpensesPage() {
     fetchExpenses();
   }, [filters, fetchExpenses]);
 
-  const groupedExpenses = useMemo(() => {
-    const groups = [];
-    const groupMap = new Map();
+  const monthlyGroupedExpenses = useMemo(() => {
+    const months = [];
+    const monthMap = new Map();
 
     for (const expense of expenses) {
       const ymd = toDateInputValue(expense.expenseDate, userTimezone) || 'unknown';
-      let group = groupMap.get(ymd);
-      if (!group) {
-        group = {
+      const monthKey = ymd !== 'unknown' && ymd.length >= 7 ? ymd.slice(0, 7) : 'unknown';
+
+      let monthGroup = monthMap.get(monthKey);
+      if (!monthGroup) {
+        let monthLabel = 'Other';
+        if (monthKey !== 'unknown') {
+          const [y, m] = monthKey.split('-').map(Number);
+          const d = new Date(Date.UTC(y, (m || 1) - 1, 15));
+          monthLabel = d.toLocaleDateString('en-IN', {
+            timeZone: 'UTC',
+            month: 'long',
+            year: 'numeric',
+          });
+        }
+        monthGroup = {
+          monthKey,
+          monthLabel,
+          monthTotalPaise: 0,
+          monthCount: 0,
+          dayMap: new Map(),
+          days: [],
+        };
+        monthMap.set(monthKey, monthGroup);
+        months.push(monthGroup);
+      }
+
+      monthGroup.monthTotalPaise += expense.amountPaise || 0;
+      monthGroup.monthCount += 1;
+
+      let dayGroup = monthGroup.dayMap.get(ymd);
+      if (!dayGroup) {
+        dayGroup = {
           ymd,
           label: formatDayGroupLabel(ymd, userTimezone),
           totalPaise: 0,
           items: [],
         };
-        groupMap.set(ymd, group);
-        groups.push(group);
+        monthGroup.dayMap.set(ymd, dayGroup);
+        monthGroup.days.push(dayGroup);
       }
-      group.items.push(expense);
-      group.totalPaise += expense.amountPaise || 0;
+      dayGroup.items.push(expense);
+      dayGroup.totalPaise += expense.amountPaise || 0;
     }
 
-    return groups;
+    return months;
   }, [expenses, userTimezone]);
 
   const openAddModal = (quickMode = false) => {
@@ -127,8 +156,28 @@ export function ExpensesPage() {
         />
       ) : (
         <>
-          <div className="space-y-5">
-            {groupedExpenses.map((group) => (
+          <div className="space-y-6">
+            {monthlyGroupedExpenses.map((monthGroup) => (
+              <div key={monthGroup.monthKey} className="space-y-4">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-purple-500/25 bg-gradient-to-r from-purple-500/10 via-sw-surface to-sw-surface px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sw-primary/15 text-sw-primary">
+                      <Calendar className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm font-bold text-sw-text">{monthGroup.monthLabel}</h2>
+                      <p className="text-[11px] text-sw-muted">
+                        {monthGroup.monthCount} transaction{monthGroup.monthCount === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-xl bg-sw-bg/70 px-3 py-1 text-sm font-bold text-sw-primary tabular-nums">
+                    -{formatPaiseToINR(monthGroup.monthTotalPaise)}
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  {monthGroup.days.map((group) => (
               <section key={group.ymd} className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                   <h3 className="text-sm font-medium text-sw-muted">{group.label}</h3>
@@ -177,6 +226,9 @@ export function ExpensesPage() {
                   })}
                 </div>
               </section>
+            ))}
+                </div>
+              </div>
             ))}
           </div>
 

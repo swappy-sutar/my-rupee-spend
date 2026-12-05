@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmationDialog } from '../../../components/ui/ConfirmationDialog';
 import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton';
-import { useToastStore } from '../../../store/useToastStore';
+import { getSafeToastError, showError, showSuccess } from '../../../utils/toast';
 import { CycleHistory } from '../components/CycleHistory';
 import { MenstrualHeader } from '../components/MenstrualHeader';
 import { PrivacyNotice } from '../components/PrivacyNotice';
@@ -11,7 +11,6 @@ import { formatYmdDisplay } from '../utils/cycleUtils';
 export function MenstrualHistoryPage() {
   const { periods, periodsMeta, isLoadingPeriods, fetchPeriods, deletePeriod } =
     useMenstrualStore();
-  const addToast = useToastStore((s) => s.addToast);
 
   const [search, setSearch] = useState('');
   const [month, setMonth] = useState('');
@@ -37,11 +36,11 @@ export function MenstrualHistoryPage() {
     setIsDeleting(true);
     try {
       await deletePeriod(targetDelete.id);
-      addToast({ type: 'success', message: 'Period record deleted.' });
+      showSuccess('Period deleted successfully.');
       setTargetDelete(null);
       loadHistory();
     } catch (err) {
-      addToast({ type: 'error', message: err?.message || 'Unable to delete period record.' });
+      showError(getSafeToastError(err, 'Unable to delete period record.'));
     } finally {
       setIsDeleting(false);
     }

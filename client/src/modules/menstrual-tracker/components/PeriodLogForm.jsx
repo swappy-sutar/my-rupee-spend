@@ -1,6 +1,7 @@
 import { AlertTriangle, Calendar, CheckCircle2, Edit3, Loader2, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { showError, showWarning } from '../../../utils/toast';
 import { formatYmdDisplay, getTodayIstYmd } from '../utils/cycleUtils';
 import { FlowSelector } from './FlowSelector';
 
@@ -82,21 +83,29 @@ export function PeriodLogForm({
     setValidationError('');
 
     if (!startDate) {
-      setValidationError('Period start date is required.');
+      const msg = 'Period start date is required.';
+      setValidationError(msg);
+      showError(msg);
       return null;
     }
     if (startDate > todayYmd) {
-      setValidationError('Period start date cannot be in the future.');
+      const msg = 'Period start date cannot be in the future.';
+      setValidationError(msg);
+      showError(msg);
       return null;
     }
 
     if (effectiveEnd) {
       if (effectiveEnd < startDate) {
-        setValidationError('Period end date cannot be earlier than start date.');
+        const msg = 'Period end date cannot be earlier than start date.';
+        setValidationError(msg);
+        showError(msg);
         return null;
       }
       if (effectiveEnd > todayYmd) {
-        setValidationError('Period end date cannot be in the future.');
+        const msg = 'Period end date cannot be in the future.';
+        setValidationError(msg);
+        showError(msg);
         return null;
       }
     }
@@ -113,14 +122,20 @@ export function PeriodLogForm({
     e.preventDefault();
     const payload = buildValidatedPayload();
     if (!payload) return;
-    if (clientConflict) return;
+    if (clientConflict) {
+      showWarning('Selected dates overlap an existing period record.');
+      return;
+    }
     onSubmit(payload, { addAnother: false });
   };
 
   const handleSaveAndAddAnother = () => {
     const payload = buildValidatedPayload();
     if (!payload) return;
-    if (clientConflict) return;
+    if (clientConflict) {
+      showWarning('Selected dates overlap an existing period record.');
+      return;
+    }
     onSubmit(payload, {
       addAnother: true,
       resetForm: () => {

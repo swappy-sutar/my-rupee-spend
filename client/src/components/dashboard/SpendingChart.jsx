@@ -60,13 +60,25 @@ export function SpendingChart({
                 tickFormatter={(v) => `₹${v}`}
               />
               <Tooltip
-                cursor={{ fill: isDark ? 'rgba(139,92,246,0.12)' : 'rgba(109,40,217,0.08)' }}
+                cursor={{
+                  fill: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(109, 40, 217, 0.05)',
+                  radius: 8,
+                }}
                 contentStyle={{
                   backgroundColor: isDark ? '#2B2338' : '#FFFFFF',
                   borderColor: isDark ? '#382D46' : '#EDE7F5',
                   borderRadius: '12px',
                   color: isDark ? '#F9F7FC' : '#211A2B',
                   fontSize: '12px',
+                }}
+                labelStyle={{
+                  color: isDark ? '#B5AABD' : '#777083',
+                  fontSize: '11px',
+                  marginBottom: '2px',
+                }}
+                itemStyle={{
+                  color: isDark ? '#F9F7FC' : '#211A2B',
+                  fontWeight: 600,
                 }}
                 formatter={(_v, _n, item) => [
                   formatPaiseToINR(item.payload.amountPaise),

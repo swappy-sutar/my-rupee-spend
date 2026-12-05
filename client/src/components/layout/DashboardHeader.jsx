@@ -1,26 +1,17 @@
-import { Cloud, CloudOff, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Cloud, CloudOff, PanelLeftClose, PanelLeftOpen, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useOfflineSyncStore } from '../../store/useOfflineSyncStore';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { NotificationBell } from './NotificationBell';
 
 export function DashboardHeader({ isSidebarCollapsed = false, onToggleSidebar }) {
   const userTimezone = useAuthStore((state) => state.user?.timezone || 'Asia/Kolkata');
-  const [isOnline, setIsOnline] = useState(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
-
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, []);
+  const isOnline = useOfflineSyncStore((state) => state.isOnline);
+  const isSyncing = useOfflineSyncStore((state) => state.isSyncing);
+  const pendingCount = useOfflineSyncStore((state) => state.pendingCount);
+  const syncOutbox = useOfflineSyncStore((state) => state.syncOutbox);
 
   const currentMonthYear = new Intl.DateTimeFormat('en-IN', {
     timeZone: userTimezone,
@@ -62,16 +53,33 @@ export function DashboardHeader({ isSidebarCollapsed = false, onToggleSidebar })
         </div>
 
         <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-              isOnline
-                ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                : 'border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-            }`}
-          >
-            {isOnline ? <Cloud className="h-3 w-3" /> : <CloudOff className="h-3 w-3" />}
-            <span>{isOnline ? 'Synced' : 'Offline'}</span>
-          </span>
+          {isSyncing ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-500 dark:text-violet-300">
+              <RefreshCw className="h-3 w-3 animate-spin" />
+              <span>Syncing...</span>
+            </span>
+          ) : !isOnline ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              <CloudOff className="h-3 w-3" />
+              <span>{pendingCount > 0 ? `Offline (${pendingCount})` : 'Offline'}</span>
+            </span>
+          ) : pendingCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => syncOutbox()}
+              title="Sync pending offline changes now"
+              className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-medium text-violet-600 transition hover:bg-violet-500/20 dark:text-violet-300"
+            >
+              <RefreshCw className="h-3 w-3" />
+              <span>Sync ({pendingCount})</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <Cloud className="h-3 w-3" />
+              <span>Synced</span>
+            </span>
+          )}
+          <NotificationBell />
           <ThemeToggle />
         </div>
       </div>

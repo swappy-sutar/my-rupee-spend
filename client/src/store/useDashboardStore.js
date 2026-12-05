@@ -2,6 +2,13 @@ import { create } from 'zustand';
 import * as analyticsService from '../services/analyticsService';
 import * as budgetService from '../services/budgetService';
 import * as incomeService from '../services/incomeService';
+import { showInfo } from '../utils/toast';
+import { useOfflineSyncStore } from './useOfflineSyncStore';
+
+function isOfflineOrNetworkError(err) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  return err?.code === 'NETWORK_ERROR';
+}
 
 export const useDashboardStore = create((set, get) => ({
   period: 'this_month',
@@ -46,12 +53,36 @@ export const useDashboardStore = create((set, get) => ({
   },
 
   addIncome: async (payload) => {
-    await incomeService.createIncome(payload);
-    await get().fetchDashboard();
+    try {
+      await incomeService.createIncome(payload);
+      await get().fetchDashboard();
+    } catch (err) {
+      if (!isOfflineOrNetworkError(err)) throw err;
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'POST',
+        url: '/incomes',
+        payload,
+        label: payload?.title || 'Add income',
+        entityType: 'income',
+      });
+      showInfo('Income saved offline. Will sync when online.');
+    }
   },
 
   saveMonthlyBudget: async (payload) => {
-    await budgetService.upsertMonthlyBudget(payload);
-    await get().fetchDashboard();
+    try {
+      await budgetService.upsertMonthlyBudget(payload);
+      await get().fetchDashboard();
+    } catch (err) {
+      if (!isOfflineOrNetworkError(err)) throw err;
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'PUT',
+        url: '/budgets/monthly',
+        payload,
+        label: 'Save monthly budget',
+        entityType: 'budget',
+      });
+      showInfo('Budget saved offline. Will sync when online.');
+    }
   },
 }));

@@ -1,4 +1,4 @@
-import { Calendar as CalendarIcon, List, Lock, RotateCcw } from 'lucide-react';
+import { Calendar as CalendarIcon, List, Lock, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { MemoryCard } from '../../components/intimacy/MemoryCard';
 import { RecordTimeline } from '../../components/intimacy/RecordTimeline';
@@ -30,6 +30,7 @@ const MONTH_OPTIONS = [
 
 export function IntimacyHistoryPage() {
   const userTimezone = useAuthStore((s) => s.user?.timezone || 'Asia/Kolkata');
+  const [showFilters, setShowFilters] = useState(false);
   const {
     records,
     calendar,
@@ -102,113 +103,138 @@ export function IntimacyHistoryPage() {
         subtitle="Browse your timeline or revisit special dates"
       />
 
-      {/* View Mode & Filters */}
-      <div className="rm-card space-y-3 p-3.5 sm:p-4">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Search + Filter Toggle */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
           <SearchBar
             value={search}
             onChange={setSearch}
             placeholder="Search moods, location, notes..."
-            className="min-w-[200px] flex-1"
+            className="flex-1"
           />
 
-          <div
-            className="inline-flex rounded-xl border p-1"
-            style={{ borderColor: 'var(--rm-border)' }}
+          <button
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            aria-label="Toggle filters"
+            aria-expanded={showFilters}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition ${
+              showFilters || [month, year, locationType, protectionMethod, visibility].some(Boolean)
+                ? 'border-pink-500/60 bg-pink-500/15 text-pink-300'
+                : 'border-sw-border bg-sw-surface text-sw-muted hover:text-sw-text'
+            }`}
           >
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              style={
-                viewMode === 'list'
-                  ? {
-                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
-                      color: '#ffffff',
-                    }
-                  : { color: 'var(--rm-muted)' }
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
-            >
-              <List className="h-3.5 w-3.5" />
-              <span>List</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('calendar')}
-              style={
-                viewMode === 'calendar'
-                  ? {
-                      background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
-                      color: '#ffffff',
-                    }
-                  : { color: 'var(--rm-muted)' }
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
-            >
-              <CalendarIcon className="h-3.5 w-3.5" />
-              <span>Calendar</span>
-            </button>
-          </div>
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Filters</span>
+            {[month, year, locationType, protectionMethod, visibility].filter(Boolean).length >
+              0 && (
+              <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-bold text-white">
+                {[month, year, locationType, protectionMethod, visibility].filter(Boolean).length}
+              </span>
+            )}
+          </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          <Select
-            ariaLabel="Filter by month"
-            romance
-            value={month}
-            onChange={setMonth}
-            options={MONTH_OPTIONS}
-            buttonClassName="py-1.5 text-xs"
-          />
-          <Select
-            ariaLabel="Filter by year"
-            romance
-            value={year}
-            onChange={setYear}
-            options={yearOptions}
-            buttonClassName="py-1.5 text-xs"
-          />
-          <Select
-            ariaLabel="Filter by location"
-            romance
-            value={locationType}
-            onChange={setLocationType}
-            options={[{ value: '', label: 'All Locations' }, ...LOCATION_OPTIONS]}
-            buttonClassName="py-1.5 text-xs"
-          />
-          <Select
-            ariaLabel="Filter by protection"
-            romance
-            value={protectionMethod}
-            onChange={setProtectionMethod}
-            options={[{ value: '', label: 'All Protection' }, ...PROTECTION_OPTIONS]}
-            buttonClassName="py-1.5 text-xs"
-          />
-          <Select
-            ariaLabel="Filter by visibility"
-            romance
-            value={visibility}
-            onChange={setVisibility}
-            options={[
-              { value: '', label: 'All Visibility' },
-              { value: 'private', label: 'Private Only' },
-              { value: 'shared', label: 'Shared Only' },
-            ]}
-            buttonClassName="py-1.5 text-xs"
-          />
-        </div>
+        {showFilters && (
+          <div className="rm-card space-y-3 p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="inline-flex rounded-xl border p-1"
+                style={{ borderColor: 'var(--rm-border)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  style={
+                    viewMode === 'list'
+                      ? {
+                          background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                          color: '#ffffff',
+                        }
+                      : { color: 'var(--rm-muted)' }
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                >
+                  <List className="h-3.5 w-3.5" />
+                  <span>List</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('calendar')}
+                  style={
+                    viewMode === 'calendar'
+                      ? {
+                          background: 'linear-gradient(135deg, #701D43 0%, #DB2777 100%)',
+                          color: '#ffffff',
+                        }
+                      : { color: 'var(--rm-muted)' }
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                >
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  <span>Calendar</span>
+                </button>
+              </div>
 
-        {(search || month || year || locationType || protectionMethod || visibility) && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-              style={{ color: 'var(--rm-pink)' }}
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset filters</span>
-            </button>
+              {(search || month || year || locationType || protectionMethod || visibility) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                  style={{ color: 'var(--rm-pink)' }}
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset filters</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              <Select
+                ariaLabel="Filter by month"
+                romance
+                value={month}
+                onChange={setMonth}
+                options={MONTH_OPTIONS}
+                buttonClassName="py-1.5 text-xs"
+              />
+              <Select
+                ariaLabel="Filter by year"
+                romance
+                value={year}
+                onChange={setYear}
+                options={yearOptions}
+                buttonClassName="py-1.5 text-xs"
+              />
+              <Select
+                ariaLabel="Filter by location"
+                romance
+                value={locationType}
+                onChange={setLocationType}
+                options={[{ value: '', label: 'All Locations' }, ...LOCATION_OPTIONS]}
+                buttonClassName="py-1.5 text-xs"
+              />
+              <Select
+                ariaLabel="Filter by protection"
+                romance
+                value={protectionMethod}
+                onChange={setProtectionMethod}
+                options={[{ value: '', label: 'All Protection' }, ...PROTECTION_OPTIONS]}
+                buttonClassName="py-1.5 text-xs"
+              />
+              <Select
+                ariaLabel="Filter by visibility"
+                romance
+                value={visibility}
+                onChange={setVisibility}
+                options={[
+                  { value: '', label: 'All Visibility' },
+                  { value: 'private', label: 'Private Only' },
+                  { value: 'shared', label: 'Shared Only' },
+                ]}
+                buttonClassName="py-1.5 text-xs"
+              />
+            </div>
           </div>
         )}
       </div>

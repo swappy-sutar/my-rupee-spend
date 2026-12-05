@@ -440,7 +440,6 @@
     radial-gradient(circle at bottom left, rgba(124, 58, 237, 0.14), transparent 50%),
     var(--rm-bg);
   color: var(--rm-text);
-  animation: rm-enter 0.28s ease-out both;
 }
 
 .intimacy-romance-theme .sw-input {
@@ -523,6 +522,13 @@
     radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.12), transparent 50%),
     var(--mc-bg);
   color: var(--mc-text);
+}
+
+main .rm-shell,
+main .mc-shell {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
   animation: rm-enter 0.25s ease-out both;
 }
 

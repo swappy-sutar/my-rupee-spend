@@ -1,22 +1,22 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  Bell,
   Gift,
   HandCoins,
   Loader2,
   PiggyBank,
   RotateCcw,
-  Search,
   Send,
+  SlidersHorizontal,
   UserPlus,
   Wallet,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PartnerReportsView } from '../components/partnerMoney/PartnerReportsView';
 import { PartnerTransferDetailDrawer } from '../components/partnerMoney/PartnerTransferDetailDrawer';
 import { ReceiveMoneyModal } from '../components/partnerMoney/ReceiveMoneyModal';
 import { SendMoneyModal } from '../components/partnerMoney/SendMoneyModal';
+import { SearchBar } from '../components/ui/SearchBar';
 import { Tabs } from '../components/ui/Tabs';
 import { isNonRepayableTransferType } from '../constants/partnerMoneyConstants';
 import { usePartnerMoneyStore } from '../store/usePartnerMoneyStore';
@@ -47,21 +47,27 @@ function getStatusBadge(status) {
   }
 }
 
+function getTransferMonthGroup(dateValue) {
+  const d = new Date(dateValue || Date.now());
+  if (Number.isNaN(d.getTime())) {
+    return { key: 'unknown', label: 'Other' };
+  }
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const label = d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  return { key, label };
+}
+
 export function PartnerMoneyPage() {
   const {
     summary,
     partners,
     transfers,
     outstanding,
-    notifications,
-    unreadCount,
     isLoading,
     socketConnected,
     fetchDashboard,
     fetchTransfers,
     subscribeRealtime,
-    markNotificationRead,
-    markAllNotificationsRead,
     connectPartner,
   } = usePartnerMoneyStore();
 
@@ -70,16 +76,39 @@ export function PartnerMoneyPage() {
   const [search, setSearch] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeFilterCount =
+    (activeFilter !== 'all' ? 1 : 0) + (startDate ? 1 : 0) + (endDate ? 1 : 0);
+
+  const groupedTransfers = useMemo(() => {
+    const groups = new Map();
+    for (const t of transfers) {
+      const { key, label } = getTransferMonthGroup(t.transferDate);
+      if (!groups.has(key)) {
+        groups.set(key, { key, label, items: [], totalPaise: 0, savingsPaise: 0 });
+      }
+      const group = groups.get(key);
+      group.items.push(t);
+      if (t.repaymentStatus !== 'CANCELLED') {
+        if (t.transferType === 'SAVING') {
+          group.savingsPaise += t.amountPaise || 0;
+        } else {
+          group.totalPaise += t.amountPaise || 0;
+        }
+      }
+    }
+    return Array.from(groups.values());
+  }, [transfers]);
 
   const [showSendModal, setShowSendModal] = useState(false);
   const [editTransfer, setEditTransfer] = useState(null);
   const [selectedTransferId, setSelectedTransferId] = useState(null);
   const [repayTransfer, setRepayTransfer] = useState(null);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const notifRef = useRef(null);
   const [connectEmail, setConnectEmail] = useState('');
   const [showConnectBox, setShowConnectBox] = useState(false);
   const [connectError, setConnectError] = useState('');
+  const [isConnecting, setIsConnecting] = useState(false);
 
   useEffect(() => {
     fetchDashboard().catch(() => { });
@@ -109,37 +138,18 @@ export function PartnerMoneyPage() {
     return () => clearTimeout(timer);
   }, [queryParams, fetchTransfers]);
 
-  useEffect(() => {
-    if (!showNotifications) return undefined;
-    const handleOutsideClick = (event) => {
-      if (notifRef.current && !notifRef.current.contains(event.target)) {
-        setShowNotifications(false);
-      }
-    };
-    const handleEscape = (event) => {
-      if (event.key === 'Escape') {
-        setShowNotifications(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('touchstart', handleOutsideClick);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [showNotifications]);
-
   const handleConnectSubmit = async (e) => {
     e.preventDefault();
     setConnectError('');
+    setIsConnecting(true);
     try {
       await connectPartner(connectEmail.trim());
       setConnectEmail('');
       setShowConnectBox(false);
     } catch (err) {
       setConnectError(err?.message || 'Unable to connect partner');
+    } finally {
+      setIsConnecting(false);
     }
   };
 
@@ -169,60 +179,6 @@ export function PartnerMoneyPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div ref={notifRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setShowNotifications((s) => !s)}
-              className="sw-btn-secondary relative inline-flex items-center gap-1.5 px-3 py-2 text-xs"
-              aria-label="Partner money notifications"
-              aria-expanded={showNotifications}
-            >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-sw-primary px-1 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            {showNotifications && (
-              <div className="absolute left-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-sw-border bg-sw-surface p-3 shadow-xl sm:left-auto sm:right-0 sm:w-80">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-sw-text">Notifications</span>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => markAllNotificationsRead()}
-                      className="text-[11px] font-medium text-sw-primary hover:underline"
-                    >
-                      Mark all read
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-64 space-y-1.5 overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-sw-muted">No notifications yet</p>
-                  ) : (
-                    notifications.map((n) => (
-                      <button
-                        key={n.id}
-                        type="button"
-                        onClick={() => !n.isRead && markNotificationRead(n.id)}
-                        className={`w-full rounded-xl border p-2.5 text-left transition ${n.isRead
-                            ? 'border-sw-border bg-sw-bg/40 text-sw-muted'
-                            : 'border-purple-500/30 bg-sw-accentSubtle/40 text-sw-text'
-                          }`}
-                      >
-                        <p className="text-xs font-semibold">{n.title}</p>
-                        <p className="mt-0.5 text-[11px] opacity-90">{n.message}</p>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
           <button
             type="button"
             onClick={() => setShowConnectBox((s) => !s)}
@@ -256,8 +212,13 @@ export function PartnerMoneyPage() {
             className="sw-input min-w-[220px] flex-1 text-xs"
             required
           />
-          <button type="submit" className="sw-btn-primary px-4 py-2 text-xs">
-            Connect
+          <button
+            type="submit"
+            disabled={isConnecting}
+            className="sw-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs disabled:opacity-60"
+          >
+            {isConnecting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <span>{isConnecting ? 'Connecting...' : 'Connect'}</span>
           </button>
           {connectError && <p className="w-full text-xs text-rose-500">{connectError}</p>}
         </form>
@@ -348,92 +309,99 @@ export function PartnerMoneyPage() {
       {/* Tab 1: Transactions */}
       {activeTab === 'transactions' && (
         <div className="space-y-4">
-          <div className="sw-card space-y-3 p-3.5 sm:p-4">
-            <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              {FILTER_PILLS.map((pill) => (
-                <button
-                  key={pill.key}
-                  type="button"
-                  onClick={() => setActiveFilter(pill.key)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeFilter === pill.key
-                      ? 'bg-sw-primary text-white shadow-sm'
-                      : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
-                    }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-              <div className="flex flex-1 items-center gap-2">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sw-muted" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search purpose, notes, or UTR..."
-                    className="sw-input w-full py-2 pl-8 text-xs"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    setStartDate('');
-                    setEndDate('');
-                    setActiveFilter('all');
-                  }}
-                  title="Reset filters"
-                  className="sw-btn-secondary inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 text-xs lg:hidden"
-                >
-                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                  <span>Reset</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 lg:w-[340px]">
-                <label className="block">
-                  <span className="mb-1 block text-[10px] font-medium text-sw-muted lg:hidden">
-                    From
-                  </span>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="sw-input min-w-0 w-full py-2 text-xs"
-                    aria-label="Start date"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block text-[10px] font-medium text-sw-muted lg:hidden">
-                    To
-                  </span>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="sw-input min-w-0 w-full py-2 text-xs"
-                    aria-label="End date"
-                  />
-                </label>
-              </div>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <SearchBar
+                value={search}
+                onChange={setSearch}
+                placeholder="Search purpose, notes, or UTR..."
+                className="flex-1"
+              />
 
               <button
                 type="button"
-                onClick={() => {
-                  setSearch('');
-                  setStartDate('');
-                  setEndDate('');
-                  setActiveFilter('all');
-                }}
-                className="sw-btn-secondary hidden shrink-0 items-center justify-center gap-1.5 px-3 py-2 text-xs lg:inline-flex"
+                onClick={() => setShowFilters((prev) => !prev)}
+                aria-label="Toggle filters"
+                aria-expanded={showFilters}
+                className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition ${
+                  showFilters || activeFilterCount > 0
+                    ? 'border-sw-primary bg-sw-accentSubtle text-sw-primary'
+                    : 'border-sw-border bg-sw-surface text-sw-muted hover:text-sw-text'
+                }`}
               >
-                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                <span>Reset</span>
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sw-primary px-1 text-[10px] font-bold text-white">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
             </div>
+
+            {showFilters && (
+              <div className="sw-card space-y-3 p-3.5 sm:p-4">
+                <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                  {FILTER_PILLS.map((pill) => (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      onClick={() => setActiveFilter(pill.key)}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        activeFilter === pill.key
+                          ? 'bg-sw-primary text-white shadow-sm'
+                          : 'border border-sw-border bg-sw-bg text-sw-muted hover:text-sw-text'
+                      }`}
+                    >
+                      {pill.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                  <div className="grid flex-1 grid-cols-2 gap-2">
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] font-medium text-sw-muted">
+                        From
+                      </span>
+                      <input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        className="sw-input min-w-0 w-full py-2 text-xs"
+                        aria-label="Start date"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[10px] font-medium text-sw-muted">
+                        To
+                      </span>
+                      <input
+                        type="date"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className="sw-input min-w-0 w-full py-2 text-xs"
+                        aria-label="End date"
+                      />
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setStartDate('');
+                      setEndDate('');
+                      setActiveFilter('all');
+                    }}
+                    className="sw-btn-secondary inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 text-xs"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {isLoading ? (
@@ -453,8 +421,28 @@ export function PartnerMoneyPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {transfers.map((t) => {
+            <div className="space-y-5">
+              {groupedTransfers.map((group) => (
+                <div key={group.key} className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-sw-muted">
+                      {group.label}
+                    </h3>
+                    <div className="flex items-center gap-2 text-xs">
+                      {group.savingsPaise > 0 && (
+                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                          Saved {formatPaiseToINR(group.savingsPaise)}
+                        </span>
+                      )}
+                      {group.totalPaise > 0 && (
+                        <span className="font-medium text-sw-muted">
+                          {formatPaiseToINR(group.totalPaise)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="space-y-2.5">
+                    {group.items.map((t) => {
                 const isSent = t.direction === 'SENT';
                 const canRepay =
                   !isSent &&
@@ -563,6 +551,9 @@ export function PartnerMoneyPage() {
                   </div>
                 );
               })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

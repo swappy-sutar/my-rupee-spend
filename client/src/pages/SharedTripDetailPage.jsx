@@ -354,7 +354,7 @@ export function SharedTripDetailPage() {
               <Button
                 variant="danger"
                 size="sm"
-                loading={isMutatingTrip}
+                isLoading={isMutatingTrip}
                 onClick={handleConfirmDeleteTrip}
               >
                 Delete Trip
@@ -820,7 +820,7 @@ export function SharedTripDetailPage() {
             <Button variant="secondary" type="button" onClick={() => setShowEditTrip(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={isMutatingTrip}>
+            <Button type="submit" isLoading={isMutatingTrip}>
               Save Changes
             </Button>
           </div>

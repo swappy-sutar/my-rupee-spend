@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { APP_CONFIG } from '../constants/appConfig';
+import { getCachedValue, setCachedValue } from '../utils/offlineDb';
 
 const REFRESH_TOKEN_STORAGE_KEY = 'sw-refresh-token';
 const SESSION_STORAGE_KEY = 'sw-auth-session';
@@ -103,8 +104,32 @@ function normalizeApiError(error) {
   );
 }
 
+function buildOfflineCacheKey(config) {
+  const userId = getStoredSession()?.user?.id || 'anon';
+  const url = config?.url || '';
+  const params = config?.params || {};
+  const sortedParams = Object.keys(params)
+    .sort()
+    .map((key) => `${key}=${String(params[key])}`)
+    .join('&');
+  return `get:${userId}:${url}${sortedParams ? `?${sortedParams}` : ''}`;
+}
+
+function isCacheableGetRequest(config) {
+  const method = String(config?.method || 'get').toLowerCase();
+  const url = config?.url || '';
+  if (method !== 'get') return false;
+  if (url.includes('/auth/') || url.includes('/health')) return false;
+  return true;
+}
+
 apiClient.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    if (isCacheableGetRequest(response.config) && response.status === 200) {
+      setCachedValue(buildOfflineCacheKey(response.config), response.data).catch(() => {});
+    }
+    return response.data;
+  },
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
@@ -143,6 +168,15 @@ apiClient.interceptors.response.use(
           authCallbacks.onAuthFailure();
         }
         return Promise.reject(normalizeApiError(refreshError));
+      }
+    }
+
+    // Serve cached GET response when offline or API is unreachable
+    const isNetworkErr = !error.response || (typeof navigator !== 'undefined' && !navigator.onLine);
+    if (isNetworkErr && isCacheableGetRequest(originalRequest)) {
+      const cached = await getCachedValue(buildOfflineCacheKey(originalRequest));
+      if (cached && typeof cached === 'object') {
+        return { ...cached, _fromOfflineCache: true };
       }
     }
 

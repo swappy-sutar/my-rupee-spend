@@ -1,7 +1,8 @@
-import { CalendarHeart, Plus, Search } from 'lucide-react';
+import { CalendarHeart, Plus, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { SearchBar } from '../../../components/ui/SearchBar';
 import { CycleHistoryCard } from './CycleHistoryCard';
 
 const MONTHS = [
@@ -33,47 +34,68 @@ export function CycleHistory({
   onRequestDelete,
 }) {
   const [expandedId, setExpandedId] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilterCount = [month, year].filter(Boolean).length;
 
   return (
     <div className="space-y-4">
-      <div className="mc-card flex flex-wrap items-center gap-3 p-4">
-        <div className="relative min-w-[200px] flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
-            style={{ color: 'var(--mc-muted)' }}
-          />
-          <input
-            type="text"
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <SearchBar
             value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
+            onChange={onSearchChange}
             placeholder="Search by YYYY-MM-DD or flow..."
-            className="sw-input pl-9 text-xs sm:text-sm"
+            className="flex-1"
           />
+
+          <button
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            aria-label="Toggle cycle filters"
+            aria-expanded={showFilters}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition ${
+              showFilters || activeFilterCount > 0
+                ? 'border-sw-primary bg-sw-accentSubtle text-sw-primary'
+                : 'border-sw-border bg-sw-surface text-sw-muted hover:text-sw-text'
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sw-primary px-1 text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        <select
-          aria-label="Filter by month"
-          value={month}
-          onChange={(e) => onMonthChange(e.target.value)}
-          className="sw-input w-full sm:w-40 text-xs sm:text-sm"
-        >
-          {MONTHS.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
+        {showFilters && (
+          <div className="mc-card grid gap-3 p-3.5 sm:grid-cols-2">
+            <select
+              aria-label="Filter by month"
+              value={month}
+              onChange={(e) => onMonthChange(e.target.value)}
+              className="sw-input w-full text-xs sm:text-sm"
+            >
+              {MONTHS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
 
-        <input
-          type="number"
-          min={2000}
-          max={2100}
-          value={year}
-          onChange={(e) => onYearChange(e.target.value)}
-          placeholder="Year (e.g. 2026)"
-          aria-label="Filter by year"
-          className="sw-input w-full sm:w-36 text-xs sm:text-sm"
-        />
+            <input
+              type="number"
+              min={2000}
+              max={2100}
+              value={year}
+              onChange={(e) => onYearChange(e.target.value)}
+              placeholder="Year (e.g. 2026)"
+              aria-label="Filter by year"
+              className="sw-input w-full text-xs sm:text-sm"
+            />
+          </div>
+        )}
       </div>
 
       {periods.length === 0 ? (

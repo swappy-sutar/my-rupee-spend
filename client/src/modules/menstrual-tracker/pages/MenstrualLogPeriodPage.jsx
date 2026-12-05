@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { ConfirmationDialog } from '../../../components/ui/ConfirmationDialog';
 import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton';
-import { useToastStore } from '../../../store/useToastStore';
+import { getSafeToastError, showError, showSuccess } from '../../../utils/toast';
 import { PeriodLogForm } from '../components/PeriodLogForm';
 import * as menstrualService from '../services/menstrualService';
 import { useMenstrualStore } from '../store/useMenstrualStore';
@@ -14,7 +14,6 @@ export function MenstrualLogPeriodPage() {
   const editId = searchParams.get('edit');
   const prefillStart = searchParams.get('startDate');
 
-  const addToast = useToastStore((s) => s.addToast);
   const { periods, fetchPeriods, createPeriod, updatePeriod, deletePeriod } =
     useMenstrualStore();
 
@@ -76,13 +75,19 @@ export function MenstrualLogPeriodPage() {
     try {
       if (editId) {
         await updatePeriod(editId, payload);
-        addToast({ type: 'success', message: 'Period record updated.' });
+        const endDateAddedOrChanged =
+          Boolean(payload.endDate) && payload.endDate !== initialRecord?.endDate;
+        showSuccess(
+          endDateAddedOrChanged
+            ? 'Period end date updated successfully.'
+            : 'Period updated successfully.'
+        );
         navigate('/menstrual-tracker');
         return;
       }
 
       await createPeriod(payload);
-      addToast({ type: 'success', message: 'Period record saved.' });
+      showSuccess('Period added successfully.');
       await loadExistingPeriods();
 
       if (options.addAnother) {
@@ -91,8 +96,10 @@ export function MenstrualLogPeriodPage() {
         navigate('/menstrual-tracker');
       }
     } catch (err) {
-      setServerError(err?.message || 'Unable to save period record.');
+      const safeMsg = getSafeToastError(err, 'Unable to save period record.');
+      setServerError(safeMsg);
       setServerConflictId(err?.details?.conflictingPeriodId || null);
+      showError(safeMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -104,12 +111,14 @@ export function MenstrualLogPeriodPage() {
     setServerConflictId(null);
     try {
       await updatePeriod(targetId, payload);
-      addToast({ type: 'success', message: 'Existing period record updated.' });
+      showSuccess('Period updated successfully.');
       await loadExistingPeriods();
       navigate('/menstrual-tracker');
     } catch (err) {
-      setServerError(err?.message || 'Unable to update existing period record.');
+      const safeMsg = getSafeToastError(err, 'Unable to update existing period record.');
+      setServerError(safeMsg);
       setServerConflictId(err?.details?.conflictingPeriodId || null);
+      showError(safeMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -120,11 +129,13 @@ export function MenstrualLogPeriodPage() {
     setIsDeleting(true);
     try {
       await deletePeriod(editId);
-      addToast({ type: 'success', message: 'Period record deleted.' });
+      showSuccess('Period deleted successfully.');
       setShowDeleteConfirm(false);
       navigate('/menstrual-tracker/history');
     } catch (err) {
-      setServerError(err?.message || 'Unable to delete period record.');
+      const safeMsg = getSafeToastError(err, 'Unable to delete period record.');
+      setServerError(safeMsg);
+      showError(safeMsg);
     } finally {
       setIsDeleting(false);
     }

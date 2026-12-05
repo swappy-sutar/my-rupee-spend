@@ -5,6 +5,7 @@ import {
   EyeOff,
   Flame,
   Heart,
+  Loader2,
   Lock,
   MapPin,
   Pencil,
@@ -453,13 +454,16 @@ export function IntimacyRecordDetailsPage() {
                       <button
                         type="submit"
                         disabled={savingReview}
-                        className="sw-btn-primary px-4 py-1.5 text-xs disabled:opacity-60"
+                        className="sw-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs disabled:opacity-60"
                       >
-                        {savingReview
-                          ? 'Sending...'
-                          : currentRecord.partnerReview
-                          ? 'Update Review'
-                          : 'Send Review'}
+                        {savingReview && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>
+                          {savingReview
+                            ? 'Sending...'
+                            : currentRecord.partnerReview
+                            ? 'Update Review'
+                            : 'Send Review'}
+                        </span>
                       </button>
                     </div>
                   </form>

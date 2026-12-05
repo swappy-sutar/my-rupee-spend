@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import * as categoryService from '../services/categoryService';
 import * as expenseService from '../services/expenseService';
+import { showInfo } from '../utils/toast';
+import { useOfflineSyncStore } from './useOfflineSyncStore';
+
+function isOfflineOrNetworkError(err) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  return err?.code === 'NETWORK_ERROR';
+}
 
 const DEFAULT_FILTERS = {
   page: 1,
@@ -82,25 +89,160 @@ export const useExpenseStore = create((set, get) => ({
   },
 
   createExpense: async (payload) => {
-    const response = await expenseService.createExpense(payload);
-    await get().fetchExpenses();
-    return response.data;
+    try {
+      const response = await expenseService.createExpense(payload);
+      await get().fetchExpenses();
+      return response.data;
+    } catch (err) {
+      if (!isOfflineOrNetworkError(err)) throw err;
+
+      const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'POST',
+        url: '/expenses',
+        payload,
+        label: payload?.title || 'Add expense',
+        entityType: 'expense',
+        tempId,
+      });
+
+      const matchedCategory =
+        get().categories.find((c) => (c.id || c._id) === payload.categoryId) || null;
+      const optimisticExpense = {
+        _id: tempId,
+        id: tempId,
+        ...payload,
+        category: matchedCategory,
+        _offlinePending: true,
+        createdAt: new Date().toISOString(),
+      };
+
+      set((state) => ({
+        expenses: [optimisticExpense, ...state.expenses],
+        meta: {
+          ...state.meta,
+          total: (state.meta.total || 0) + 1,
+          filteredTotalPaise: (state.meta.filteredTotalPaise || 0) + (payload.amountPaise || 0),
+        },
+      }));
+      showInfo('Expense saved offline. Will sync when online.');
+      return optimisticExpense;
+    }
   },
 
   updateExpense: async (id, payload) => {
-    const response = await expenseService.updateExpense(id, payload);
-    await get().fetchExpenses();
-    return response.data;
+    const isTemp = String(id).startsWith('temp_');
+    if (isTemp || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'PATCH',
+        url: `/expenses/${id}`,
+        payload,
+        label: payload?.title || 'Update expense',
+        entityType: 'expense',
+        tempId: id,
+      });
+
+      const matchedCategory = payload?.categoryId
+        ? get().categories.find((c) => (c.id || c._id) === payload.categoryId) || null
+        : null;
+
+      set((state) => ({
+        expenses: state.expenses.map((exp) =>
+          (exp.id || exp._id) === id
+            ? {
+                ...exp,
+                ...payload,
+                ...(matchedCategory ? { category: matchedCategory } : {}),
+                _offlinePending: true,
+              }
+            : exp
+        ),
+      }));
+      showInfo('Changes saved offline. Will sync when online.');
+      return get().expenses.find((exp) => (exp.id || exp._id) === id) || null;
+    }
+
+    try {
+      const response = await expenseService.updateExpense(id, payload);
+      await get().fetchExpenses();
+      return response.data;
+    } catch (err) {
+      if (!isOfflineOrNetworkError(err)) throw err;
+
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'PATCH',
+        url: `/expenses/${id}`,
+        payload,
+        label: payload?.title || 'Update expense',
+        entityType: 'expense',
+        tempId: id,
+      });
+
+      set((state) => ({
+        expenses: state.expenses.map((exp) =>
+          (exp.id || exp._id) === id ? { ...exp, ...payload, _offlinePending: true } : exp
+        ),
+      }));
+      showInfo('Changes saved offline. Will sync when online.');
+      return get().expenses.find((exp) => (exp.id || exp._id) === id) || null;
+    }
   },
 
   deleteExpense: async (id) => {
-    await expenseService.deleteExpense(id);
-    const { expenses, filters } = get();
-    if (expenses.length === 1 && filters.page > 1) {
-      set((state) => ({
-        filters: { ...state.filters, page: state.filters.page - 1 },
-      }));
+    const isTemp = String(id).startsWith('temp_');
+    const applyOptimisticDelete = () => {
+      set((state) => {
+        const target = state.expenses.find((exp) => (exp.id || exp._id) === id);
+        return {
+          expenses: state.expenses.filter((exp) => (exp.id || exp._id) !== id),
+          meta: {
+            ...state.meta,
+            total: Math.max(0, (state.meta.total || 0) - 1),
+            filteredTotalPaise: Math.max(
+              0,
+              (state.meta.filteredTotalPaise || 0) - (target?.amountPaise || 0)
+            ),
+          },
+        };
+      });
+    };
+
+    if (isTemp || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'DELETE',
+        url: `/expenses/${id}`,
+        payload: null,
+        label: 'Delete expense',
+        entityType: 'expense',
+        tempId: id,
+      });
+      applyOptimisticDelete();
+      showInfo('Deletion queued offline. Will sync when online.');
+      return;
     }
-    await get().fetchExpenses();
+
+    try {
+      await expenseService.deleteExpense(id);
+      const { expenses, filters } = get();
+      if (expenses.length === 1 && filters.page > 1) {
+        set((state) => ({
+          filters: { ...state.filters, page: state.filters.page - 1 },
+        }));
+      }
+      await get().fetchExpenses();
+    } catch (err) {
+      if (!isOfflineOrNetworkError(err)) throw err;
+
+      await useOfflineSyncStore.getState().enqueueMutation({
+        method: 'DELETE',
+        url: `/expenses/${id}`,
+        payload: null,
+        label: 'Delete expense',
+        entityType: 'expense',
+        tempId: id,
+      });
+      applyOptimisticDelete();
+      showInfo('Deletion queued offline. Will sync when online.');
+    }
   },
 }));

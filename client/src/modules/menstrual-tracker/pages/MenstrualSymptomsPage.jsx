@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ConfirmationDialog } from '../../../components/ui/ConfirmationDialog';
 import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton';
-import { useToastStore } from '../../../store/useToastStore';
+import { getSafeToastError, showError, showSuccess } from '../../../utils/toast';
 import { MenstrualHeader } from '../components/MenstrualHeader';
 import { PrivacyNotice } from '../components/PrivacyNotice';
 import { SymptomTracker } from '../components/SymptomTracker';
@@ -26,7 +26,6 @@ export function MenstrualSymptomsPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [serverError, setServerError] = useState('');
 
-  const addToast = useToastStore((s) => s.addToast);
   const { symptoms, isLoadingSymptoms, fetchSymptoms, upsertSymptom, deleteSymptom } =
     useMenstrualStore();
 
@@ -50,15 +49,17 @@ export function MenstrualSymptomsPage() {
   const handleSave = async (payload) => {
     setIsSubmitting(true);
     setServerError('');
+    const isUpdating = Boolean(existingForDate);
     try {
       await upsertSymptom(payload);
       await loadSymptoms();
-      addToast({
-        type: 'success',
-        message: existingForDate ? 'Daily symptoms updated.' : 'Daily symptoms saved.',
-      });
+      showSuccess(
+        isUpdating ? 'Daily symptoms updated successfully.' : 'Daily symptoms saved successfully.'
+      );
     } catch (err) {
-      setServerError(err?.message || 'Unable to save daily symptoms.');
+      const safeMsg = getSafeToastError(err, 'Unable to save daily symptoms.');
+      setServerError(safeMsg);
+      showError(safeMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -69,10 +70,12 @@ export function MenstrualSymptomsPage() {
     setIsDeleting(true);
     try {
       await deleteSymptom(existingForDate.id);
-      addToast({ type: 'success', message: 'Daily symptom log deleted.' });
+      showSuccess('Daily symptom record deleted successfully.');
       setShowDeleteConfirm(false);
     } catch (err) {
-      setServerError(err?.message || 'Unable to delete daily log.');
+      const safeMsg = getSafeToastError(err, 'Unable to delete daily symptom record.');
+      setServerError(safeMsg);
+      showError(safeMsg);
     } finally {
       setIsDeleting(false);
     }

@@ -87,7 +87,7 @@ export function PartnerTransferDetailDrawer({ transferId, onClose, onRecordRepay
           variant="danger"
           size="sm"
           onClick={handleConfirmDelete}
-          loading={isDeleting}
+          isLoading={isDeleting}
           className="flex-1"
         >
           Confirm Delete

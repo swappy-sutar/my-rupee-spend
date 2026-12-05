@@ -366,7 +366,7 @@ export function ExpenseForm({
           className="sw-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2 text-xs disabled:opacity-60"
         >
           {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          <span>{isEditing ? 'Save Changes' : 'Save Expense'}</span>
+          <span>{isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Expense'}</span>
         </button>
       </div>
     </form>

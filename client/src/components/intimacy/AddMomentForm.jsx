@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Eye, EyeOff, Lock, MapPin, Minus, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, EyeOff, Loader2, Lock, MapPin, Minus, Plus, ShieldCheck, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -565,15 +565,18 @@ export function AddMomentForm({
         <button
           type="submit"
           disabled={isSubmitting || (visibility === 'shared' && (!partnerId || !hasMutualConsent))}
-          className="rm-cta px-5 py-2.5 text-sm disabled:opacity-50"
+          className="rm-cta inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-50"
         >
-          {isSubmitting
-            ? 'Saving...'
-            : isEditing
-            ? 'Update Moment'
-            : visibility === 'shared'
-            ? 'Save Shared Moment'
-            : 'Save Private Moment'}
+          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          <span>
+            {isSubmitting
+              ? 'Saving...'
+              : isEditing
+              ? 'Update Moment'
+              : visibility === 'shared'
+              ? 'Save Shared Moment'
+              : 'Save Private Moment'}
+          </span>
         </button>
       </div>
 

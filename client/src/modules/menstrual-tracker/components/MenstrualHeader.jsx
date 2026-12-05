@@ -10,34 +10,50 @@ export function MenstrualHeader({
   const navigate = useNavigate();
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-        className="inline-flex items-center gap-1.5 text-xs font-medium transition hover:opacity-80"
+        className="hidden items-center gap-1.5 text-xs font-medium transition hover:opacity-80 lg:inline-flex"
         style={{ color: 'var(--mc-muted)' }}
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>Go Back</span>
       </button>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1
-            className="text-2xl font-bold tracking-tight"
-            style={{ color: 'var(--mc-text)' }}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            aria-label="Go Back"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition hover:opacity-80 lg:hidden"
+            style={{
+              backgroundColor: 'var(--mc-surface)',
+              borderColor: 'var(--mc-border)',
+              color: 'var(--mc-text)',
+            }}
           >
-            {title}
-          </h1>
-          <p className="mt-0.5 text-xs sm:text-sm" style={{ color: 'var(--mc-muted)' }}>
-            {subtitle}
-          </p>
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+
+          <div className="min-w-0">
+            <h1
+              className="truncate text-xl font-bold tracking-tight sm:text-2xl"
+              style={{ color: 'var(--mc-text)' }}
+            >
+              {title}
+            </h1>
+            <p className="mt-0.5 hidden text-sm lg:block" style={{ color: 'var(--mc-muted)' }}>
+              {subtitle}
+            </p>
+          </div>
         </div>
 
         {showLogButton && (
           <Link
             to="/menstrual-tracker/log-period"
-            className="mc-cta inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold sm:text-sm"
+            className="mc-cta hidden shrink-0 items-center gap-1.5 px-4 py-2 text-sm font-semibold lg:inline-flex"
           >
             <Plus className="h-4 w-4" />
             <span>Log Period</span>
