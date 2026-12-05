@@ -1,0 +1,808 @@
+openapi: 3.1.0
+info:
+  title: my₹spend REST API
+  version: 1.0.0
+  description: >
+    Personal & couple expense management, shared trips, partner money, and private wellness API.
+    Monetary amounts are represented in integer paise (1 INR = 100 paise).
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development server
+  - url: https://your-domain.example.com/api/v1
+    description: Production server placeholder
+tags:
+  - name: Health
+  - name: Authentication
+  - name: User Profile
+  - name: Categories
+  - name: Expenses
+  - name: Income
+  - name: Budgets
+  - name: Recurring Expenses
+  - name: Analytics
+  - name: Partner Money
+  - name: Shared Trips
+  - name: Our Little Secrets
+  - name: Menstrual Cycle
+  - name: Personal Habits
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookieAuth:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-fA-F]{24}$'
+    TripId:
+      name: tripId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-fA-F]{24}$'
+  schemas:
+    SuccessResponse:
+      type: object
+      required: [success, message, data]
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data: {}
+        meta:
+          type: object
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [success, error, requestId]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+        requestId:
+          type: string
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        gender:
+          type: [string, 'null']
+          enum: [female, male, null]
+        defaultCurrency:
+          type: string
+          const: INR
+        timezone:
+          type: string
+  responses:
+    Ok:
+      description: Operation succeeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessResponse'
+    Created:
+      description: Resource created
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessResponse'
+    Error:
+      description: Standardized error response (400, 401, 403, 404, 409, 422, 429, 500)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      summary: Service and database health check
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '503': { $ref: '#/components/responses/Error' }
+
+  /auth/register:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 2, maxLength: 80 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 72 }
+                gender: { type: string, enum: [female, male] }
+                timezone: { type: string, maxLength: 64 }
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      tags: [Authentication]
+      security: []
+      summary: Authenticate user and issue access token + HttpOnly refresh cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1, maxLength: 72 }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      security: [{ refreshCookieAuth: [] }]
+      summary: Rotate refresh token and issue new access token
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      security: [{ refreshCookieAuth: [] }]
+      summary: Revoke current refresh token family and clear cookie
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /auth/logout-all:
+    post:
+      tags: [Authentication]
+      summary: Increment tokenVersion and revoke all sessions for current user
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /users/me:
+    get:
+      tags: [User Profile]
+      summary: Get current authenticated user profile
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [User Profile]
+      summary: Update current user profile
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '422': { $ref: '#/components/responses/Error' }
+  /users/me/password:
+    patch:
+      tags: [User Profile]
+      summary: Change current user password (rate limited)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List user categories
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Categories]
+      summary: Create custom category
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /categories/spending:
+    get:
+      tags: [Categories]
+      summary: Get category-wise spending summary in integer paise
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /categories/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Categories]
+      summary: Update custom category
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Categories]
+      summary: Delete custom category with optional expense reassignment
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /expenses:
+    get:
+      tags: [Expenses]
+      summary: List paginated expenses with IST date filters
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Expenses]
+      summary: Create private or trip-linked expense
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /expenses/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    get:
+      tags: [Expenses]
+      summary: Get expense by ID
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      tags: [Expenses]
+      summary: Update expense
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Expenses]
+      summary: Soft-delete expense
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /incomes:
+    get:
+      tags: [Income]
+      summary: List user incomes
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Income]
+      summary: Record income
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /incomes/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Income]
+      summary: Update income
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Income]
+      summary: Soft-delete income
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /budgets:
+    get:
+      tags: [Budgets]
+      summary: List budgets with live utilization
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Budgets]
+      summary: Create budget
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /budgets/monthly:
+    get:
+      tags: [Budgets]
+      summary: Get monthly overall budget
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    put:
+      tags: [Budgets]
+      summary: Upsert monthly overall budget
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /budgets/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Budgets]
+      summary: Update budget
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Budgets]
+      summary: Delete budget
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /recurring-expenses:
+    get:
+      tags: [Recurring Expenses]
+      summary: List recurring expense rules
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Recurring Expenses]
+      summary: Create recurring expense rule
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /recurring-expenses/process:
+    post:
+      tags: [Recurring Expenses]
+      summary: Process due recurring expenses for current user
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /recurring-expenses/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Recurring Expenses]
+      summary: Update recurring expense rule
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Recurring Expenses]
+      summary: Delete recurring expense rule
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /analytics/dashboard:
+    get:
+      tags: [Analytics]
+      summary: Get financial dashboard analytics in Asia/Kolkata boundaries
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /partner-money/partners:
+    get:
+      tags: [Partner Money]
+      summary: List connected partners
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/partners/connect:
+    post:
+      tags: [Partner Money]
+      summary: Connect partner by email
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/dashboard:
+    get:
+      tags: [Partner Money]
+      summary: Get partner money dashboard
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/summary:
+    get:
+      tags: [Partner Money]
+      summary: Get partner money net summary
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/outstanding:
+    get:
+      tags: [Partner Money]
+      summary: Get open/outstanding transfers
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/reports/monthly:
+    get:
+      tags: [Partner Money]
+      summary: Get monthly partner money report
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/reports/yearly:
+    get:
+      tags: [Partner Money]
+      summary: Get yearly partner money report
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/notifications:
+    get:
+      tags: [Partner Money]
+      summary: List user notifications
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/notifications/read-all:
+    patch:
+      tags: [Partner Money]
+      summary: Mark all notifications read
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/notifications/{notificationId}/read:
+    patch:
+      tags: [Partner Money]
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema: { type: string }
+      summary: Mark single notification read
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/transfers:
+    get:
+      tags: [Partner Money]
+      summary: List partner transfers
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Partner Money]
+      summary: Create partner transfer
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /partner-money/transfers/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    get:
+      tags: [Partner Money]
+      summary: Get transfer details and repayments
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      tags: [Partner Money]
+      summary: Update transfer (sender only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Partner Money]
+      summary: Delete transfer (sender only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/transfers/{id}/cancel:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    post:
+      tags: [Partner Money]
+      summary: Cancel transfer (sender only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /partner-money/transfers/{id}/repayments:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    get:
+      tags: [Partner Money]
+      summary: List transfer repayments
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Partner Money]
+      summary: Record atomic repayment
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+
+  /shared-trips:
+    get:
+      tags: [Shared Trips]
+      summary: List shared trips
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Shared Trips]
+      summary: Create shared trip
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /shared-trips/join:
+    post:
+      tags: [Shared Trips]
+      summary: Join shared trip via 4-6 digit code
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/join/{inviteToken}:
+    post:
+      tags: [Shared Trips]
+      parameters:
+        - name: inviteToken
+          in: path
+          required: true
+          schema: { type: string }
+      summary: Join shared trip via invite token
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    get:
+      tags: [Shared Trips]
+      summary: Get shared trip dashboard
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      tags: [Shared Trips]
+      summary: Update shared trip (owner only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Shared Trips]
+      summary: Soft-delete shared trip (owner only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/members:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    get:
+      tags: [Shared Trips]
+      summary: List shared trip members
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/invitations:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    post:
+      tags: [Shared Trips]
+      summary: Generate hashed 6-digit invitation code (owner only)
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /shared-trips/{tripId}/invitations/active:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    get:
+      tags: [Shared Trips]
+      summary: Get active invitation metadata (owner only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/invitations/{invitationId}:
+    delete:
+      tags: [Shared Trips]
+      parameters:
+        - $ref: '#/components/parameters/TripId'
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: string }
+      summary: Revoke invitation (owner only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/invite:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    post:
+      tags: [Shared Trips]
+      summary: Invite partner by email or link (owner only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/invitations/respond:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    post:
+      tags: [Shared Trips]
+      summary: Accept or decline trip invitation
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/expenses:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    get:
+      tags: [Shared Trips]
+      summary: List shared trip expenses
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Shared Trips]
+      summary: Create shared expense (contributions/splits max 50)
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /shared-trips/{tripId}/expenses/{expenseId}:
+    parameters:
+      - $ref: '#/components/parameters/TripId'
+      - name: expenseId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Shared Trips]
+      summary: Update shared expense (creator or trip owner)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Shared Trips]
+      summary: Delete shared expense (creator or trip owner)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /shared-trips/{tripId}/settlements:
+    parameters: [{ $ref: '#/components/parameters/TripId' }]
+    get:
+      tags: [Shared Trips]
+      summary: List settlements and member balances
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Shared Trips]
+      summary: Record settlement (participants or trip owner only)
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+
+  /intimacy/records:
+    post:
+      tags: [Our Little Secrets]
+      summary: Create encrypted intimacy record
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+    get:
+      tags: [Our Little Secrets]
+      summary: List own and consented shared records
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Our Little Secrets]
+      summary: Delete all personal records owned by current user
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/records/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    get:
+      tags: [Our Little Secrets]
+      summary: Get intimacy record by ID
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      tags: [Our Little Secrets]
+      summary: Update own intimacy record
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Our Little Secrets]
+      summary: Delete own intimacy record
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/records/{id}/sharing:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Our Little Secrets]
+      summary: Toggle record sharing (owner + mutual consent)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/records/{id}/review:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Our Little Secrets]
+      summary: Submit partner review on shared record
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/calendar:
+    get:
+      tags: [Our Little Secrets]
+      summary: Privacy-safe intimacy calendar
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/statistics:
+    get:
+      tags: [Our Little Secrets]
+      summary: Intimacy statistics
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/privacy:
+    get:
+      tags: [Our Little Secrets]
+      summary: Get intimacy consent & retention settings
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/privacy/consent:
+    patch:
+      tags: [Our Little Secrets]
+      summary: Update intimacy sharing consent
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /intimacy/privacy/shared-records:
+    delete:
+      tags: [Our Little Secrets]
+      summary: Purge own shared records
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /menstrual-tracker/dashboard:
+    get:
+      tags: [Menstrual Cycle]
+      summary: Get menstrual cycle dashboard (read-only for male partners with notes redacted)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /menstrual-tracker/calendar:
+    get:
+      tags: [Menstrual Cycle]
+      summary: Get privacy-safe cycle calendar
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /menstrual-tracker/insights:
+    get:
+      tags: [Menstrual Cycle]
+      summary: Get menstrual cycle insights
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /menstrual-tracker/periods:
+    get:
+      tags: [Menstrual Cycle]
+      summary: List period logs (notes redacted in read-only partner view)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Menstrual Cycle]
+      summary: Log period (owner/female only)
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /menstrual-tracker/periods/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    get:
+      tags: [Menstrual Cycle]
+      summary: Get own period log by ID
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      tags: [Menstrual Cycle]
+      summary: Update period log (owner/female only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Menstrual Cycle]
+      summary: Delete period log (owner/female only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /menstrual-tracker/symptoms:
+    get:
+      tags: [Menstrual Cycle]
+      summary: List daily symptoms (notes redacted in read-only partner view)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      tags: [Menstrual Cycle]
+      summary: Log daily symptom (owner/female only)
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+  /menstrual-tracker/symptoms/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Menstrual Cycle]
+      summary: Update symptom log (owner/female only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Menstrual Cycle]
+      summary: Delete symptom log (owner/female only)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+
+  /personal-habits/records:
+    post:
+      tags: [Personal Habits]
+      summary: Create private or shared personal habit record
+      responses:
+        '201': { $ref: '#/components/responses/Created' }
+    get:
+      tags: [Personal Habits]
+      summary: List personal habit records
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /personal-habits/records/{id}:
+    parameters: [{ $ref: '#/components/parameters/ResourceId' }]
+    patch:
+      tags: [Personal Habits]
+      summary: Update own habit record
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      tags: [Personal Habits]
+      summary: Soft-delete own habit record
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /personal-habits/statistics:
+    get:
+      tags: [Personal Habits]
+      summary: Get personal habit statistics
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
