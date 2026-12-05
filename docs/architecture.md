@@ -1,6 +1,6 @@
-# my₹spend — System Architecture & Offline PWA Design
+# 🏗️ my₹spend — System Architecture & Offline PWA Design
 
-## 1. High-Level Architecture
+## 🌐 1. High-Level Architecture
 
 **my₹spend** is a monorepo composed of a React 18 SPA/PWA (`client/`) and a Node.js/Express REST + Socket.IO API (`server/`) backed by MongoDB.
 
@@ -18,7 +18,7 @@ flowchart LR
 
 ---
 
-## 2. API Request Lifecycle
+## 🔄 2. API Request Lifecycle
 
 Every REST request enters [server/src/app.js](file:///e:/SELF-PROJECTS/my-rupee-spend/server/src/app.js) and flows through:
 
@@ -36,7 +36,7 @@ Every REST request enters [server/src/app.js](file:///e:/SELF-PROJECTS/my-rupee-
 
 ---
 
-## 3. Authentication & Token Rotation Flow
+## 🔐 3. Authentication & Token Rotation Flow
 
 ```mermaid
 sequenceDiagram
@@ -62,7 +62,7 @@ sequenceDiagram
 
 ---
 
-## 4. Database Architecture & Integrity
+## 🗄️ 4. Database Architecture & Integrity
 
 - **Integer Paise Precision**: All monetary fields (`amountPaise`, `limitPaise`, `totalAmountPaise`, `outstandingPaise`, `budgetPaise`) are stored as integers (`1 INR = 100 paise`) to prevent floating-point drift.
 - **Timezone Consistency**: Date boundaries use `Asia/Kolkata` (`UTC+05:30`) helpers in [dateTz.js](file:///e:/SELF-PROJECTS/my-rupee-spend/server/src/utils/dateTz.js) and [menstrualDate.js](file:///e:/SELF-PROJECTS/my-rupee-spend/server/src/utils/menstrualDate.js).
@@ -71,7 +71,7 @@ sequenceDiagram
 
 ---
 
-## 5. PWA & Offline Synchronization Architecture
+## 📲 5. PWA & Offline Synchronization Architecture
 
 ### Service Worker (`client/public/sw.js`)
 - **App Shell Cache (`myspend-shell-v1`)**: Pre-caches `/`, `/index.html`, `/manifest.webmanifest`, `/icon-192.png`, and `/icon-512.png`.

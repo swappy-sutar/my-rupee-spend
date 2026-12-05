@@ -1,10 +1,10 @@
-# my₹spend — WebSocket / Socket.IO Documentation
+# 🔌 my₹spend — WebSocket / Socket.IO Documentation
 
 Implementation: [server/src/socket/socketServer.js](file:///e:/SELF-PROJECTS/my-rupee-spend/server/src/socket/socketServer.js) and [client/src/services/socketClient.js](file:///e:/SELF-PROJECTS/my-rupee-spend/client/src/services/socketClient.js).
 
 ---
 
-## 1. Connection & Handshake Authentication
+## 🔐 1. Connection & Handshake Authentication
 
 - **Transports**: `['websocket', 'polling']`
 - **CORS**: Uses `corsOptions` (`CLIENT_URL` allowlist, `credentials: true`).
@@ -17,7 +17,7 @@ Implementation: [server/src/socket/socketServer.js](file:///e:/SELF-PROJECTS/my-
 
 ---
 
-## 2. Client-to-Server Events (`4` Events)
+## 📤 2. Client-to-Server Events (`4` Events)
 
 | Event | Payload | Authorization & Ack Response |
 |---|---|---|
@@ -28,7 +28,7 @@ Implementation: [server/src/socket/socketServer.js](file:///e:/SELF-PROJECTS/my-
 
 ---
 
-## 3. Server-to-Client Events (`26` Event Constants)
+## 📥 3. Server-to-Client Events (`26` Event Constants)
 
 ### Shared Trip Room Events (`SHARED_TRIP_EVENTS`, emitted to `shared-trip:<sharedTripId>`)
 Payload envelope: `{ eventId, sharedTripId, entityId, action, data, actorId, timestamp }`.
@@ -71,7 +71,7 @@ Privacy-safe envelope (never emits notes, locations, or ratings):
 
 ---
 
-## 4. Reconnection & Disconnect Behavior
+## 🔄 4. Reconnection & Disconnect Behavior
 
 - **Client Reconnection**: `socketClient.js` configures `reconnection: true`, `reconnectionAttempts: Infinity`, `reconnectionDelay: 1000`, `reconnectionDelayMax: 8000`, and updates `socketInstance.auth.token` whenever the in-memory access token refreshes.
 - **Disconnect Cleanup**: On `disconnect`, the server leaves all `socket.joinedTrips` rooms and broadcasts `member:offline` + `member:presence-updated` when the user's last active socket disconnects.

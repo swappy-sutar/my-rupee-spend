@@ -1,4 +1,4 @@
-# my₹spend — REST API Documentation
+# 📡 my₹spend — REST API Documentation
 
 - **Base URL (Local)**: `http://localhost:5000/api/v1` (configurable via `API_PREFIX`)
 - **OpenAPI 3.1 Spec**: [docs/openapi.yaml](docs/openapi.yaml)
@@ -8,7 +8,7 @@
 
 ---
 
-## Standardized Response & Error Format
+## 📦 Standardized Response & Error Format
 
 ### Success (`sendSuccess` / `sendCreated`)
 ```json
@@ -50,7 +50,7 @@
 
 ---
 
-## Authentication Mechanism
+## 🔐 Authentication Mechanism
 
 - **Access Token**: Short-lived `HS256` JWT (`15m` default) passed in `Authorization: Bearer <token>`. Kept in memory on the web client.
 - **Refresh Token**: `30d` default `HS256` JWT stored SHA-256 hashed in MongoDB (`RefreshToken`), issued in an `HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth` cookie (`Secure` in production). Web JSON responses omit `refreshToken` unless `X-Client-Type: mobile` header is sent.
